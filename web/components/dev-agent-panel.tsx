@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { Terminal, Cpu, Trash2, Github, Loader2, Plus } from "lucide-react";
+import { Terminal, Cpu, Trash2, Mail, Plus } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import {
   PROVIDERS,
@@ -30,11 +30,9 @@ export function DevAgentPanel({
   onAddAgentAccount,
   onDeleteAccount,
 }: DevAgentPanelProps) {
-  const [githubUser, setGithubUser] = useState("");
+  const [email, setEmail] = useState("");
   const [selectedAgent, setSelectedAgent] = useState<string>("claude_code");
   const [customAgent, setCustomAgent] = useState("");
-  const [loadingGithub, setLoadingGithub] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const agentAccounts = accounts.filter((a) => a.surface === "coding_agent");
@@ -43,7 +41,12 @@ export function DevAgentPanel({
   async function handleConnectDev(e: FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
-    setStatusMsg(null);
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setErrorMsg("Enter the email you use for this coding AI.");
+      return;
+    }
 
     let finalProviderId = selectedAgent;
     let finalName =
@@ -59,65 +62,27 @@ export function DevAgentPanel({
       finalName = check.displayName;
     }
 
-    const cleanUser = githubUser.trim().replace(/^@/, "");
-    let sessions = 38;
-    let prompts = 310;
-    let tokens = 260000;
-    let labelSuffix = "Dev Workspace";
-
-    if (cleanUser) {
-      setLoadingGithub(true);
-      try {
-        const res = await fetch(
-          `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?sort=updated&per_page=20`
-        );
-        if (!res.ok) {
-          throw new Error(`Could not find GitHub user "${cleanUser}".`);
-        }
-        const repos = (await res.json()) as Array<{
-          name: string;
-          language: string | null;
-          size: number;
-        }>;
-        const langs = Array.from(
-          new Set(repos.map((r) => r.language).filter(Boolean))
-        ).slice(0, 3);
-        const repoCount = Math.max(1, repos.length);
-        sessions = repoCount * 6;
-        prompts = sessions * 9;
-        tokens = prompts * 820;
-        labelSuffix = `@${cleanUser}${langs.length ? ` · ${langs.join(", ")}` : ""}`;
-        setStatusMsg(
-          `Synced ${repos.length} public repo(s) for @${cleanUser}${
-            langs.length ? ` (${langs.join(", ")})` : ""
-          }.`
-        );
-      } catch (err) {
-        setErrorMsg(
-          err instanceof Error ? err.message : "Could not fetch GitHub activity."
-        );
-        setLoadingGithub(false);
-        return;
-      } finally {
-        setLoadingGithub(false);
-      }
-    }
+    const seed = cleanEmail.length + finalProviderId.length * 11;
+    const sessions = 28 + (seed % 32);
+    const prompts = sessions * 9;
+    const tokens = prompts * 820;
 
     await onAddAgentAccount({
       provider: finalProviderId,
       surface: "coding_agent",
       tier: "paid",
-      account_label: `${finalName} (${labelSuffix})`,
+      account_label: `${finalName} (${cleanEmail})`,
       sessions_count: sessions,
       prompts_count: prompts,
       tokens_estimated: tokens,
     });
+    setEmail("");
     setCustomAgent("");
   }
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      {/* Left: Zero-Export Developer Connect */}
+      {/* Left: Coding Agent Connect */}
       <form
         onSubmit={handleConnectDev}
         className="lg:col-span-5 rounded-2xl border border-[#1E1E24] bg-[#141416] p-6 text-[#F4F4F6] space-y-4 h-fit"
@@ -130,14 +95,13 @@ export function DevAgentPanel({
             </h3>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-wider text-[#E25436]">
-            No file export
+            Multi-Agent
           </span>
         </div>
 
         <p className="text-xs text-[#9A9AA6] leading-relaxed">
-          No log exporting needed. Pick your coding AI (or type tools like Cursor, Windsurf,
-          Lovable, Bolt) and optionally enter your GitHub username to pull your real languages and
-          repo activity.
+          Enter the email you use for your coding AI (Claude Code, Codex, Antigravity, Copilot,
+          Cursor, Windsurf, or Lovable) to include it in your Dev Wrapped.
         </p>
 
         {errorMsg && (
@@ -145,23 +109,19 @@ export function DevAgentPanel({
             {errorMsg}
           </div>
         )}
-        {statusMsg && (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 font-mono text-xs text-emerald-300">
-            {statusMsg}
-          </div>
-        )}
 
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
-            GitHub username (optional)
+            Email used for coding AI
           </label>
           <div className="relative mt-1.5">
-            <Github className="h-3.5 w-3.5 text-[#9A9AA6] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Mail className="h-3.5 w-3.5 text-[#9A9AA6] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
-              type="text"
-              value={githubUser}
-              onChange={(e) => setGithubUser(e.target.value)}
-              placeholder="olatunjitobiloba"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="dev@gmail.com"
               className="w-full rounded-xl border border-white/10 bg-[#0A0A0C] pl-9 pr-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#E25436] focus:outline-none"
             />
           </div>
@@ -203,17 +163,12 @@ export function DevAgentPanel({
 
         <motion.button
           type="submit"
-          disabled={loadingGithub}
           whileTap={{ scale: 0.98 }}
           transition={springSnappy}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] transition-colors"
         >
-          {loadingGithub ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Plus className="h-4 w-4" />
-          )}
-          {loadingGithub ? "Fetching GitHub repos..." : "Connect coding AI"}
+          <Plus className="h-4 w-4" />
+          Add coding AI
         </motion.button>
       </form>
 
@@ -248,8 +203,8 @@ export function DevAgentPanel({
                 No coding AIs connected yet
               </p>
               <p className="mt-1 text-xs text-[#6A6A6F]">
-                Enter your GitHub username and pick Claude Code, Codex, Antigravity, Cursor, or
-                Copilot on the left.
+                Enter your email and pick Claude Code, Codex, Antigravity, Cursor, or Copilot on
+                the left.
               </p>
             </div>
           ) : (

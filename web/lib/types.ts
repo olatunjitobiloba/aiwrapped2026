@@ -132,6 +132,7 @@ export interface AIAccount {
   provider: ProviderId;
   surface: SurfaceType;
   tier: TierType;
+  paid_months?: number;
   account_label: string;
   sessions_count: number;
   prompts_count: number;

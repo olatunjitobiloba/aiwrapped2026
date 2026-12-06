@@ -1,12 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Copy, Check, Sparkles, RefreshCw, Clock, Flame } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Check,
+  Sparkles,
+  RefreshCw,
+  Clock,
+  Flame,
+  Pause,
+  Play,
+} from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
+import {
+  ConcentricRipples,
+  KineticHeadline,
+  KineticStat,
+  RhythmBars,
+} from "./wrapped-motion-layers";
 
-const POSTER_THEMES: Record<string, { bg: string; ink: string; muted: string; bar: string; dark: boolean }> = {
+const POSTER_THEMES: Record<
+  string,
+  { bg: string; ink: string; muted: string; bar: string; dark: boolean }
+> = {
   indigo: {
     bg: "bg-white border-[#E6E2DA]",
     ink: "text-[#E25436]",
@@ -44,9 +64,23 @@ interface WrappedDeckProps {
   hasAccounts: boolean;
 }
 
+const SLIDE_DURATION_MS = 6500;
+
 export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: WrappedDeckProps) {
   const [slideIdx, setSlideIdx] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
   const [copied, setCopied] = useState(false);
+
+  const slides = report?.slides ?? [];
+
+  // Spotify Story auto-advance timer
+  useEffect(() => {
+    if (!autoPlay || slides.length <= 1) return;
+    const timer = setTimeout(() => {
+      setSlideIdx((prev) => (prev + 1) % slides.length);
+    }, SLIDE_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [slideIdx, autoPlay, slides.length]);
 
   if (loading) {
     return (
@@ -85,7 +119,6 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
     );
   }
 
-  const slides = report.slides.length > 0 ? report.slides : [];
   const activeSlide = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))];
   const theme = POSTER_THEMES[activeSlide?.accent ?? "indigo"] ?? POSTER_THEMES.indigo;
 
@@ -135,65 +168,121 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         </div>
       </div>
 
-      {/* 7-Slide Spotify-Wrapped-Depth Story Stage */}
+      {/* Spotify-Wrapped Data-Driven Story Stage */}
       {activeSlide && (
         <div
           className={`relative overflow-hidden rounded-2xl border ${theme.bg} p-6 sm:p-10 shadow-[0_20px_60px_rgba(20,20,22,0.06)] transition-colors duration-300`}
         >
-          <div className="mb-8 flex gap-1.5">
-            {slides.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-label={`Slide ${i + 1}: ${s.title}`}
-                onClick={() => setSlideIdx(i)}
-                className={`h-1 flex-1 rounded-full transition-colors ${
-                  i === slideIdx
-                    ? theme.bar
-                    : theme.dark
-                    ? "bg-white/15 hover:bg-white/30"
-                    : "bg-black/10 hover:bg-black/20"
-                }`}
-              />
-            ))}
+          {/* Reactive Geometric Rings Layer */}
+          <ConcentricRipples dark={theme.dark} />
+
+          {/* Story Progress Bars (Auto-Filling) */}
+          <div className="relative z-10 mb-8 flex gap-1.5">
+            {slides.map((s, i) => {
+              const isPast = i < slideIdx;
+              const isCurrent = i === slideIdx;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-label={`Slide ${i + 1}: ${s.title}`}
+                  onClick={() => setSlideIdx(i)}
+                  className={`relative h-1.5 flex-1 overflow-hidden rounded-full ${
+                    theme.dark ? "bg-white/15" : "bg-black/10"
+                  }`}
+                >
+                  {isPast && <span className={`absolute inset-0 ${theme.bar}`} />}
+                  {isCurrent && (
+                    <motion.span
+                      key={`${s.id}-${autoPlay}`}
+                      initial={{ width: "0%" }}
+                      animate={{ width: autoPlay ? "100%" : "45%" }}
+                      transition={{
+                        duration: autoPlay ? SLIDE_DURATION_MS / 1000 : 0.3,
+                        ease: "linear",
+                      }}
+                      className={`absolute inset-y-0 left-0 ${theme.bar}`}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -16 }}
+              initial={{ opacity: 0, y: 14, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.985 }}
               transition={springFluid}
-              className="space-y-3"
+              className="relative z-10 space-y-3"
             >
-              <p className={`font-mono text-[11px] uppercase tracking-widest ${theme.ink}`}>
-                {activeSlide.title}
-              </p>
-              <p
-                className={`text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.04] tabular-nums ${
+              <div className="flex items-center justify-between gap-4">
+                <p className={`font-mono text-[11px] uppercase tracking-widest ${theme.ink}`}>
+                  {activeSlide.title}
+                </p>
+                <RhythmBars dark={theme.dark} />
+              </div>
+
+              <div
+                className={`text-[clamp(1.85rem,4.5vw,3.35rem)] font-semibold tracking-[-0.03em] leading-[1.04] tabular-nums ${
                   theme.dark ? "text-white" : "text-[#141416]"
                 }`}
               >
-                {activeSlide.stat}
-              </p>
-              <p className={`max-w-[54ch] text-sm sm:text-base leading-relaxed ${theme.muted}`}>
+                {/^\d/.test(activeSlide.stat) ? (
+                  <KineticStat value={activeSlide.stat} />
+                ) : (
+                  <KineticHeadline text={activeSlide.stat} />
+                )}
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.18, duration: 0.35 }}
+                className={`max-w-[54ch] text-sm sm:text-base leading-relaxed ${theme.muted}`}
+              >
                 {activeSlide.subtitle}
-              </p>
+              </motion.p>
+
               {activeSlide.detail && (
-                <p className={`pt-2 font-mono text-xs ${theme.ink}`}>{activeSlide.detail}</p>
+                <motion.p
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.28, ...springFluid }}
+                  className={`pt-2 font-mono text-xs ${theme.ink}`}
+                >
+                  {activeSlide.detail}
+                </motion.p>
               )}
             </motion.div>
           </AnimatePresence>
 
           <div
-            className={`mt-10 flex items-center justify-between border-t pt-5 ${
+            className={`relative z-10 mt-10 flex items-center justify-between border-t pt-5 ${
               theme.dark ? "border-white/10" : "border-black/10"
             }`}
           >
-            <span className={`font-mono text-xs tabular-nums ${theme.muted}`}>
-              {slideIdx + 1} / {slides.length}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className={`font-mono text-xs tabular-nums ${theme.muted}`}>
+                {slideIdx + 1} / {slides.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setAutoPlay((p) => !p)}
+                aria-label={autoPlay ? "Pause story" : "Play story"}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase transition-colors ${
+                  theme.dark
+                    ? "border-white/15 bg-white/5 text-white hover:bg-white/10"
+                    : "border-black/15 bg-black/[0.03] text-[#141416] hover:bg-black/[0.08]"
+                }`}
+              >
+                {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                {autoPlay ? "Pause" : "Play"}
+              </button>
+            </div>
+
             <div className="flex items-center gap-2">
               <motion.button
                 type="button"
@@ -230,21 +319,22 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
 
       {/* In-Depth Insights Grid */}
       <div className="grid gap-6 md:grid-cols-2">
-        {/* What You Used AI For */}
         {report.top_purposes && report.top_purposes.length > 0 && (
           <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-4">
             <h3 className="text-sm font-semibold text-[#141416]">What you used AI for</h3>
             <div className="space-y-3">
-              {report.top_purposes.map((p) => (
+              {report.top_purposes.map((p, idx) => (
                 <div key={p.label} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-[#141416]">{p.label}</span>
                     <span className="font-mono tabular-nums text-[#6A6A6F]">{p.pct}%</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
-                    <div
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${p.pct}%` }}
+                      transition={{ ...springFluid, delay: idx * 0.08 }}
                       className="h-full rounded-full bg-[#141416]"
-                      style={{ width: `${p.pct}%` }}
                     />
                   </div>
                 </div>
@@ -253,7 +343,6 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
           </div>
         )}
 
-        {/* Rhythm & Streak */}
         <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 flex flex-col justify-between gap-4">
           <h3 className="text-sm font-semibold text-[#141416]">Your AI rhythm</h3>
           <div className="grid grid-cols-2 gap-4">
@@ -280,7 +369,6 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         </div>
       </div>
 
-      {/* Account & Tier Breakdown */}
       {report.provider_breakdown.length > 0 && (
         <div className="border-t border-[#E6E2DA] pt-6">
           <h3 className="text-sm font-semibold text-[#141416]">Your AI accounts</h3>

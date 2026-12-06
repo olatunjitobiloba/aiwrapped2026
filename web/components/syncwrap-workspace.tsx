@@ -56,12 +56,16 @@ function buildLocalWrappedReport(
     share_pct: Number(((a.prompts_count / denom) * 100).toFixed(1)),
   }));
 
-  const freePrompts = accounts
-    .filter((a) => a.tier === "free")
-    .reduce((sum, a) => sum + a.prompts_count, 0);
-  const paidPrompts = accounts
-    .filter((a) => a.tier !== "free")
-    .reduce((sum, a) => sum + a.prompts_count, 0);
+  const totalPaidMonths = accounts.reduce(
+    (sum, a) => sum + (a.paid_months ?? (a.tier === "free" ? 0 : 12)),
+    0
+  );
+  const totalFreeMonths = Math.max(0, accounts.length * 12 - totalPaidMonths);
+  const freePrompts = accounts.reduce((sum, a) => {
+    const pm = a.paid_months ?? (a.tier === "free" ? 0 : 12);
+    return sum + Math.round(a.prompts_count * ((12 - pm) / 12));
+  }, 0);
+  const paidPrompts = Math.max(0, totalPrompts - freePrompts);
 
   const codingAgents = providerBreakdown.filter((p) => p.surface === "coding_agent");
   const archetype =
@@ -104,7 +108,7 @@ function buildLocalWrappedReport(
     peak_window: peakWindow,
     longest_streak_days: longestStreakDays,
     top_purposes: topPurposes,
-    tier_note: `${freePrompts} Free prompts and ${paidPrompts} Paid prompts across ${accounts.length} account(s).`,
+    tier_note: `${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s) across ${accounts.length} account(s).`,
     provider_breakdown: providerBreakdown,
     coding_agents: codingAgents,
     slides: [
@@ -233,6 +237,7 @@ export function SyncWrapWorkspace() {
     provider: ProviderId;
     surface: "chat" | "coding_agent";
     tier: TierType;
+    paid_months?: number;
     account_label: string;
     sessions_count: number;
     prompts_count: number;
