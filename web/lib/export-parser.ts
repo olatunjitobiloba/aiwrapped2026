@@ -26,6 +26,104 @@ const TOPIC_KEYWORDS: Array<{ label: string; words: string[] }> = [
   },
 ];
 
+const STOP_WORDS = new Set([
+  "the", "and", "for", "that", "this", "with", "from", "have", "what", "your",
+  "you", "are", "was", "were", "can", "could", "would", "should", "into", "about",
+  "just", "like", "then", "than", "them", "they", "their", "there", "here", "when",
+  "where", "which", "while", "will", "not", "but", "all", "any", "some", "more",
+  "how", "why", "who", "its", "it's", "i'm", "dont", "don't", "cant", "can't",
+  "please", "want", "need", "also", "very", "really", "only", "been", "being",
+  "does", "did", "done", "doing", "using", "used", "use", "one", "two", "get",
+]);
+
+const CORRECTION_PATTERNS = [
+  /^no[,.\s]/i,
+  /\bnot what i meant\b/i,
+  /\btry again\b/i,
+  /\bthat'?s wrong\b/i,
+  /\bthat'?s not\b/i,
+  /\bactually[,.\s]/i,
+  /\bfix (this|that|it)\b/i,
+  /\byou missed\b/i,
+  /\bstill (broken|wrong|failing)\b/i,
+];
+
+function extractUserMessages(item: Record<string, unknown>): string[] {
+  const texts: string[] = [];
+
+  // Claude export format: chat_messages array with sender === "human"
+  if (Array.isArray(item.chat_messages)) {
+    for (const msg of item.chat_messages) {
+      if (!msg || typeof msg !== "object") continue;
+      const m = msg as Record<string, unknown>;
+      if (m.sender === "human" || m.role === "user") {
+        if (typeof m.text === "string" && m.text.trim()) {
+          texts.push(m.text.trim());
+        } else if (Array.isArray(m.content)) {
+          const joined = m.content
+            .map((c) => (c && typeof c === "object" && typeof (c as Record<string, unknown>).text === "string"
+              ? String((c as Record<string, unknown>).text)
+              : ""))
+            .join(" ")
+            .trim();
+          if (joined) texts.push(joined);
+        }
+      }
+    }
+    return texts;
+  }
+
+  // ChatGPT export format: mapping object of nodes with message.author.role === "user"
+  if (item.mapping && typeof item.mapping === "object") {
+    for (const node of Object.values(item.mapping as Record<string, unknown>)) {
+      if (!node || typeof node !== "object") continue;
+      const msg = (node as Record<string, unknown>).message;
+      if (!msg || typeof msg !== "object") continue;
+      const m = msg as Record<string, unknown>;
+      const author = m.author as Record<string, unknown> | undefined;
+      if (author?.role !== "user") continue;
+      const content = m.content as Record<string, unknown> | undefined;
+      if (Array.isArray(content?.parts)) {
+        const joined = content.parts
+          .filter((p): p is string => typeof p === "string")
+          .join(" ")
+          .trim();
+        if (joined) texts.push(joined);
+      }
+    }
+  }
+
+  return texts;
+}
+
+function collectPhraseCounts(text: string, phraseCounts: Map<string, number>) {
+  // Keep readable lowercase words, ignore code blocks and URLs
+  const cleaned = text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .toLowerCase()
+    .replace(/[^a-z0-9'\s]/g, " ");
+  const words = cleaned.split(/\s+/).filter((w) => w.length >= 2 && w.length <= 20);
+  if (words.length < 2) return;
+
+  const limit = Math.min(words.length, 60);
+  for (let i = 0; i < limit - 1; i++) {
+    const w1 = words[i];
+    const w2 = words[i + 1];
+    if (STOP_WORDS.has(w1) && STOP_WORDS.has(w2)) continue;
+    const bigram = `${w1} ${w2}`;
+    phraseCounts.set(bigram, (phraseCounts.get(bigram) ?? 0) + 1);
+
+    if (i < limit - 2) {
+      const w3 = words[i + 2];
+      if (!STOP_WORDS.has(w1) || !STOP_WORDS.has(w3)) {
+        const trigram = `${w1} ${w2} ${w3}`;
+        phraseCounts.set(trigram, (phraseCounts.get(trigram) ?? 0) + 1);
+      }
+    }
+  }
+}
+
 function classifyTitle(title: string): string {
   const lower = title.toLowerCase();
   let best = "Everyday Quick Answers";
@@ -142,12 +240,14 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
   const displayName = isClaude ? "Claude" : "ChatGPT";
 
   let totalPrompts = 0;
+  let correctionCount = 0;
   let earliestMs = Number.POSITIVE_INFINITY;
   const hourCounts = new Array<number>(24).fill(0);
   const dayCounts = new Array<number>(7).fill(0);
   const monthlyActivity = new Array<number>(12).fill(0);
   const activeDates = new Set<string>();
   const topicCounts: Record<string, number> = {};
+  const phraseCounts = new Map<string, number>();
   const titles: string[] = [];
 
   let latestNightMinutes = -1;
@@ -162,15 +262,26 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
     const topic = classifyTitle(title);
     topicCounts[topic] = (topicCounts[topic] ?? 0) + 1;
 
-    let msgCount = 0;
-    if (Array.isArray(item.chat_messages)) {
-      msgCount = item.chat_messages.length;
-    } else if (item.mapping && typeof item.mapping === "object") {
-      msgCount = Object.keys(item.mapping as Record<string, unknown>).length;
+    const userMessages = extractUserMessages(item);
+    if (userMessages.length > 0) {
+      totalPrompts += userMessages.length;
+      for (const msg of userMessages) {
+        if (CORRECTION_PATTERNS.some((re) => re.test(msg))) {
+          correctionCount += 1;
+        }
+        collectPhraseCounts(msg, phraseCounts);
+      }
     } else {
-      msgCount = 4;
+      let msgCount = 0;
+      if (Array.isArray(item.chat_messages)) {
+        msgCount = item.chat_messages.length;
+      } else if (item.mapping && typeof item.mapping === "object") {
+        msgCount = Object.keys(item.mapping as Record<string, unknown>).length;
+      } else {
+        msgCount = 4;
+      }
+      totalPrompts += Math.max(1, Math.round(msgCount / 2));
     }
-    totalPrompts += Math.max(1, Math.round(msgCount / 2));
 
     let tsMs = 0;
     if (typeof item.create_time === "number") {
@@ -276,6 +387,12 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
     created_at: new Date().toISOString(),
   };
 
+  const topPhrases = Array.from(phraseCounts.entries())
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([phrase]) => phrase);
+
   return {
     account,
     insights: {
@@ -285,6 +402,9 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
       longest_streak_days: longestStreak || undefined,
       monthly_activity: monthlyActivity,
       top_purposes: topPurposes,
+      top_phrases: topPhrases.length > 0 ? topPhrases : undefined,
+      overused_phrase: topPhrases[0],
+      correction_count: correctionCount > 0 ? correctionCount : undefined,
       discography: titles.slice(0, 4),
     },
   };
