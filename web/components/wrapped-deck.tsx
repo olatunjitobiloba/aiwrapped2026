@@ -6,6 +6,33 @@ import { ChevronLeft, ChevronRight, Copy, Check, Sparkles, RefreshCw } from "luc
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
 
+const POSTER_THEMES: Record<string, { bg: string; ink: string; muted: string; bar: string }> = {
+  indigo: {
+    bg: "bg-[#121216] border-white/[0.1]",
+    ink: "text-[#FF5436]",
+    muted: "text-[#9A9AA6]",
+    bar: "bg-[#FF5436]",
+  },
+  violet: {
+    bg: "bg-[#FBF8F3] border-[#E4DFD7]",
+    ink: "text-[#D9482B]",
+    muted: "text-[#5E5B55]",
+    bar: "bg-[#D9482B]",
+  },
+  emerald: {
+    bg: "bg-[#0B1914] border-emerald-400/20",
+    ink: "text-[#34D399]",
+    muted: "text-emerald-100/70",
+    bar: "bg-[#34D399]",
+  },
+  amber: {
+    bg: "bg-[#19140B] border-amber-300/20",
+    ink: "text-[#FBBF24]",
+    muted: "text-amber-100/75",
+    bar: "bg-[#FBBF24]",
+  },
+};
+
 interface WrappedDeckProps {
   report: WrappedReportPayload | null;
   loading: boolean;
@@ -56,6 +83,8 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
 
   const slides = report.slides.length > 0 ? report.slides : [];
   const activeSlide = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))];
+  const theme = POSTER_THEMES[activeSlide?.accent ?? "indigo"] ?? POSTER_THEMES.indigo;
+  const isLightPoster = activeSlide?.accent === "violet";
 
   async function handleCopyCard() {
     if (!report) return;
@@ -99,9 +128,11 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         </div>
       </div>
 
-      {/* Story Deck Stage */}
+      {/* Story Deck Stage (Strict 2-Color Dribbble Poster Discipline) */}
       {activeSlide && (
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121216] p-6 sm:p-10 shadow-[0_24px_80px_rgba(0,0,0,0.5)]">
+        <div
+          className={`relative overflow-hidden rounded-2xl border ${theme.bg} p-6 sm:p-10 shadow-[0_24px_80px_rgba(0,0,0,0.5)] transition-colors duration-300`}
+        >
           {/* Progress Bars */}
           <div className="mb-8 flex gap-1.5">
             {slides.map((s, i) => (
@@ -111,7 +142,11 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
                 aria-label={`Slide ${i + 1}: ${s.title}`}
                 onClick={() => setSlideIdx(i)}
                 className={`h-1 flex-1 rounded-full transition-colors ${
-                  i === slideIdx ? "bg-[#FF5436]" : "bg-white/[0.12] hover:bg-white/[0.25]"
+                  i === slideIdx
+                    ? theme.bar
+                    : isLightPoster
+                    ? "bg-black/10 hover:bg-black/20"
+                    : "bg-white/[0.14] hover:bg-white/[0.28]"
                 }`}
               />
             ))}
@@ -125,20 +160,28 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
               exit={{ opacity: 0, x: -16 }}
               transition={springFluid}
             >
-              <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF5436]">
+              <p className={`font-mono text-[11px] uppercase tracking-widest ${theme.ink}`}>
                 {activeSlide.title}
               </p>
-              <p className="mt-3 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-white tabular-nums">
+              <p
+                className={`mt-3 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.02] tabular-nums ${
+                  isLightPoster ? "text-[#141416]" : "text-white"
+                }`}
+              >
                 {activeSlide.stat}
               </p>
-              <p className="mt-4 max-w-[54ch] text-sm sm:text-base text-[#8E8E98] leading-relaxed">
+              <p className={`mt-4 max-w-[54ch] text-sm sm:text-base leading-relaxed ${theme.muted}`}>
                 {activeSlide.subtitle}
               </p>
             </motion.div>
           </AnimatePresence>
 
-          <div className="mt-10 flex items-center justify-between border-t border-white/[0.07] pt-5">
-            <span className="font-mono text-xs tabular-nums text-[#8E8E98]">
+          <div
+            className={`mt-10 flex items-center justify-between border-t pt-5 ${
+              isLightPoster ? "border-black/10" : "border-white/[0.08]"
+            }`}
+          >
+            <span className={`font-mono text-xs tabular-nums ${theme.muted}`}>
               {slideIdx + 1} / {slides.length}
             </span>
             <div className="flex items-center gap-2">
@@ -148,7 +191,11 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
                 transition={springSnappy}
                 onClick={() => setSlideIdx((prev) => Math.max(0, prev - 1))}
                 disabled={slideIdx === 0}
-                className="rounded-full border border-white/[0.1] bg-white/[0.04] p-2 text-white hover:bg-white/[0.08] disabled:opacity-35 transition-colors"
+                className={`rounded-full border p-2 disabled:opacity-35 transition-colors ${
+                  isLightPoster
+                    ? "border-black/15 bg-black/[0.04] text-[#141416] hover:bg-black/[0.08]"
+                    : "border-white/[0.1] bg-white/[0.04] text-white hover:bg-white/[0.08]"
+                }`}
               >
                 <ChevronLeft className="h-4 w-4" />
               </motion.button>
@@ -158,7 +205,11 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
                 transition={springSnappy}
                 onClick={() => setSlideIdx((prev) => Math.min(slides.length - 1, prev + 1))}
                 disabled={slideIdx >= slides.length - 1}
-                className="rounded-full border border-white/[0.1] bg-white/[0.04] p-2 text-white hover:bg-white/[0.08] disabled:opacity-35 transition-colors"
+                className={`rounded-full border p-2 disabled:opacity-35 transition-colors ${
+                  isLightPoster
+                    ? "border-black/15 bg-black/[0.04] text-[#141416] hover:bg-black/[0.08]"
+                    : "border-white/[0.1] bg-white/[0.04] text-white hover:bg-white/[0.08]"
+                }`}
               >
                 <ChevronRight className="h-4 w-4" />
               </motion.button>

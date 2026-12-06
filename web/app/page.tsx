@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroWrappedStage } from "@/components/hero-wrapped-stage";
+import { ProviderDock } from "@/components/provider-dock";
 
 export default function HomePage() {
   return (
@@ -93,6 +94,9 @@ export default function HomePage() {
             <HeroWrappedStage />
           </div>
         </section>
+
+        {/* 21st.dev-Inspired 8-Tile Interactive AI Provider & Agent Dock */}
+        <ProviderDock />
 
         {/* Editorial 2-Column Zig-Zag (Anti-3-Card-Slop) */}
         <section className="grid gap-10 border-t border-white/[0.08] py-14 lg:grid-cols-12">
