@@ -76,50 +76,51 @@ export function AccountsPanel({
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      {/* Add Account Form */}
       <form
         onSubmit={handleSubmit}
-        className="lg:col-span-5 rounded-2xl border border-white/[0.08] bg-[#121216] p-6 space-y-4 h-fit"
+        className="lg:col-span-5 rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-4 h-fit"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold tracking-tight text-white">Connect AI account</h3>
+          <h3 className="text-base font-semibold tracking-tight text-[#141416]">
+            Add AI service
+          </h3>
           <motion.button
             type="button"
             onClick={onSeedStarterMix}
             disabled={busy}
             whileTap={{ scale: 0.97 }}
             transition={springSnappy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#F4F4F6] hover:bg-white/[0.08] disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2DA] bg-[#F7F4EE] px-3 py-1 text-xs font-medium text-[#141416] hover:bg-[#EFECE6] disabled:opacity-50 transition-colors"
           >
-            <Zap className="h-3 w-3 text-[#FF5436]" />
+            <Zap className="h-3 w-3 text-[#E25436]" />
             Starter mix
           </motion.button>
         </div>
 
         {formError && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
             {formError}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-[#8E8E98]">AI platform or agent</label>
+          <label className="block text-xs font-medium text-[#6A6A6F]">AI platform or agent</label>
           <select
             value={provider}
             onChange={(e) => handleProviderChange(e.target.value as ProviderId)}
-            className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#FF5436] focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
           >
             <optgroup label="Chat AIs (Everyday)">
               {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} — {p.desc}
+                  {p.name}
                 </option>
               ))}
             </optgroup>
             <optgroup label="Coding Agents (Technical)">
               {PROVIDERS.filter((p) => p.surface === "coding_agent").map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} — {p.desc}
+                  {p.name}
                 </option>
               ))}
             </optgroup>
@@ -128,7 +129,7 @@ export function AccountsPanel({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-[#8E8E98]">Tier</label>
+            <label className="block text-xs font-medium text-[#6A6A6F]">Tier</label>
             <select
               value={tier}
               onChange={(e) => {
@@ -138,7 +139,7 @@ export function AccountsPanel({
                   `${selectedMeta.name} (${nextTier.charAt(0).toUpperCase() + nextTier.slice(1)})`
                 );
               }}
-              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#FF5436] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
             >
               <option value="free">Free account</option>
               <option value="paid">Paid / Pro</option>
@@ -146,45 +147,45 @@ export function AccountsPanel({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#8E8E98]">Label</label>
+            <label className="block text-xs font-medium text-[#6A6A6F]">Label</label>
             <input
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#FF5436] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
           <div>
-            <label className="block text-[11px] font-medium text-[#8E8E98]">Sessions</label>
+            <label className="block text-[11px] font-medium text-[#6A6A6F]">Sessions</label>
             <input
               type="number"
               min={0}
               value={sessions}
               onChange={(e) => setSessions(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-2.5 py-1.5 font-mono text-sm tabular-nums text-white"
+              className="mt-1 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-2.5 py-1.5 font-mono text-sm tabular-nums text-[#141416]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-[#8E8E98]">Prompts</label>
+            <label className="block text-[11px] font-medium text-[#6A6A6F]">Prompts</label>
             <input
               type="number"
               min={0}
               value={prompts}
               onChange={(e) => setPrompts(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-2.5 py-1.5 font-mono text-sm tabular-nums text-white"
+              className="mt-1 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-2.5 py-1.5 font-mono text-sm tabular-nums text-[#141416]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-[#8E8E98]">Est. tokens</label>
+            <label className="block text-[11px] font-medium text-[#6A6A6F]">Est. tokens</label>
             <input
               type="number"
               min={0}
               value={tokens}
               onChange={(e) => setTokens(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-2.5 py-1.5 font-mono text-sm tabular-nums text-white"
+              className="mt-1 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-2.5 py-1.5 font-mono text-sm tabular-nums text-[#141416]"
             />
           </div>
         </div>
@@ -194,21 +195,20 @@ export function AccountsPanel({
           disabled={busy}
           whileTap={{ scale: 0.98 }}
           transition={springSnappy}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#ff664b] disabled:opacity-60 transition-colors"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
         >
           <Plus className="h-4 w-4" />
-          Add AI account
+          Add AI service
         </motion.button>
       </form>
 
-      {/* Connected Accounts Hairline List */}
-      <div className="lg:col-span-7 divide-y divide-white/[0.08] border-t border-white/[0.08]">
+      <div className="lg:col-span-7 divide-y divide-[#E6E2DA] border-t border-[#E6E2DA]">
         {accounts.length === 0 ? (
           <div className="py-12 text-center">
-            <p className="text-sm font-semibold text-white">No AI accounts connected</p>
-            <p className="mt-1 text-xs text-[#8E8E98]">
-              Add Claude Free, Claude Paid, ChatGPT, Gemini, DeepSeek, or coding-agent accounts to
-              power your AI Wrapped.
+            <p className="text-sm font-semibold text-[#141416]">No AI services added yet</p>
+            <p className="mt-1 text-xs text-[#6A6A6F]">
+              Add ChatGPT, Claude Free, Claude Paid, Gemini, DeepSeek, or coding tools to power
+              your AI Wrapped.
             </p>
           </div>
         ) : (
@@ -220,20 +220,22 @@ export function AccountsPanel({
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4"
               >
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-[#FF5436]">
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EE] text-[#E25436]">
                     {isAgent ? <Terminal className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-white">{acc.account_label}</span>
-                      <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] uppercase text-[#F4F4F6]">
+                      <span className="text-sm font-semibold text-[#141416]">
+                        {acc.account_label}
+                      </span>
+                      <span className="rounded-md bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] uppercase text-[#141416]">
                         {acc.tier}
                       </span>
-                      <span className="font-mono text-[11px] text-[#8E8E98]">
+                      <span className="font-mono text-[11px] text-[#6A6A6F]">
                         {isAgent ? "Coding agent" : "Chat AI"}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-xs tabular-nums text-[#8E8E98]">
+                    <p className="mt-1 font-mono text-xs tabular-nums text-[#6A6A6F]">
                       {acc.sessions_count} sessions · {acc.prompts_count} prompts ·{" "}
                       {acc.tokens_estimated.toLocaleString()} tokens
                     </p>
@@ -244,7 +246,7 @@ export function AccountsPanel({
                   onClick={() => onDeleteAccount(acc.id)}
                   disabled={busy}
                   aria-label={`Remove ${acc.account_label}`}
-                  className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#8E8E98] hover:border-rose-500/40 hover:text-rose-300 transition-colors"
+                  className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-[#E6E2DA] bg-white px-3 py-1.5 text-xs font-medium text-[#6A6A6F] hover:border-rose-300 hover:text-rose-600 transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Remove

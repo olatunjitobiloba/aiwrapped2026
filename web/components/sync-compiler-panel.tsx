@@ -64,7 +64,7 @@ export function SyncCompilerPanel({
     setFormError(null);
     const parsed = capsuleSchema.safeParse({ title, category, priority, content });
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? "Invalid capsule.");
+      setFormError(parsed.error.issues[0]?.message ?? "Invalid note.");
       return;
     }
     await onCreateCapsule(parsed.data);
@@ -82,17 +82,16 @@ export function SyncCompilerPanel({
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      {/* Left: Memory Capsules */}
       <div className="lg:col-span-5 space-y-6">
         <form
           onSubmit={handleAddCapsule}
-          className="rounded-2xl border border-white/[0.08] bg-[#121216] p-6 space-y-3.5"
+          className="rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-3.5"
         >
-          <h3 className="text-base font-semibold tracking-tight text-white">
-            {mode === "everyday" ? "Add memory capsule" : "Add canonical rule"}
+          <h3 className="text-base font-semibold tracking-tight text-[#141416]">
+            Save a personal AI note
           </h3>
           {formError && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {formError}
             </div>
           )}
@@ -100,32 +99,30 @@ export function SyncCompilerPanel({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={
-              mode === "everyday" ? "e.g., Writing voice" : "e.g., FastAPI + RLS standard"
-            }
-            className="w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#FF5436] focus:outline-none"
+            placeholder="e.g., How I like answers written"
+            className="w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3.5 py-2 text-sm text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2.5">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as CapsuleCategory)}
-              className="rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white"
+              className="rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416]"
             >
-              <option value="persona">Persona / Tone</option>
-              <option value="project">Active project</option>
-              <option value="rules">Rules / Guardrails</option>
+              <option value="persona">My style</option>
+              <option value="project">My project</option>
+              <option value="rules">Rules</option>
               <option value="workflow">Workflow</option>
-              <option value="memory">General memory</option>
+              <option value="memory">General note</option>
             </select>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white"
+              className="rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416]"
             >
-              <option value="5">P5 (Always keep)</option>
+              <option value="5">P5 (Most important)</option>
               <option value="4">P4 (High)</option>
               <option value="3">P3 (Normal)</option>
-              <option value="2">P2 (Compact first)</option>
+              <option value="2">P2 (Low)</option>
               <option value="1">P1 (Optional)</option>
             </select>
           </div>
@@ -133,46 +130,46 @@ export function SyncCompilerPanel({
             rows={3}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="What should every AI remember about you or this project?"
-            className="w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#FF5436] focus:outline-none"
+            placeholder="What should your AIs know about you or your work?"
+            className="w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3.5 py-2 text-sm text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
           />
           <motion.button
             type="submit"
             disabled={busy}
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F4F4F6] px-4 py-2 text-sm font-semibold text-[#0A0A0C] hover:bg-white disabled:opacity-60 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#141416] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a2e] disabled:opacity-60 transition-colors"
           >
             <Plus className="h-4 w-4" />
-            Save capsule
+            Save note
           </motion.button>
         </form>
 
-        <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+        <div className="divide-y divide-[#E6E2DA] border-t border-[#E6E2DA]">
           {capsules.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#8E8E98]">
-              No capsules yet. Add your tone, role, or project rules above.
+            <div className="py-8 text-center text-xs text-[#6A6A6F]">
+              No notes saved yet. Add your style or project details above.
             </div>
           ) : (
             capsules.map((cap) => (
               <div key={cap.id} className="py-3.5 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-white">{cap.title}</span>
-                    <span className="font-mono text-[10px] uppercase text-[#FF5436]">
+                    <span className="text-sm font-semibold text-[#141416]">{cap.title}</span>
+                    <span className="font-mono text-[10px] uppercase text-[#E25436]">
                       {cap.category} · P{cap.priority}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => onDeleteCapsule(cap.id)}
-                    className="text-[#8E8E98] hover:text-rose-300 transition-colors"
+                    className="text-[#6A6A6F] hover:text-rose-600 transition-colors"
                     aria-label={`Delete ${cap.title}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <p className="text-xs text-[#8E8E98] whitespace-pre-wrap leading-relaxed">
+                <p className="text-xs text-[#6A6A6F] whitespace-pre-wrap leading-relaxed">
                   {cap.content}
                 </p>
               </div>
@@ -181,16 +178,15 @@ export function SyncCompilerPanel({
         </div>
       </div>
 
-      {/* Right: Live Sync Compiler */}
       <div className="lg:col-span-7">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121216] p-6 space-y-5">
+        <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold tracking-tight text-white">
-                Cross-AI sync compiler
+              <h3 className="text-base font-semibold tracking-tight text-[#141416]">
+                Ready-to-paste summary
               </h3>
-              <p className="text-xs text-[#8E8E98]">
-                Compacts cleanly for Claude Free; full fidelity for Paid and coding agents.
+              <p className="text-xs text-[#6A6A6F]">
+                Format your saved notes for any AI account you use.
               </p>
             </div>
             <motion.button
@@ -199,20 +195,20 @@ export function SyncCompilerPanel({
               whileTap={{ scale: 0.98 }}
               transition={springSnappy}
               onClick={() => onCompile(targetProvider, targetTier, includeAgentFiles)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#FF5436] px-4 py-2 text-xs font-semibold text-white hover:bg-[#ff664b] disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-[#E25436] px-4 py-2 text-xs font-semibold text-white hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${compiling ? "animate-spin" : ""}`} />
-              Compile sync pack
+              Build summary
             </motion.button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-[#8E8E98]">Target AI</label>
+              <label className="block text-xs font-medium text-[#6A6A6F]">Target AI</label>
               <select
                 value={targetProvider}
                 onChange={(e) => setTargetProvider(e.target.value as ProviderId)}
-                className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white"
+                className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416]"
               >
                 {PROVIDERS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -223,66 +219,61 @@ export function SyncCompilerPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#8E8E98]">Account tier</label>
+              <label className="block text-xs font-medium text-[#6A6A6F]">Account plan</label>
               <select
                 value={targetTier}
                 onChange={(e) => setTargetTier(e.target.value as TierType)}
-                className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white"
+                className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416]"
               >
-                <option value="free">Free (Compact)</option>
+                <option value="free">Free (Short)</option>
                 <option value="paid">Paid / Pro (Full)</option>
                 <option value="team">Team / Enterprise</option>
               </select>
             </div>
 
             <div className="flex items-end pb-2">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#F4F4F6] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#141416] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeAgentFiles}
                   onChange={(e) => setIncludeAgentFiles(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/20 bg-[#0A0A0C] accent-[#FF5436]"
+                  className="h-4 w-4 rounded border-[#D5CFC4] accent-[#E25436]"
                 />
-                Export agent configs
+                Include coding files
               </label>
             </div>
           </div>
 
           {compiled && (
-            <div className="space-y-5 border-t border-white/[0.08] pt-5">
+            <div className="space-y-5 border-t border-[#EFECE6] pt-5">
               <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
-                <span className="rounded-md bg-emerald-500/15 px-2.5 py-1 text-emerald-300">
+                <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-emerald-700">
                   Fit {Math.round(compiled.fit_score * 100)}%
                 </span>
-                <span className="rounded-md bg-white/[0.06] px-2.5 py-1 text-[#F4F4F6]">
+                <span className="rounded-md bg-[#F7F4EE] px-2.5 py-1 text-[#141416]">
                   {compiled.estimated_tokens} / {compiled.budget_tokens.toLocaleString()} tokens
                 </span>
-                {compiled.compacted_count > 0 && (
-                  <span className="rounded-md bg-[#FF5436]/15 px-2.5 py-1 text-[#FF5436]">
-                    {compiled.compacted_count} compacted
-                  </span>
-                )}
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#8E8E98]">
-                    Portable handoff prompt
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#6A6A6F]">
+                    Copyable summary
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText("handoff", compiled.handoff_prompt)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#FF5436] hover:text-[#ff664b]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#E25436] hover:text-[#cf482c]"
                   >
                     {copiedKey === "handoff" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
-                    {copiedKey === "handoff" ? "Copied" : "Copy prompt"}
+                    {copiedKey === "handoff" ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <pre className="max-h-56 overflow-auto rounded-xl border border-white/[0.08] bg-[#0A0A0C] p-4 font-mono text-xs text-[#F4F4F6] whitespace-pre-wrap">
+                <pre className="max-h-56 overflow-auto rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] p-4 font-mono text-xs text-[#141416] whitespace-pre-wrap">
                   {compiled.handoff_prompt}
                 </pre>
               </div>
@@ -290,7 +281,7 @@ export function SyncCompilerPanel({
               {agentKeys.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="relative flex flex-wrap gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
+                    <div className="relative flex flex-wrap gap-1 rounded-full border border-[#E6E2DA] bg-[#F7F4EE] p-1">
                       {agentKeys.map((fileKey) => {
                         const active = activeAgentTab === fileKey;
                         return (
@@ -299,14 +290,14 @@ export function SyncCompilerPanel({
                             type="button"
                             onClick={() => setActiveAgentTab(fileKey)}
                             className={`relative z-10 rounded-full px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
-                              active ? "text-[#0A0A0C]" : "text-[#8E8E98] hover:text-white"
+                              active ? "text-white" : "text-[#6A6A6F] hover:text-[#141416]"
                             }`}
                           >
                             {active && (
                               <motion.span
                                 layoutId="agent-file-pill"
                                 transition={springFluid}
-                                className="absolute inset-0 -z-10 rounded-full bg-[#F4F4F6]"
+                                className="absolute inset-0 -z-10 rounded-full bg-[#141416]"
                               />
                             )}
                             {fileKey}
@@ -319,17 +310,17 @@ export function SyncCompilerPanel({
                       onClick={() =>
                         copyText(activeAgentTab, compiled.agent_files[activeAgentTab] ?? "")
                       }
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#FF5436] hover:text-[#ff664b]"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#E25436] hover:text-[#cf482c]"
                     >
                       {copiedKey === activeAgentTab ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
                       {copiedKey === activeAgentTab ? "Copied file" : "Copy file"}
                     </button>
                   </div>
-                  <pre className="max-h-56 overflow-auto rounded-xl border border-white/[0.08] bg-[#0A0A0C] p-4 font-mono text-xs text-emerald-200 whitespace-pre-wrap">
+                  <pre className="max-h-56 overflow-auto rounded-xl border border-[#E6E2DA] bg-[#141416] p-4 font-mono text-xs text-emerald-200 whitespace-pre-wrap">
                     {compiled.agent_files[activeAgentTab] ?? ""}
                   </pre>
                 </div>

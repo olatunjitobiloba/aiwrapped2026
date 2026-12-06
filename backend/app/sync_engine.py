@@ -335,3 +335,93 @@ def compile_sync_pack(
         "agent_files": agent_files,
         "recommendations": recommendations,
     }
+
+
+TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "Coding & Debugging": ("code", "python", "typescript", "react", "bug", "error", "api", "sql", "function", "git", "deploy", "docker"),
+    "Reasoning & Learning": ("explain", "why", "how does", "learn", "study", "math", "logic", "compare", "understand", "concept", "proof"),
+    "Writing & Strategy": ("write", "email", "draft", "essay", "blog", "pitch", "summarize", "tone", "rewrite", "copy"),
+    "Research & Analysis": ("research", "source", "market", "analyze", "data", "trend", "report", "find", "list"),
+}
+
+
+def classify_topic(text: str) -> str:
+    """Classify a conversation title/snippet into a primary AI usage purpose."""
+    lower = text.lower()
+    best_topic = "General & Everyday"
+    best_hits = 0
+    for topic, keywords in TOPIC_KEYWORDS.items():
+        hits = sum(1 for kw in keywords if kw in lower)
+        if hits > best_hits:
+            best_hits = hits
+            best_topic = topic
+    return best_topic
+
+
+def parse_exported_conversations(
+    *,
+    provider: str,
+    raw_items: list[dict],
+) -> dict:
+    """Parse ChatGPT, Claude, Gemini, or DeepSeek conversation export objects into unified records."""
+    parsed: list[dict] = []
+    topic_counts: dict[str, int] = {}
+    total_messages = 0
+    total_tokens = 0
+
+    for idx, item in enumerate(raw_items[:200]):
+        title = str(item.get("title") or item.get("name") or f"Conversation {idx + 1}").strip()[:120]
+        messages_count = 0
+        snippet = ""
+
+        # Claude export format: chat_messages: [{text, sender}]
+        if isinstance(item.get("chat_messages"), list):
+            msgs = item["chat_messages"]
+            messages_count = len(msgs)
+            first_text = next((str(m.get("text", "")) for m in msgs if isinstance(m, dict) and m.get("text")), "")
+            snippet = first_text[:220]
+        # ChatGPT export format: mapping: {id: {message: {content: {parts: [...]}}}}
+        elif isinstance(item.get("mapping"), dict):
+            mapping_vals = list(item["mapping"].values())
+            for node in mapping_vals:
+                if isinstance(node, dict) and isinstance(node.get("message"), dict):
+                    msg = node["message"]
+                    content = msg.get("content", {})
+                    if isinstance(content, dict) and isinstance(content.get("parts"), list):
+                        parts = [str(p) for p in content["parts"] if isinstance(p, str)]
+                        if parts:
+                            messages_count += 1
+                            if not snippet:
+                                snippet = parts[0][:220]
+        else:
+            # Generic / Gemini / DeepSeek / custom JSON
+            messages_count = int(item.get("messages_count") or item.get("turns") or 4)
+            snippet = str(item.get("snippet") or item.get("prompt") or title)[:220]
+
+        topic = classify_topic(f"{title} {snippet}")
+        topic_counts[topic] = topic_counts.get(topic, 0) + 1
+        est_tokens = max(120, messages_count * 350)
+        total_messages += max(1, messages_count)
+        total_tokens += est_tokens
+
+        parsed.append(
+            {
+                "provider": provider,
+                "title": title,
+                "topic": topic,
+                "messages_count": max(1, messages_count),
+                "tokens_estimated": est_tokens,
+                "snippet": snippet,
+            }
+        )
+
+    top_topic = max(topic_counts.items(), key=lambda kv: kv[1])[0] if topic_counts else "General & Everyday"
+    return {
+        "provider": provider,
+        "conversations_count": len(parsed),
+        "total_messages": total_messages,
+        "total_tokens": total_tokens,
+        "top_topic": top_topic,
+        "topic_breakdown": topic_counts,
+        "conversations": parsed,
+    }

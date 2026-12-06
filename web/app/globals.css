@@ -6,10 +6,11 @@
 }
 
 :root {
-  --bg-obsidian: #0a0a0c;
-  --bg-surface: #121216;
-  --bg-paper: #f7f7f5;
-  --accent-coral: #ff5436;
+  --bg-paper: #fbf8f3;
+  --bg-card: #ffffff;
+  --ink-primary: #141416;
+  --ink-muted: #6a6a6f;
+  --accent-ember: #e25436;
 }
 
 html {
@@ -20,8 +21,7 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle editorial noise grain overlay without heavy assets */
-.bg-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+.bg-paper-dots {
+  background-image: radial-gradient(rgba(20, 20, 22, 0.05) 1px, transparent 0);
   background-size: 24px 24px;
 }

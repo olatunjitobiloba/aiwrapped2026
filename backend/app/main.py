@@ -28,6 +28,7 @@ from app.sync_engine import (
     TierType,
     build_wrapped_report,
     compile_sync_pack,
+    parse_exported_conversations,
 )
 
 load_dotenv()
@@ -525,4 +526,62 @@ def compile_cross_ai_sync(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Sync compiler unavailable. Reference trace_id={trace_id}.",
+        )
+
+
+class ConversationImportRequest(BaseModel):
+    provider: ProviderName
+    items: list[dict[str, Any]] = Field(..., min_length=1, max_length=200)
+
+
+class ConversationImportResponse(BaseModel):
+    status: str
+    trace_id: str
+    user_id: str
+    latency_ms: int
+    fallback_used: bool
+    summary: dict[str, Any]
+
+
+@app.post("/api/v1/import/conversations", response_model=ConversationImportResponse)
+def import_conversations(
+    request: ConversationImportRequest,
+    user_id: UUID = Depends(enforce_rate_limit),
+) -> ConversationImportResponse:
+    """Parse exported ChatGPT/Claude/Gemini/DeepSeek conversations and classify AI usage purpose."""
+    trace_id = str(uuid4())
+    started_at = time.perf_counter()
+
+    try:
+        clean_items, degraded, _ = _sanitize_recursive(request.items)
+        summary = parse_exported_conversations(
+            provider=request.provider,
+            raw_items=clean_items,
+        )
+        latency_ms = int((time.perf_counter() - started_at) * 1000)
+        run_status = "degraded" if degraded else "success"
+        _record_ai_run(
+            user_id=user_id,
+            trace_id=trace_id,
+            workflow="import_conversations",
+            run_status=run_status,
+            fallback_used=degraded,
+            latency_ms=latency_ms,
+            token_count=summary.get("total_tokens", 0),
+        )
+        return ConversationImportResponse(
+            status=run_status,
+            trace_id=trace_id,
+            user_id=str(user_id),
+            latency_ms=latency_ms,
+            fallback_used=degraded,
+            summary=summary,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("import_conversations_failed trace_id=%s", trace_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Conversation importer unavailable. Reference trace_id={trace_id}.",
         )

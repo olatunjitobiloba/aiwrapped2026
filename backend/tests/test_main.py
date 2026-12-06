@@ -386,3 +386,36 @@ def test_sync_compile_sanitizes_injection_and_rejects_invalid_provider() -> None
         },
     )
     assert invalid.status_code == 422
+
+
+def test_import_conversations_parses_chatgpt_and_claude_exports() -> None:
+    headers = {"Authorization": f"Bearer {_make_hs256_jwt(TEST_USER_ID)}"}
+
+    resp = client.post(
+        "/api/v1/import/conversations",
+        headers=headers,
+        json={
+            "provider": "claude",
+            "items": [
+                {
+                    "name": "Fix FastAPI SQL bug",
+                    "chat_messages": [
+                        {"sender": "human", "text": "Debug this Python SQL error in my API"},
+                        {"sender": "assistant", "text": "Here is the fix."},
+                    ],
+                },
+                {
+                    "name": "Learn quantum logic",
+                    "chat_messages": [
+                        {"sender": "human", "text": "Explain how this concept works"},
+                    ],
+                },
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "success"
+    assert body["summary"]["conversations_count"] == 2
+    assert body["summary"]["conversations"][0]["topic"] == "Coding & Debugging"
+    assert body["summary"]["conversations"][1]["topic"] == "Reasoning & Learning"

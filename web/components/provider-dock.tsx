@@ -5,14 +5,14 @@ import { motion } from "framer-motion";
 import { springFluid } from "@/lib/motion";
 
 const DOCK_ITEMS = [
-  { id: "claude-free", name: "Claude Free", group: "Chat", budget: "6k compact", note: "Compacts low-priority capsules so you stretch your daily limit." },
-  { id: "claude-paid", name: "Claude Paid", group: "Chat", budget: "120k full", note: "Full-fidelity memory capsules and long-context handoffs." },
-  { id: "chatgpt", name: "ChatGPT", group: "Chat", budget: "8k / 64k", note: "Syncs custom instructions and active project context cleanly." },
-  { id: "gemini", name: "Gemini", group: "Chat", budget: "32k / 128k", note: "Ideal overflow partner when Claude Free hits a message cap." },
-  { id: "deepseek", name: "DeepSeek", group: "Chat", budget: "32k / 64k", note: "Fast reasoning handoffs with portable persona and rules." },
-  { id: "claude-code", name: "Claude Code", group: "Agent", budget: "CLAUDE.md", note: "Compiles canonical workspace rules into CLAUDE.md." },
-  { id: "codex", name: "OpenAI Codex", group: "Agent", budget: "AGENTS.md", note: "Generates universal AGENTS.md instructions without drift." },
-  { id: "antigravity", name: "Antigravity + Copilot", group: "Agent", budget: "GEMINI.md", note: "Exports GEMINI.md and .github/copilot-instructions.md together." },
+  { id: "chatgpt", name: "ChatGPT", group: "Reasoning", source: "Gmail + Export", note: "Great for reasoning, learning, and brainstorming. Drop your conversations.json export in 1 click." },
+  { id: "claude-free", name: "Claude Free", group: "Coding", source: "Gmail + Export", note: "Bring your Claude Free coding and writing chats into your 2026 AI Wrapped." },
+  { id: "claude-paid", name: "Claude Paid", group: "Coding", source: "Gmail + Export", note: "Import your full Claude Pro or Max chat history and see your top topics." },
+  { id: "gemini", name: "Gemini", group: "Research", source: "Google Account", note: "Connected through your Google account and Takeout export." },
+  { id: "deepseek", name: "DeepSeek", group: "Logic", source: "Gmail + Export", note: "Include your DeepSeek math, logic, and coding chats alongside everything else." },
+  { id: "claude-code", name: "Claude Code", group: "Agent", source: "CLI Logs", note: "Developer terminal sessions counted in your Dev & Agent Wrapped." },
+  { id: "codex", name: "OpenAI Codex", group: "Agent", source: "CLI Logs", note: "Track Codex coding runs and repository tasks alongside ChatGPT." },
+  { id: "antigravity", name: "Antigravity + Copilot", group: "Agent", source: "IDE Logs", note: "Bring IDE agent sessions into your technical AI Wrapped." },
 ];
 
 export function ProviderDock() {
@@ -20,18 +20,18 @@ export function ProviderDock() {
   const active = DOCK_ITEMS.find((d) => d.id === selectedId) ?? DOCK_ITEMS[0];
 
   return (
-    <section className="border-t border-white/[0.08] py-12">
+    <section className="border-t border-[#E6E2DA] py-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF5436]">
-            Interactive sync dock · 8 surfaces
+          <p className="font-mono text-[11px] uppercase tracking-widest text-[#E25436]">
+            Add any AI tied to your Gmail
           </p>
-          <h2 className="mt-1.5 text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-white">
-            Select any AI account or coding agent
+          <h2 className="mt-1.5 text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#141416]">
+            All your AI services, one conversation archive
           </h2>
         </div>
-        <p className="font-mono text-xs text-[#8E8E98]">
-          {active.name} · {active.budget}
+        <p className="font-mono text-xs text-[#6A6A6F]">
+          {active.name} · {active.source}
         </p>
       </div>
 
@@ -46,18 +46,18 @@ export function ProviderDock() {
               onMouseEnter={() => setSelectedId(item.id)}
               className={`relative rounded-xl border p-3 text-left transition-colors ${
                 isSelected
-                  ? "border-[#FF5436]/50 bg-[#121216] text-white"
-                  : "border-white/[0.07] bg-[#0B0D15] text-[#8E8E98] hover:text-white"
+                  ? "border-[#E25436]/60 bg-white text-[#141416] shadow-xs"
+                  : "border-[#E6E2DA] bg-[#F7F4EE] text-[#6A6A6F] hover:text-[#141416]"
               }`}
             >
               {isSelected && (
                 <motion.span
                   layoutId="dock-active-outline"
                   transition={springFluid}
-                  className="absolute inset-0 rounded-xl ring-1 ring-[#FF5436]/60 pointer-events-none"
+                  className="absolute inset-0 rounded-xl ring-1 ring-[#E25436]/60 pointer-events-none"
                 />
               )}
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-[#FF5436]">
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-[#E25436]">
                 {item.group}
               </span>
               <span className="mt-1 block text-xs font-semibold leading-snug">{item.name}</span>
@@ -66,10 +66,10 @@ export function ProviderDock() {
         })}
       </div>
 
-      <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#0B0D15] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-        <span className="text-[#F4F4F6]">{active.note}</span>
-        <span className="font-mono text-[11px] text-[#8E8E98] shrink-0">
-          Target format: {active.budget}
+      <div className="mt-4 rounded-xl border border-[#E6E2DA] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <span className="text-[#141416]">{active.note}</span>
+        <span className="font-mono text-[11px] text-[#6A6A6F] shrink-0">
+          Source: {active.source}
         </span>
       </div>
     </section>
