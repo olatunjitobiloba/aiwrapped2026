@@ -24,6 +24,7 @@ import {
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
 import { ConversationsPanel, type ImportedConversation } from "./conversations-panel";
+import { DevAgentPanel } from "./dev-agent-panel";
 
 type TabId = "accounts" | "wrapped" | "conversations";
 
@@ -515,14 +516,21 @@ export function SyncWrapWorkspace() {
           })}
         </div>
 
-        {activeTab === "accounts" && (
+        {activeTab === "accounts" && mode === "everyday" && (
           <AccountsPanel
-            accounts={accounts}
-            mode={mode}
+            accounts={accounts.filter((a) => a.surface === "chat")}
             onCreateAccount={handleCreateAccount}
             onDeleteAccount={handleDeleteAccount}
             onSeedStarterMix={handleSeedStarterMix}
             busy={busy}
+          />
+        )}
+
+        {activeTab === "accounts" && mode === "technical" && (
+          <DevAgentPanel
+            accounts={accounts}
+            onAddAgentAccount={handleCreateAccount}
+            onDeleteAccount={handleDeleteAccount}
           />
         )}
 
