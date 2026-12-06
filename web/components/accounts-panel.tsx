@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, Zap, Bot, Terminal } from "lucide-react";
+import { Plus, Trash2, Zap, Bot, Terminal, Mail } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import {
   PROVIDERS,
@@ -37,9 +37,9 @@ export function AccountsPanel({
   onSeedStarterMix,
   busy,
 }: AccountsPanelProps) {
-  const [provider, setProvider] = useState<ProviderId>("claude");
+  const [email, setEmail] = useState("you@gmail.com");
+  const [provider, setProvider] = useState<ProviderId>("chatgpt");
   const [tier, setTier] = useState<TierType>("free");
-  const [label, setLabel] = useState("Personal Claude Free");
   const [sessions, setSessions] = useState("24");
   const [prompts, setPrompts] = useState("180");
   const [tokens, setTokens] = useState("85000");
@@ -47,17 +47,15 @@ export function AccountsPanel({
 
   const selectedMeta = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0];
 
-  function handleProviderChange(next: ProviderId) {
-    setProvider(next);
-    const meta = PROVIDERS.find((p) => p.id === next);
-    if (meta) {
-      setLabel(`${meta.name} (${tier.charAt(0).toUpperCase() + tier.slice(1)})`);
-    }
-  }
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setFormError("Please enter a valid email address for this AI service.");
+      return;
+    }
+    const label = `${selectedMeta.name} (${cleanEmail})`;
     const parsed = accountSchema.safeParse({
       provider,
       surface: selectedMeta.surface,
@@ -82,7 +80,7 @@ export function AccountsPanel({
       >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold tracking-tight text-[#141416]">
-            Add AI service
+            Add email &amp; AI service
           </h3>
           <motion.button
             type="button"
@@ -93,9 +91,15 @@ export function AccountsPanel({
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2DA] bg-[#F7F4EE] px-3 py-1 text-xs font-medium text-[#141416] hover:bg-[#EFECE6] disabled:opacity-50 transition-colors"
           >
             <Zap className="h-3 w-3 text-[#E25436]" />
-            Starter mix
+            Sample mix
           </motion.button>
         </div>
+
+        <p className="text-xs text-[#6A6A6F] leading-relaxed">
+          Add as many emails and AI services as you use. No login required. Note: AI apps do not
+          share private chat histories from an email address alone, so you can adjust counts below
+          or drop an export file in Conversations.
+        </p>
 
         {formError && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -104,56 +108,58 @@ export function AccountsPanel({
         )}
 
         <div>
-          <label className="block text-xs font-medium text-[#6A6A6F]">AI platform or agent</label>
-          <select
-            value={provider}
-            onChange={(e) => handleProviderChange(e.target.value as ProviderId)}
-            className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
-          >
-            <optgroup label="Chat AIs (Everyday)">
-              {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Coding Agents (Technical)">
-              {PROVIDERS.filter((p) => p.surface === "coding_agent").map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+          <label className="block text-xs font-medium text-[#6A6A6F]">
+            Email used for this AI service
+          </label>
+          <div className="relative mt-1.5">
+            <Mail className="h-3.5 w-3.5 text-[#6A6A6F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@gmail.com"
+              className="w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] pl-9 pr-3.5 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-[#6A6A6F]">Tier</label>
+            <label className="block text-xs font-medium text-[#6A6A6F]">AI service</label>
             <select
-              value={tier}
-              onChange={(e) => {
-                const nextTier = e.target.value as TierType;
-                setTier(nextTier);
-                setLabel(
-                  `${selectedMeta.name} (${nextTier.charAt(0).toUpperCase() + nextTier.slice(1)})`
-                );
-              }}
+              value={provider}
+              onChange={(e) => setProvider(e.target.value as ProviderId)}
               className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
             >
-              <option value="free">Free account</option>
-              <option value="paid">Paid / Pro</option>
-              <option value="team">Team / Enterprise</option>
+              <optgroup label="Chat AIs">
+                {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Coding Assistants">
+                {PROVIDERS.filter((p) => p.surface === "coding_agent").map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
+
           <div>
-            <label className="block text-xs font-medium text-[#6A6A6F]">Label</label>
-            <input
-              type="text"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
+            <label className="block text-xs font-medium text-[#6A6A6F]">Plan</label>
+            <select
+              value={tier}
+              onChange={(e) => setTier(e.target.value as TierType)}
               className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
-            />
+            >
+              <option value="free">Free</option>
+              <option value="paid">Paid / Pro</option>
+              <option value="team">Team</option>
+            </select>
           </div>
         </div>
 
@@ -198,17 +204,16 @@ export function AccountsPanel({
           className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
         >
           <Plus className="h-4 w-4" />
-          Add AI service
+          Add to my AIwrapped
         </motion.button>
       </form>
 
       <div className="lg:col-span-7 divide-y divide-[#E6E2DA] border-t border-[#E6E2DA]">
         {accounts.length === 0 ? (
           <div className="py-12 text-center">
-            <p className="text-sm font-semibold text-[#141416]">No AI services added yet</p>
+            <p className="text-sm font-semibold text-[#141416]">No AI accounts added yet</p>
             <p className="mt-1 text-xs text-[#6A6A6F]">
-              Add ChatGPT, Claude Free, Claude Paid, Gemini, DeepSeek, or coding tools to power
-              your AI Wrapped.
+              Enter any email and pick an AI service on the left, or click Sample mix to preview.
             </p>
           </div>
         ) : (
@@ -230,9 +235,6 @@ export function AccountsPanel({
                       </span>
                       <span className="rounded-md bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] uppercase text-[#141416]">
                         {acc.tier}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#6A6A6F]">
-                        {isAgent ? "Coding agent" : "Chat AI"}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs tabular-nums text-[#6A6A6F]">

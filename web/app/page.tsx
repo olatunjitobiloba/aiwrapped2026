@@ -20,16 +20,10 @@ export default function HomePage() {
 
           <div className="flex items-center gap-5">
             <Link
-              href="/login"
-              className="text-xs font-medium text-[#6A6A6F] hover:text-[#141416] transition-colors"
-            >
-              Sign in with Gmail
-            </Link>
-            <Link
               href="/dashboard"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2a2a2e] active:scale-[0.98] transition"
             >
-              Open Wrapped
+              Open AIwrapped
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -47,24 +41,19 @@ export default function HomePage() {
             </h1>
 
             <p className="max-w-[52ch] text-base leading-relaxed text-[#6A6A6F]">
-              Use one AI for learning, another for writing, and another for work or coding. Sign in
-              with your Gmail, add your AI accounts, and see all your conversations and your{" "}
-              <span className="font-medium text-[#141416]">2026 AI Wrapped</span> in one place.
+              Use one AI for learning, another for writing, and another for work or coding. Enter
+              the emails you use for your AI accounts, pick your services, and get your{" "}
+              <span className="font-medium text-[#141416]">2026 AIwrapped</span> with no login
+              needed.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
-                href="/login"
+                href="/dashboard"
                 className="inline-flex items-center gap-2 rounded-full bg-[#E25436] px-6 py-3 text-sm font-semibold text-white hover:bg-[#cf482c] active:scale-[0.98] transition"
               >
-                Continue with Gmail
+                Build my AIwrapped
                 <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/dashboard"
-                className="text-sm font-medium text-[#6A6A6F] hover:text-[#141416] transition-colors"
-              >
-                Open my Wrapped
               </Link>
             </div>
           </div>

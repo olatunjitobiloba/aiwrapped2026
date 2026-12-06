@@ -2,121 +2,189 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  LogOut,
   Sparkles,
   Terminal,
   Users,
   AlertCircle,
-  Layers,
   Bot,
   MessageSquareText,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { springFluid } from "@/lib/motion";
-import type {
-  AIAccount,
-  CapsuleCategory,
-  CompiledSyncPayload,
-  ContextCapsule,
-  ExperienceMode,
-  ProviderId,
-  TierType,
-  WrappedReportPayload,
+import {
+  PROVIDERS,
+  type AIAccount,
+  type ExperienceMode,
+  type ProviderId,
+  type TierType,
+  type WrappedReportPayload,
 } from "@/lib/types";
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
-import { SyncCompilerPanel } from "./sync-compiler-panel";
 import { ConversationsPanel, type ImportedConversation } from "./conversations-panel";
 
-type TabId = "wrapped" | "conversations" | "accounts" | "sync";
+type TabId = "accounts" | "wrapped" | "conversations";
+
+const STORAGE_ACCOUNTS_KEY = "aiwrapped_local_accounts_v1";
+const STORAGE_CONVS_KEY = "aiwrapped_local_convs_v1";
+const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v1";
+
+function buildLocalWrappedReport(
+  accounts: AIAccount[],
+  mode: ExperienceMode
+): WrappedReportPayload {
+  const totalSessions = accounts.reduce((sum, a) => sum + a.sessions_count, 0);
+  const totalPrompts = accounts.reduce((sum, a) => sum + a.prompts_count, 0);
+  const totalTokens = accounts.reduce((sum, a) => sum + a.tokens_estimated, 0);
+  const hoursSaved = Number((totalPrompts * 0.08).toFixed(1));
+
+  const sorted = [...accounts].sort((a, b) => b.prompts_count - a.prompts_count);
+  const top = sorted[0];
+  const topProvider =
+    PROVIDERS.find((p) => p.id === top?.provider)?.name ?? "None yet";
+  const topTier = top?.tier ?? "free";
+
+  const denom = Math.max(1, totalPrompts);
+  const providerBreakdown = sorted.map((a) => ({
+    provider: a.provider,
+    display_name: PROVIDERS.find((p) => p.id === a.provider)?.name ?? a.provider,
+    surface: a.surface,
+    tier: a.tier,
+    account_label: a.account_label,
+    prompts_count: a.prompts_count,
+    sessions_count: a.sessions_count,
+    share_pct: Number(((a.prompts_count / denom) * 100).toFixed(1)),
+  }));
+
+  const freePrompts = accounts
+    .filter((a) => a.tier === "free")
+    .reduce((sum, a) => sum + a.prompts_count, 0);
+  const paidPrompts = accounts
+    .filter((a) => a.tier !== "free")
+    .reduce((sum, a) => sum + a.prompts_count, 0);
+
+  const codingAgents = providerBreakdown.filter((p) => p.surface === "coding_agent");
+  const archetype =
+    codingAgents.length >= 2 && mode === "technical"
+      ? "The Multi-Agent Builder"
+      : accounts.length >= 3
+      ? "The Curious Explorer"
+      : "The Focused Thinker";
+
+  return {
+    period_label: "2026 AIwrapped",
+    mode,
+    archetype,
+    archetype_tagline:
+      "You use different AI accounts for what they do best: learning, writing, and building.",
+    headline: `2026 AIwrapped: ${archetype}`,
+    top_provider: topProvider,
+    top_tier: topTier,
+    total_sessions: totalSessions,
+    total_prompts: totalPrompts,
+    total_tokens: totalTokens,
+    hours_saved: hoursSaved,
+    tier_note: `${freePrompts} Free prompts and ${paidPrompts} Paid prompts across ${accounts.length} account(s).`,
+    provider_breakdown: providerBreakdown,
+    coding_agents: codingAgents,
+    slides: [
+      {
+        id: "archetype",
+        title: "Your AI Persona",
+        stat: archetype,
+        subtitle: "Across all the emails and AI services you added this year.",
+        accent: "indigo",
+      },
+      {
+        id: "top_ai",
+        title: "Your #1 AI",
+        stat: `${topProvider} (${topTier})`,
+        subtitle: `${totalPrompts.toLocaleString()} prompts across ${accounts.length} account(s), saving ~${hoursSaved} hours.`,
+        accent: "violet",
+      },
+      {
+        id: "tier_split",
+        title: "Free vs Paid",
+        stat: `${freePrompts} Free · ${paidPrompts} Paid`,
+        subtitle: "Your mix across free and paid plans.",
+        accent: "emerald",
+      },
+      {
+        id: "accounts_total",
+        title: "Total Sessions",
+        stat: `${totalSessions.toLocaleString()} chats`,
+        subtitle: "All your AI accounts brought into one yearly story.",
+        accent: "amber",
+      },
+    ],
+    share_card_text: `My 2026 AIwrapped\nPersona: ${archetype}\nTop AI: ${topProvider} (${topTier})\n${totalPrompts} prompts | ${totalSessions} sessions | ~${hoursSaved} hrs saved`,
+  };
+}
 
 export function SyncWrapWorkspace() {
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [compiling, setCompiling] = useState(false);
   const [importing, setImporting] = useState(false);
   const [generatingWrapped, setGeneratingWrapped] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [userEmail, setUserEmail] = useState<string>("");
-  const [userId, setUserId] = useState<string>("");
-  const [accessToken, setAccessToken] = useState<string>("");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [mode, setMode] = useState<ExperienceMode>("everyday");
-  const [activeTab, setActiveTab] = useState<TabId>("wrapped");
+  const [activeTab, setActiveTab] = useState<TabId>("accounts");
 
   const [accounts, setAccounts] = useState<AIAccount[]>([]);
-  const [capsules, setCapsules] = useState<ContextCapsule[]>([]);
   const [conversations, setConversations] = useState<ImportedConversation[]>([]);
   const [wrappedReport, setWrappedReport] = useState<WrappedReportPayload | null>(null);
-  const [compiledSync, setCompiledSync] = useState<CompiledSyncPayload | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
 
   const loadWorkspace = useCallback(async () => {
     setErrorMsg(null);
     try {
-      const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      // Load local no-login state first so anyone can use AIwrapped immediately
+      const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
+      const localConvsRaw = localStorage.getItem(STORAGE_CONVS_KEY);
+      const localWrappedRaw = localStorage.getItem(STORAGE_WRAPPED_KEY);
+      if (localAccountsRaw) setAccounts(JSON.parse(localAccountsRaw) as AIAccount[]);
+      if (localConvsRaw) setConversations(JSON.parse(localConvsRaw) as ImportedConversation[]);
+      if (localWrappedRaw) setWrappedReport(JSON.parse(localWrappedRaw) as WrappedReportPayload);
 
-      if (!session?.user) {
-        router.replace("/login");
-        return;
+      // Optional Supabase hydration if user previously signed in
+      if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+        const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (session?.user) {
+          setUserId(session.user.id);
+          setAccessToken(session.access_token);
+          const { data: accountsData } = await supabase
+            .from("ai_accounts")
+            .select("*")
+            .order("prompts_count", { ascending: false });
+          if (accountsData && accountsData.length > 0) {
+            setAccounts(accountsData as AIAccount[]);
+          }
+        }
       }
-
-      setUserId(session.user.id);
-      setUserEmail(session.user.email ?? "");
-      setAccessToken(session.access_token);
-
-      const [profileRes, accountsRes, capsulesRes, wrappedRes] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("experience_mode")
-          .eq("id", session.user.id)
-          .maybeSingle(),
-        supabase.from("ai_accounts").select("*").order("prompts_count", { ascending: false }),
-        supabase.from("context_capsules").select("*").order("priority", { ascending: false }),
-        supabase
-          .from("wrapped_reports")
-          .select("summary_payload")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
-      if (profileRes.data?.experience_mode) {
-        setMode(profileRes.data.experience_mode as ExperienceMode);
-      }
-      if (accountsRes.data) setAccounts(accountsRes.data as AIAccount[]);
-      if (capsulesRes.data) setCapsules(capsulesRes.data as ContextCapsule[]);
-      if (wrappedRes.data?.summary_payload) {
-        setWrappedReport(wrappedRes.data.summary_payload as WrappedReportPayload);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load your AI Wrapped.");
+    } catch {
+      // Keep local workspace usable even if env vars are absent
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     void loadWorkspace();
   }, [loadWorkspace]);
 
-  async function handleModeSwitch(nextMode: ExperienceMode) {
-    setMode(nextMode);
-    if (!userId) return;
-    try {
-      const supabase = createClient();
-      await supabase.from("profiles").update({ experience_mode: nextMode }).eq("id", userId);
-    } catch {
-      // Non-blocking preference update
-    }
+  function persistLocalAccounts(next: AIAccount[]) {
+    setAccounts(next);
+    localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(next));
   }
 
   async function handleCreateAccount(input: {
@@ -131,14 +199,27 @@ export function SyncWrapWorkspace() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("ai_accounts")
-        .insert({ user_id: userId, ...input })
-        .select()
-        .single();
-      if (error) throw error;
-      setAccounts((prev) => [data as AIAccount, ...prev]);
+      if (userId) {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("ai_accounts")
+          .insert({ user_id: userId, ...input })
+          .select()
+          .single();
+        if (error) throw error;
+        persistLocalAccounts([data as AIAccount, ...accounts]);
+      } else {
+        const localRow: AIAccount = {
+          id: crypto.randomUUID(),
+          user_id: "guest",
+          ...input,
+          context_budget_tokens: 8000,
+          sync_enabled: true,
+          last_synced_at: null,
+          created_at: new Date().toISOString(),
+        };
+        persistLocalAccounts([localRow, ...accounts]);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not add AI service.");
     } finally {
@@ -150,10 +231,11 @@ export function SyncWrapWorkspace() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const supabase = createClient();
-      const { error } = await supabase.from("ai_accounts").delete().eq("id", id);
-      if (error) throw error;
-      setAccounts((prev) => prev.filter((a) => a.id !== id));
+      if (userId) {
+        const supabase = createClient();
+        await supabase.from("ai_accounts").delete().eq("id", id);
+      }
+      persistLocalAccounts(accounts.filter((a) => a.id !== id));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not remove AI service.");
     } finally {
@@ -164,58 +246,70 @@ export function SyncWrapWorkspace() {
   async function handleSeedStarterMix() {
     setBusy(true);
     setErrorMsg(null);
-    try {
-      const supabase = createClient();
-      const starter = [
-        {
-          user_id: userId,
-          provider: "chatgpt",
-          surface: "chat",
-          tier: "paid",
-          account_label: "ChatGPT (Reasoning & Learning)",
-          sessions_count: 36,
-          prompts_count: 240,
-          tokens_estimated: 120000,
-        },
-        {
-          user_id: userId,
-          provider: "claude",
-          surface: "chat",
-          tier: "free",
-          account_label: "Claude Free (Coding & Writing)",
-          sessions_count: 24,
-          prompts_count: 165,
-          tokens_estimated: 78000,
-        },
-        {
-          user_id: userId,
-          provider: "gemini",
-          surface: "chat",
-          tier: "free",
-          account_label: "Gemini (Research)",
-          sessions_count: 18,
-          prompts_count: 110,
-          tokens_estimated: 62000,
-        },
-        {
-          user_id: userId,
-          provider: "deepseek",
-          surface: "chat",
-          tier: "free",
-          account_label: "DeepSeek (Math & Logic)",
-          sessions_count: 10,
-          prompts_count: 68,
-          tokens_estimated: 34000,
-        },
-      ];
-      const { data, error } = await supabase.from("ai_accounts").insert(starter).select();
-      if (error) throw error;
-      setAccounts((prev) => [...(data as AIAccount[]), ...prev]);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not add starter mix.");
-    } finally {
-      setBusy(false);
-    }
+    const starter: AIAccount[] = [
+      {
+        id: crypto.randomUUID(),
+        user_id: userId ?? "guest",
+        provider: "chatgpt",
+        surface: "chat",
+        tier: "paid",
+        account_label: "ChatGPT (alex@gmail.com)",
+        sessions_count: 36,
+        prompts_count: 240,
+        tokens_estimated: 120000,
+        context_budget_tokens: 64000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: crypto.randomUUID(),
+        user_id: userId ?? "guest",
+        provider: "claude",
+        surface: "chat",
+        tier: "free",
+        account_label: "Claude (alex.dev@gmail.com)",
+        sessions_count: 24,
+        prompts_count: 165,
+        tokens_estimated: 78000,
+        context_budget_tokens: 6000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: crypto.randomUUID(),
+        user_id: userId ?? "guest",
+        provider: "gemini",
+        surface: "chat",
+        tier: "free",
+        account_label: "Gemini (alex@gmail.com)",
+        sessions_count: 18,
+        prompts_count: 110,
+        tokens_estimated: 62000,
+        context_budget_tokens: 32000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: crypto.randomUUID(),
+        user_id: userId ?? "guest",
+        provider: "deepseek",
+        surface: "chat",
+        tier: "free",
+        account_label: "DeepSeek (alex.dev@gmail.com)",
+        sessions_count: 10,
+        prompts_count: 68,
+        tokens_estimated: 34000,
+        context_budget_tokens: 32000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+    ];
+    persistLocalAccounts([...starter, ...accounts]);
+    setBusy(false);
   }
 
   async function handleImportConversations(
@@ -225,24 +319,46 @@ export function SyncWrapWorkspace() {
     setImporting(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${backendUrl}/api/v1/import/conversations`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ provider, items }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.detail || "Import failed.");
-      const summary = json.summary as {
-        conversations_count: number;
-        total_messages: number;
-        total_tokens: number;
-        top_topic: string;
-        conversations: ImportedConversation[];
-      };
-      setConversations((prev) => [...summary.conversations, ...prev]);
+      if (accessToken) {
+        const res = await fetch(`${backendUrl}/api/v1/import/conversations`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ provider, items }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.detail || "Import failed.");
+        const next = [...(json.summary.conversations as ImportedConversation[]), ...conversations];
+        setConversations(next);
+        localStorage.setItem(STORAGE_CONVS_KEY, JSON.stringify(next));
+      } else {
+        const parsed: ImportedConversation[] = items.slice(0, 200).map((item, idx) => {
+          const title = String(item.title || item.name || `Chat ${idx + 1}`).slice(0, 120);
+          const snippet = String(item.snippet || item.prompt || title).slice(0, 200);
+          const lower = `${title} ${snippet}`.toLowerCase();
+          const topic =
+            lower.includes("code") || lower.includes("bug") || lower.includes("api")
+              ? "Coding & Debugging"
+              : lower.includes("explain") || lower.includes("learn") || lower.includes("why")
+              ? "Reasoning & Learning"
+              : lower.includes("write") || lower.includes("email") || lower.includes("draft")
+              ? "Writing & Strategy"
+              : "General & Everyday";
+          return {
+            provider,
+            title,
+            topic,
+            messages_count: Number(item.turns || 6),
+            tokens_estimated: Number(item.turns || 6) * 350,
+            snippet,
+          };
+        });
+        const next = [...parsed, ...conversations];
+        setConversations(next);
+        localStorage.setItem(STORAGE_CONVS_KEY, JSON.stringify(next));
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not import conversations.");
     } finally {
@@ -250,150 +366,47 @@ export function SyncWrapWorkspace() {
     }
   }
 
-  async function handleCreateCapsule(input: {
-    title: string;
-    category: CapsuleCategory;
-    priority: number;
-    content: string;
-  }) {
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("context_capsules")
-        .insert({ user_id: userId, ...input })
-        .select()
-        .single();
-      if (error) throw error;
-      setCapsules((prev) => [data as ContextCapsule, ...prev]);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not save note.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDeleteCapsule(id: string) {
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.from("context_capsules").delete().eq("id", id);
-      if (error) throw error;
-      setCapsules((prev) => prev.filter((c) => c.id !== id));
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not delete note.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleGenerateWrapped() {
     setGeneratingWrapped(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${backendUrl}/api/v1/wrapped/generate`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          mode,
-          period_label: "2026 Wrapped",
-          accounts: accounts.map((a) => ({
-            provider: a.provider,
-            surface: a.surface,
-            tier: a.tier,
-            account_label: a.account_label,
-            sessions_count: a.sessions_count,
-            prompts_count: a.prompts_count,
-            tokens_estimated: a.tokens_estimated,
-          })),
-          capsules: capsules.map((c) => ({
-            title: c.title,
-            category: c.category,
-            priority: c.priority,
-            content: c.content,
-            is_active: c.is_active,
-          })),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.detail || "Wrapped generation failed.");
-      const report = json.report as WrappedReportPayload;
+      let report: WrappedReportPayload;
+      if (accessToken) {
+        const res = await fetch(`${backendUrl}/api/v1/wrapped/generate`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            mode,
+            period_label: "2026 AIwrapped",
+            accounts: accounts.map((a) => ({
+              provider: a.provider,
+              surface: a.surface,
+              tier: a.tier,
+              account_label: a.account_label,
+              sessions_count: a.sessions_count,
+              prompts_count: a.prompts_count,
+              tokens_estimated: a.tokens_estimated,
+            })),
+            capsules: [],
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.detail || "Wrapped generation failed.");
+        report = json.report as WrappedReportPayload;
+      } else {
+        report = buildLocalWrappedReport(accounts, mode);
+      }
       setWrappedReport(report);
-
-      const supabase = createClient();
-      await supabase.from("wrapped_reports").insert({
-        user_id: userId,
-        period_label: report.period_label,
-        mode,
-        archetype: report.archetype,
-        headline: report.headline,
-        summary_payload: report,
-      });
+      localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(report));
+      setActiveTab("wrapped");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Wrapped generation failed.");
     } finally {
       setGeneratingWrapped(false);
     }
-  }
-
-  async function handleCompileSync(
-    targetProvider: ProviderId,
-    targetTier: TierType,
-    includeAgentFiles: boolean
-  ) {
-    setCompiling(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch(`${backendUrl}/api/v1/sync/compile`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          target_provider: targetProvider,
-          target_tier: targetTier,
-          mode,
-          include_agent_files: includeAgentFiles,
-          capsules: capsules.map((c) => ({
-            title: c.title,
-            category: c.category,
-            priority: c.priority,
-            content: c.content,
-            is_active: c.is_active,
-          })),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.detail || "Could not build summary.");
-      const compiled = json.compiled as CompiledSyncPayload;
-      setCompiledSync(compiled);
-
-      const supabase = createClient();
-      await supabase.from("sync_snapshots").insert({
-        user_id: userId,
-        target_provider: targetProvider,
-        target_tier: targetTier,
-        fit_score: compiled.fit_score,
-        estimated_tokens: compiled.estimated_tokens,
-        compiled_payload: compiled,
-      });
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not build summary.");
-    } finally {
-      setCompiling(false);
-    }
-  }
-
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.replace("/login");
   }
 
   if (loading) {
@@ -408,25 +421,21 @@ export function SyncWrapWorkspace() {
   }
 
   const tabs: Array<{ id: TabId; label: string; icon: typeof Sparkles }> = [
-    { id: "wrapped", label: "AI Wrapped", icon: Sparkles },
-    { id: "conversations", label: `Conversations (${conversations.length})`, icon: MessageSquareText },
-    { id: "accounts", label: `AI Accounts (${accounts.length})`, icon: Bot },
-    { id: "sync", label: `Notes (${capsules.length})`, icon: Layers },
+    { id: "accounts", label: `1. Add Emails & AIs (${accounts.length})`, icon: Bot },
+    { id: "wrapped", label: "2. My AIwrapped", icon: Sparkles },
+    { id: "conversations", label: `3. Conversations (${conversations.length})`, icon: MessageSquareText },
   ];
 
   return (
     <main className="min-h-[100dvh] bg-[#FBF8F3] bg-paper-dots text-[#141416]">
       <header className="border-b border-[#E6E2DA] bg-[#FBF8F3]/85 backdrop-blur-xl sticky top-0 z-30">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="text-base font-bold tracking-tight text-[#141416]">
-                AIwrapped
-              </span>
-            </Link>
-            <span className="hidden sm:inline text-xs text-[#D5CFC4]">/</span>
-            <span className="hidden sm:inline font-mono text-xs text-[#6A6A6F]">{userEmail}</span>
-          </div>
+          <Link href="/" className="flex items-center gap-2">
+            <span className="text-base font-bold tracking-tight text-[#141416]">
+              AIwrapped
+            </span>
+            <span className="font-mono text-[11px] text-[#6A6A6F]">/ No login needed</span>
+          </Link>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative inline-flex rounded-full border border-[#E6E2DA] bg-white p-1">
@@ -436,7 +445,7 @@ export function SyncWrapWorkspace() {
                   <button
                     key={m}
                     type="button"
-                    onClick={() => handleModeSwitch(m)}
+                    onClick={() => setMode(m)}
                     className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       active ? "text-white" : "text-[#6A6A6F] hover:text-[#141416]"
                     }`}
@@ -461,11 +470,11 @@ export function SyncWrapWorkspace() {
 
             <button
               type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2DA] bg-white px-3.5 py-1.5 text-xs font-medium text-[#6A6A6F] hover:text-[#141416] transition-colors"
+              onClick={handleGenerateWrapped}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#E25436] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#cf482c] transition-colors"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign out
+              <Sparkles className="h-3.5 w-3.5" />
+              Generate AIwrapped
             </button>
           </div>
         </div>
@@ -506,6 +515,17 @@ export function SyncWrapWorkspace() {
           })}
         </div>
 
+        {activeTab === "accounts" && (
+          <AccountsPanel
+            accounts={accounts}
+            mode={mode}
+            onCreateAccount={handleCreateAccount}
+            onDeleteAccount={handleDeleteAccount}
+            onSeedStarterMix={handleSeedStarterMix}
+            busy={busy}
+          />
+        )}
+
         {activeTab === "wrapped" && (
           <WrappedDeck
             report={wrappedReport}
@@ -520,30 +540,6 @@ export function SyncWrapWorkspace() {
             conversations={conversations}
             importing={importing}
             onImportConversations={handleImportConversations}
-          />
-        )}
-
-        {activeTab === "accounts" && (
-          <AccountsPanel
-            accounts={accounts}
-            mode={mode}
-            onCreateAccount={handleCreateAccount}
-            onDeleteAccount={handleDeleteAccount}
-            onSeedStarterMix={handleSeedStarterMix}
-            busy={busy}
-          />
-        )}
-
-        {activeTab === "sync" && (
-          <SyncCompilerPanel
-            capsules={capsules}
-            mode={mode}
-            compiled={compiledSync}
-            compiling={compiling}
-            onCreateCapsule={handleCreateCapsule}
-            onDeleteCapsule={handleDeleteCapsule}
-            onCompile={handleCompileSync}
-            busy={busy}
           />
         )}
       </div>
