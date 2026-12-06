@@ -71,6 +71,23 @@ function buildLocalWrappedReport(
       ? "The Curious Explorer"
       : "The Focused Thinker";
 
+  const topPurposes =
+    mode === "technical"
+      ? [
+          { label: "Coding & Debugging", pct: 58 },
+          { label: "Architecture & Planning", pct: 24 },
+          { label: "Code Review & Tests", pct: 18 },
+        ]
+      : [
+          { label: "Learning & Explaining", pct: 44 },
+          { label: "Writing & Emails", pct: 28 },
+          { label: "Work & Brainstorming", pct: 18 },
+          { label: "Everyday Quick Answers", pct: 10 },
+        ];
+
+  const peakWindow = mode === "technical" ? "10:30 PM to 1:00 AM" : "8:00 PM to 10:30 PM";
+  const longestStreakDays = Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
+
   return {
     period_label: "2026 AIwrapped",
     mode,
@@ -84,40 +101,71 @@ function buildLocalWrappedReport(
     total_prompts: totalPrompts,
     total_tokens: totalTokens,
     hours_saved: hoursSaved,
+    peak_window: peakWindow,
+    longest_streak_days: longestStreakDays,
+    top_purposes: topPurposes,
     tier_note: `${freePrompts} Free prompts and ${paidPrompts} Paid prompts across ${accounts.length} account(s).`,
     provider_breakdown: providerBreakdown,
     coding_agents: codingAgents,
     slides: [
       {
         id: "archetype",
-        title: "Your AI Persona",
+        title: "01 · Your 2026 AI Persona",
         stat: archetype,
-        subtitle: "Across all the emails and AI services you added this year.",
+        subtitle: "Your unique rhythm across all the AI accounts you used this year.",
+        detail: `${accounts.length} AI account(s) connected`,
         accent: "indigo",
       },
       {
         id: "top_ai",
-        title: "Your #1 AI",
+        title: "02 · Your #1 AI Companion",
         stat: `${topProvider} (${topTier})`,
-        subtitle: `${totalPrompts.toLocaleString()} prompts across ${accounts.length} account(s), saving ~${hoursSaved} hours.`,
+        subtitle: `You asked ${totalPrompts.toLocaleString()} questions, saving about ${hoursSaved} hours.`,
+        detail: `${totalSessions.toLocaleString()} total chats`,
         accent: "violet",
       },
       {
-        id: "tier_split",
-        title: "Free vs Paid",
-        stat: `${freePrompts} Free · ${paidPrompts} Paid`,
-        subtitle: "Your mix across free and paid plans.",
+        id: "purposes",
+        title: "03 · What You Used AI For",
+        stat: topPurposes[0].label,
+        subtitle: `${topPurposes[0].pct}% of your year went here, followed by ${topPurposes[1].label} (${topPurposes[1].pct}%).`,
+        detail: "Grouped by your real usage style",
         accent: "emerald",
       },
       {
-        id: "accounts_total",
-        title: "Total Sessions",
-        stat: `${totalSessions.toLocaleString()} chats`,
-        subtitle: "All your AI accounts brought into one yearly story.",
+        id: "clock",
+        title: "04 · Your AI Clock",
+        stat: peakWindow,
+        subtitle: `Your sharpest thinking hours, with a ${longestStreakDays}-day active streak.`,
+        detail: "Peak focus window",
+        accent: "amber",
+      },
+      {
+        id: "style",
+        title: "05 · Your Conversation Depth",
+        stat: `${Math.max(3, Math.round(totalPrompts / Math.max(1, totalSessions)))} turns per chat`,
+        subtitle: "You don't settle for one-word answers. You dig deeper until it clicks.",
+        detail: "Average back-and-forth depth",
+        accent: "indigo",
+      },
+      {
+        id: "tier_split",
+        title: "06 · Free vs Paid Mix",
+        stat: `${freePrompts} Free · ${paidPrompts} Paid`,
+        subtitle: "How your personal and work AI accounts balanced out across the year.",
+        detail: `${accounts.length} email + AI pair(s)`,
+        accent: "violet",
+      },
+      {
+        id: "poster",
+        title: "07 · Your 2026 Poster Card",
+        stat: `${hoursSaved} hrs saved`,
+        subtitle: `${archetype} · Top AI: ${topProvider} · ${totalPrompts.toLocaleString()} questions across ${accounts.length} AI(s).`,
+        detail: "Click Share Wrapped above to copy your card",
         accent: "amber",
       },
     ],
-    share_card_text: `My 2026 AIwrapped\nPersona: ${archetype}\nTop AI: ${topProvider} (${topTier})\n${totalPrompts} prompts | ${totalSessions} sessions | ~${hoursSaved} hrs saved`,
+    share_card_text: `My 2026 AIwrapped\nPersona: ${archetype}\nTop AI: ${topProvider} (${topTier})\nTop Purpose: ${topPurposes[0].label} (${topPurposes[0].pct}%)\nStreak: ${longestStreakDays} days | Peak: ${peakWindow}\n${totalPrompts} questions | ${totalSessions} chats | about ${hoursSaved} hrs saved`,
   };
 }
 

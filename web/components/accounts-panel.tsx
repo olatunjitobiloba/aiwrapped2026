@@ -7,6 +7,7 @@ import { springSnappy } from "@/lib/motion";
 import {
   PROVIDERS,
   accountSchema,
+  validateCustomAIService,
   type AIAccount,
   type ProviderId,
   type TierType,
@@ -38,12 +39,11 @@ const PERSONAL_DOMAINS = new Set([
   "protonmail.com",
 ]);
 
-function inferAccountDefaults(email: string, provider: ProviderId) {
+function inferAccountDefaults(email: string, provider: string) {
   const domain = email.split("@")[1]?.toLowerCase() ?? "gmail.com";
   const isWorkEmail = !PERSONAL_DOMAINS.has(domain);
   const tier: TierType = isWorkEmail ? "paid" : "free";
 
-  // Deterministic baseline estimates without asking everyday users about tokens
   const seed = email.length + provider.length * 7;
   const sessions = isWorkEmail ? 32 + (seed % 25) : 14 + (seed % 18);
   const prompts = sessions * (isWorkEmail ? 7 : 5);
@@ -60,10 +60,12 @@ export function AccountsPanel({
   busy,
 }: AccountsPanelProps) {
   const [email, setEmail] = useState("");
-  const [provider, setProvider] = useState<ProviderId>("chatgpt");
+  const [provider, setProvider] = useState<string>("chatgpt");
+  const [customAI, setCustomAI] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const selectedMeta = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0];
+  const isCustom = provider === "__other__";
+  const selectedMeta = PROVIDERS.find((p) => p.id === provider);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -74,12 +76,31 @@ export function AccountsPanel({
       return;
     }
 
-    const { tier, sessions, prompts, tokens } = inferAccountDefaults(cleanEmail, provider);
-    const label = `${selectedMeta.name} (${cleanEmail})`;
+    let finalProviderId = provider;
+    let finalDisplayName = selectedMeta?.name ?? provider;
+    let finalSurface: "chat" | "coding_agent" =
+      selectedMeta?.surface === "coding_agent" ? "coding_agent" : "chat";
+
+    if (isCustom) {
+      const check = validateCustomAIService(customAI);
+      if (!check.valid) {
+        setFormError(check.reason ?? "Please enter a valid AI service.");
+        return;
+      }
+      finalProviderId = check.normalizedId;
+      finalDisplayName = check.displayName;
+      finalSurface = check.surface;
+    }
+
+    const { tier, sessions, prompts, tokens } = inferAccountDefaults(
+      cleanEmail,
+      finalProviderId
+    );
+    const label = `${finalDisplayName} (${cleanEmail})`;
 
     const parsed = accountSchema.safeParse({
-      provider,
-      surface: selectedMeta.surface,
+      provider: finalProviderId,
+      surface: finalSurface,
       tier,
       account_label: label,
       sessions_count: sessions,
@@ -92,6 +113,7 @@ export function AccountsPanel({
     }
     await onCreateAccount(parsed.data);
     setEmail("");
+    setCustomAI("");
   }
 
   return (
@@ -118,8 +140,8 @@ export function AccountsPanel({
         </div>
 
         <p className="text-xs text-[#6A6A6F] leading-relaxed">
-          Just enter the email you use for each AI service. We automatically detect whether it looks
-          like a personal or work account and estimate your activity.
+          Enter the email you use for each AI service. Pick one from the list or type any other AI
+          you use (like Perplexity, Grok, Poe, Cursor, or Lovable).
         </p>
 
         {formError && (
@@ -147,7 +169,7 @@ export function AccountsPanel({
           <label className="block text-xs font-medium text-[#6A6A6F]">AI service</label>
           <select
             value={provider}
-            onChange={(e) => setProvider(e.target.value as ProviderId)}
+            onChange={(e) => setProvider(e.target.value)}
             className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2.5 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
           >
             {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
@@ -155,8 +177,25 @@ export function AccountsPanel({
                 {p.name}
               </option>
             ))}
+            <option value="__other__">Other AI (type any AI service)</option>
           </select>
         </div>
+
+        {isCustom && (
+          <div>
+            <label className="block text-xs font-medium text-[#6A6A6F]">
+              Type AI service name
+            </label>
+            <input
+              type="text"
+              required
+              value={customAI}
+              onChange={(e) => setCustomAI(e.target.value)}
+              placeholder="e.g., Mistral, Poe, Lovable, NotebookLM, Meta AI"
+              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3.5 py-2.5 text-sm text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
+            />
+          </div>
+        )}
 
         <motion.button
           type="submit"
@@ -175,7 +214,7 @@ export function AccountsPanel({
           <div className="py-12 text-center">
             <p className="text-sm font-semibold text-[#141416]">No AI accounts added yet</p>
             <p className="mt-1 text-xs text-[#6A6A6F]">
-              Type your email and pick an AI on the left, or click Try sample.
+              Type your email and pick or enter an AI on the left, or click Try sample.
             </p>
           </div>
         ) : (

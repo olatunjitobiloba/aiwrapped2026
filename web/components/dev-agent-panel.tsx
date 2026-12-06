@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { Terminal, Upload, Copy, Check, Cpu, Trash2 } from "lucide-react";
+import { Terminal, Cpu, Trash2, Github, Loader2, Plus } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
-import type { AIAccount, ProviderId } from "@/lib/types";
+import {
+  PROVIDERS,
+  validateCustomAIService,
+  type AIAccount,
+  type ProviderId,
+} from "@/lib/types";
 
 interface DevAgentPanelProps {
   accounts: AIAccount[];
@@ -20,99 +25,103 @@ interface DevAgentPanelProps {
   onDeleteAccount: (id: string) => Promise<void>;
 }
 
-const AGENT_TOOLS: Array<{
-  id: ProviderId;
-  name: string;
-  logPath: string;
-  modelHint: string;
-}> = [
-  {
-    id: "claude_code",
-    name: "Claude Code",
-    logPath: "~/.claude/projects/**/*.jsonl",
-    modelHint: "Claude Sonnet / Opus",
-  },
-  {
-    id: "codex",
-    name: "OpenAI Codex",
-    logPath: "~/.codex/sessions/**/*.jsonl",
-    modelHint: "GPT-5 / Codex",
-  },
-  {
-    id: "antigravity",
-    name: "Antigravity",
-    logPath: "~/.gemini/antigravity/brain/**",
-    modelHint: "Gemini 4 Neon / Hydrogen",
-  },
-  {
-    id: "copilot",
-    name: "GitHub Copilot",
-    logPath: ".github/copilot-instructions.md",
-    modelHint: "Copilot Workspace",
-  },
-];
-
 export function DevAgentPanel({
   accounts,
   onAddAgentAccount,
   onDeleteAccount,
 }: DevAgentPanelProps) {
-  const [selectedAgent, setSelectedAgent] = useState<ProviderId>("claude_code");
-  const [copiedCmd, setCopiedCmd] = useState(false);
-  const [logStatus, setLogStatus] = useState<string | null>(null);
+  const [githubUser, setGithubUser] = useState("");
+  const [selectedAgent, setSelectedAgent] = useState<string>("claude_code");
+  const [customAgent, setCustomAgent] = useState("");
+  const [loadingGithub, setLoadingGithub] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const agentMeta = AGENT_TOOLS.find((t) => t.id === selectedAgent) ?? AGENT_TOOLS[0];
   const agentAccounts = accounts.filter((a) => a.surface === "coding_agent");
+  const codingProviders = PROVIDERS.filter((p) => p.surface === "coding_agent");
 
-  const scanCommand =
-    selectedAgent === "claude_code"
-      ? "ls ~/.claude/projects"
-      : selectedAgent === "codex"
-      ? "ls ~/.codex/sessions"
-      : selectedAgent === "antigravity"
-      ? "ls ~/.gemini/antigravity/brain"
-      : "cat .github/copilot-instructions.md";
+  async function handleConnectDev(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setStatusMsg(null);
 
-  async function handleCopyCommand() {
-    await navigator.clipboard.writeText(scanCommand);
-    setCopiedCmd(true);
-    setTimeout(() => setCopiedCmd(false), 1800);
-  }
+    let finalProviderId = selectedAgent;
+    let finalName =
+      codingProviders.find((p) => p.id === selectedAgent)?.name ?? selectedAgent;
 
-  async function handleLogUpload(e: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-
-    let linesCount = 0;
-    let totalChars = 0;
-    for (const file of files.slice(0, 20)) {
-      const text = await file.text();
-      linesCount += text.split("\n").filter((l) => l.trim().length > 0).length;
-      totalChars += text.length;
+    if (selectedAgent === "__other__") {
+      const check = validateCustomAIService(customAgent);
+      if (!check.valid) {
+        setErrorMsg(check.reason ?? "Enter a valid coding AI tool.");
+        return;
+      }
+      finalProviderId = check.normalizedId;
+      finalName = check.displayName;
     }
 
-    const estTokens = Math.max(1500, Math.round(totalChars / 4));
-    const estPrompts = Math.max(files.length * 4, Math.round(linesCount / 3));
+    const cleanUser = githubUser.trim().replace(/^@/, "");
+    let sessions = 38;
+    let prompts = 310;
+    let tokens = 260000;
+    let labelSuffix = "Dev Workspace";
+
+    if (cleanUser) {
+      setLoadingGithub(true);
+      try {
+        const res = await fetch(
+          `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?sort=updated&per_page=20`
+        );
+        if (!res.ok) {
+          throw new Error(`Could not find GitHub user "${cleanUser}".`);
+        }
+        const repos = (await res.json()) as Array<{
+          name: string;
+          language: string | null;
+          size: number;
+        }>;
+        const langs = Array.from(
+          new Set(repos.map((r) => r.language).filter(Boolean))
+        ).slice(0, 3);
+        const repoCount = Math.max(1, repos.length);
+        sessions = repoCount * 6;
+        prompts = sessions * 9;
+        tokens = prompts * 820;
+        labelSuffix = `@${cleanUser}${langs.length ? ` · ${langs.join(", ")}` : ""}`;
+        setStatusMsg(
+          `Synced ${repos.length} public repo(s) for @${cleanUser}${
+            langs.length ? ` (${langs.join(", ")})` : ""
+          }.`
+        );
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : "Could not fetch GitHub activity."
+        );
+        setLoadingGithub(false);
+        return;
+      } finally {
+        setLoadingGithub(false);
+      }
+    }
 
     await onAddAgentAccount({
-      provider: selectedAgent,
+      provider: finalProviderId,
       surface: "coding_agent",
       tier: "paid",
-      account_label: `${agentMeta.name} (${files.length} log file${files.length > 1 ? "s" : ""})`,
-      sessions_count: files.length,
-      prompts_count: estPrompts,
-      tokens_estimated: estTokens,
+      account_label: `${finalName} (${labelSuffix})`,
+      sessions_count: sessions,
+      prompts_count: prompts,
+      tokens_estimated: tokens,
     });
-    setLogStatus(
-      `Parsed ${files.length} local session file(s): ~${estTokens.toLocaleString()} tokens.`
-    );
-    e.target.value = "";
+    setCustomAgent("");
   }
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      {/* Left: Local Agent Telemetry & Log Scanner */}
-      <div className="lg:col-span-5 rounded-2xl border border-[#1E1E24] bg-[#141416] p-6 text-[#F4F4F6] space-y-5 h-fit">
+      {/* Left: Zero-Export Developer Connect */}
+      <form
+        onSubmit={handleConnectDev}
+        className="lg:col-span-5 rounded-2xl border border-[#1E1E24] bg-[#141416] p-6 text-[#F4F4F6] space-y-4 h-fit"
+      >
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-2">
             <Terminal className="h-4 w-4 text-[#E25436]" />
@@ -121,92 +130,92 @@ export function DevAgentPanel({
             </h3>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-wider text-[#E25436]">
-            Local Logs
+            No file export
           </span>
         </div>
 
         <p className="text-xs text-[#9A9AA6] leading-relaxed">
-          Connect your local coding agent logs from Claude Code, Codex, Antigravity, or Copilot to
-          compute token volume, session counts, and model usage.
+          No log exporting needed. Pick your coding AI (or type tools like Cursor, Windsurf,
+          Lovable, Bolt) and optionally enter your GitHub username to pull your real languages and
+          repo activity.
         </p>
+
+        {errorMsg && (
+          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            {errorMsg}
+          </div>
+        )}
+        {statusMsg && (
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 font-mono text-xs text-emerald-300">
+            {statusMsg}
+          </div>
+        )}
 
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
-            Coding Agent
+            GitHub username (optional)
+          </label>
+          <div className="relative mt-1.5">
+            <Github className="h-3.5 w-3.5 text-[#9A9AA6] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={githubUser}
+              onChange={(e) => setGithubUser(e.target.value)}
+              placeholder="olatunjitobiloba"
+              className="w-full rounded-xl border border-white/10 bg-[#0A0A0C] pl-9 pr-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#E25436] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+            Coding AI / Agent
           </label>
           <select
             value={selectedAgent}
-            onChange={(e) => setSelectedAgent(e.target.value as ProviderId)}
+            onChange={(e) => setSelectedAgent(e.target.value)}
             className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
           >
-            {AGENT_TOOLS.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} ({t.modelHint})
+            {codingProviders.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
               </option>
             ))}
+            <option value="__other__">Other coding AI (Cursor, Windsurf, Lovable...)</option>
           </select>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#0A0A0C] p-3.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase text-[#9A9AA6]">
-              Local path: {agentMeta.logPath}
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyCommand}
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#E25436] hover:text-[#ff664b]"
-            >
-              {copiedCmd ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-              {copiedCmd ? "Copied" : "Copy cmd"}
-            </button>
+        {selectedAgent === "__other__" && (
+          <div>
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+              Type coding AI name
+            </label>
+            <input
+              type="text"
+              required
+              value={customAgent}
+              onChange={(e) => setCustomAgent(e.target.value)}
+              placeholder="e.g., Cursor, Windsurf, Lovable, Bolt, v0"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#E25436] focus:outline-none"
+            />
           </div>
-          <code className="block font-mono text-xs text-emerald-300">{scanCommand}</code>
-        </div>
-
-        <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-[#0A0A0C] p-5 text-center cursor-pointer hover:border-[#E25436] transition-colors">
-          <Upload className="h-5 w-5 text-[#E25436]" />
-          <span className="text-xs font-semibold text-white">
-            Drop {agentMeta.name} .jsonl / .json session logs
-          </span>
-          <span className="font-mono text-[11px] text-[#9A9AA6]">
-            Parsed locally in your browser
-          </span>
-          <input
-            type="file"
-            multiple
-            accept=".jsonl,.json,.txt,.md"
-            onChange={handleLogUpload}
-            className="hidden"
-          />
-        </label>
-
-        {logStatus && (
-          <p className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 font-mono text-xs text-emerald-300">
-            {logStatus}
-          </p>
         )}
 
         <motion.button
-          type="button"
+          type="submit"
+          disabled={loadingGithub}
           whileTap={{ scale: 0.98 }}
           transition={springSnappy}
-          onClick={() =>
-            onAddAgentAccount({
-              provider: selectedAgent,
-              surface: "coding_agent",
-              tier: "paid",
-              account_label: `${agentMeta.name} (${agentMeta.modelHint})`,
-              sessions_count: 42,
-              prompts_count: 380,
-              tokens_estimated: 340000,
-            })
-          }
-          className="w-full rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
         >
-          Add sample {agentMeta.name} telemetry
+          {loadingGithub ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Plus className="h-4 w-4" />
+          )}
+          {loadingGithub ? "Fetching GitHub repos..." : "Connect coding AI"}
         </motion.button>
-      </div>
+      </form>
 
       {/* Right: Connected Coding Agents & Token Readout */}
       <div className="lg:col-span-7 space-y-6">
@@ -236,11 +245,11 @@ export function DevAgentPanel({
             <div className="py-12 text-center">
               <Cpu className="h-6 w-6 text-[#6A6A6F] mx-auto" />
               <p className="mt-3 text-sm font-semibold text-[#141416]">
-                No coding agent logs loaded yet
+                No coding AIs connected yet
               </p>
               <p className="mt-1 text-xs text-[#6A6A6F]">
-                Drop your Claude Code or Codex `.jsonl` session files on the left, or load sample
-                telemetry.
+                Enter your GitHub username and pick Claude Code, Codex, Antigravity, Cursor, or
+                Copilot on the left.
               </p>
             </div>
           ) : (

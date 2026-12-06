@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Copy, Check, Sparkles, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Check, Sparkles, RefreshCw, Clock, Flame } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
 
@@ -64,12 +64,12 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
           <Sparkles className="h-5 w-5" />
         </div>
         <h3 className="mt-4 text-lg font-semibold tracking-tight text-[#141416]">
-          Your AI Wrapped is ready
+          Your 2026 AIwrapped is ready
         </h3>
         <p className="mx-auto mt-1.5 max-w-md text-sm text-[#6A6A6F]">
           {hasAccounts
-            ? "Generate your story cards across all your connected AI accounts."
-            : "Add an AI account (ChatGPT, Claude Free, Claude Paid, Gemini, DeepSeek) or generate a preview."}
+            ? "Generate your full 7-part story across all the emails and AI services you added."
+            : "Add an email and AI service first, or click below for a sample preview."}
         </p>
         <motion.button
           type="button"
@@ -79,7 +79,7 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
           className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#E25436] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] transition-colors"
         >
           <Sparkles className="h-4 w-4" />
-          Generate AI Wrapped
+          Generate AIwrapped
         </motion.button>
       </div>
     );
@@ -103,9 +103,8 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
           <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#141416]">
             {report.headline}
           </h2>
-          <p className="mt-0.5 font-mono text-xs tabular-nums text-[#6A6A6F]">
-            {report.mode === "technical" ? "Dev & Agent Lens" : "Everyday Lens"} ·{" "}
-            {report.total_prompts.toLocaleString()} prompts · ~{report.hours_saved} hrs saved
+          <p className="mt-0.5 text-xs text-[#6A6A6F]">
+            {report.total_prompts.toLocaleString()} questions asked · about {report.hours_saved} hours saved
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -136,6 +135,7 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         </div>
       </div>
 
+      {/* 7-Slide Spotify-Wrapped-Depth Story Stage */}
       {activeSlide && (
         <div
           className={`relative overflow-hidden rounded-2xl border ${theme.bg} p-6 sm:p-10 shadow-[0_20px_60px_rgba(20,20,22,0.06)] transition-colors duration-300`}
@@ -165,20 +165,24 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
               transition={springFluid}
+              className="space-y-3"
             >
               <p className={`font-mono text-[11px] uppercase tracking-widest ${theme.ink}`}>
                 {activeSlide.title}
               </p>
               <p
-                className={`mt-3 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.02] tabular-nums ${
+                className={`text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.04] tabular-nums ${
                   theme.dark ? "text-white" : "text-[#141416]"
                 }`}
               >
                 {activeSlide.stat}
               </p>
-              <p className={`mt-4 max-w-[54ch] text-sm sm:text-base leading-relaxed ${theme.muted}`}>
+              <p className={`max-w-[54ch] text-sm sm:text-base leading-relaxed ${theme.muted}`}>
                 {activeSlide.subtitle}
               </p>
+              {activeSlide.detail && (
+                <p className={`pt-2 font-mono text-xs ${theme.ink}`}>{activeSlide.detail}</p>
+              )}
             </motion.div>
           </AnimatePresence>
 
@@ -224,9 +228,62 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         </div>
       )}
 
+      {/* In-Depth Insights Grid */}
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* What You Used AI For */}
+        {report.top_purposes && report.top_purposes.length > 0 && (
+          <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#141416]">What you used AI for</h3>
+            <div className="space-y-3">
+              {report.top_purposes.map((p) => (
+                <div key={p.label} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#141416]">{p.label}</span>
+                    <span className="font-mono tabular-nums text-[#6A6A6F]">{p.pct}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+                    <div
+                      className="h-full rounded-full bg-[#141416]"
+                      style={{ width: `${p.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Rhythm & Streak */}
+        <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 flex flex-col justify-between gap-4">
+          <h3 className="text-sm font-semibold text-[#141416]">Your AI rhythm</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-xl bg-[#FBF8F3] p-4 border border-[#EFECE6]">
+              <div className="flex items-center gap-1.5 text-xs text-[#6A6A6F]">
+                <Clock className="h-3.5 w-3.5 text-[#E25436]" />
+                Peak window
+              </div>
+              <p className="mt-2 text-base font-semibold text-[#141416]">
+                {report.peak_window ?? "9:00 PM to 11:30 PM"}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#FBF8F3] p-4 border border-[#EFECE6]">
+              <div className="flex items-center gap-1.5 text-xs text-[#6A6A6F]">
+                <Flame className="h-3.5 w-3.5 text-[#E25436]" />
+                Longest streak
+              </div>
+              <p className="mt-2 font-mono text-base font-semibold tabular-nums text-[#141416]">
+                {report.longest_streak_days ?? 14} days
+              </p>
+            </div>
+          </div>
+          <p className="text-xs text-[#6A6A6F]">{report.tier_note}</p>
+        </div>
+      </div>
+
+      {/* Account & Tier Breakdown */}
       {report.provider_breakdown.length > 0 && (
         <div className="border-t border-[#E6E2DA] pt-6">
-          <h3 className="text-sm font-semibold text-[#141416]">Account &amp; tier breakdown</h3>
+          <h3 className="text-sm font-semibold text-[#141416]">Your AI accounts</h3>
           <div className="mt-4 space-y-4">
             {report.provider_breakdown.map((item, idx) => (
               <div key={`${item.provider}-${idx}`} className="space-y-1.5">

@@ -1,24 +1,116 @@
 import { z } from "zod";
 
 export const PROVIDERS = [
-  { id: "claude", name: "Claude", surface: "chat", desc: "Anthropic web & desktop chat" },
-  { id: "chatgpt", name: "ChatGPT", surface: "chat", desc: "OpenAI chat & GPTs" },
-  { id: "gemini", name: "Gemini", surface: "chat", desc: "Google Gemini web & app" },
-  { id: "deepseek", name: "DeepSeek", surface: "chat", desc: "DeepSeek R1 / V3 chat" },
-  { id: "claude_code", name: "Claude Code", surface: "coding_agent", desc: "CLAUDE.md terminal agent" },
-  { id: "codex", name: "OpenAI Codex", surface: "coding_agent", desc: "AGENTS.md coding agent" },
-  { id: "antigravity", name: "Antigravity", surface: "coding_agent", desc: "GEMINI.md & skills IDE" },
-  { id: "copilot", name: "GitHub Copilot", surface: "coding_agent", desc: ".github/copilot-instructions.md" },
+  { id: "chatgpt", name: "ChatGPT", surface: "chat", desc: "OpenAI chat & reasoning" },
+  { id: "claude", name: "Claude", surface: "chat", desc: "Anthropic chat & writing" },
+  { id: "gemini", name: "Gemini", surface: "chat", desc: "Google Gemini" },
+  { id: "deepseek", name: "DeepSeek", surface: "chat", desc: "DeepSeek R1 / V3" },
+  { id: "perplexity", name: "Perplexity", surface: "chat", desc: "AI answer & research engine" },
+  { id: "grok", name: "Grok", surface: "chat", desc: "xAI assistant" },
+  { id: "claude_code", name: "Claude Code", surface: "coding_agent", desc: "Anthropic terminal agent" },
+  { id: "codex", name: "OpenAI Codex", surface: "coding_agent", desc: "OpenAI coding agent" },
+  { id: "antigravity", name: "Antigravity", surface: "coding_agent", desc: "Agentic IDE" },
+  { id: "copilot", name: "GitHub Copilot", surface: "coding_agent", desc: "GitHub coding assistant" },
 ] as const;
 
-export type ProviderId = (typeof PROVIDERS)[number]["id"];
+export const KNOWN_AI_SERVICES: Record<string, { name: string; surface: "chat" | "coding_agent"; defaultTopic: string }> = {
+  chatgpt: { name: "ChatGPT", surface: "chat", defaultTopic: "Reasoning & Learning" },
+  openai: { name: "ChatGPT", surface: "chat", defaultTopic: "Reasoning & Learning" },
+  claude: { name: "Claude", surface: "chat", defaultTopic: "Writing & Coding" },
+  anthropic: { name: "Claude", surface: "chat", defaultTopic: "Writing & Coding" },
+  gemini: { name: "Gemini", surface: "chat", defaultTopic: "Research & Everyday" },
+  bard: { name: "Gemini", surface: "chat", defaultTopic: "Research & Everyday" },
+  deepseek: { name: "DeepSeek", surface: "chat", defaultTopic: "Math & Logic" },
+  perplexity: { name: "Perplexity", surface: "chat", defaultTopic: "Research & Sources" },
+  grok: { name: "Grok", surface: "chat", defaultTopic: "Real-Time & News" },
+  mistral: { name: "Mistral", surface: "chat", defaultTopic: "General & Coding" },
+  "le chat": { name: "Mistral Le Chat", surface: "chat", defaultTopic: "General & Coding" },
+  poe: { name: "Poe", surface: "chat", defaultTopic: "Multi-Model Chat" },
+  "meta ai": { name: "Meta AI", surface: "chat", defaultTopic: "Everyday Chat" },
+  llama: { name: "Meta Llama", surface: "chat", defaultTopic: "Everyday Chat" },
+  pi: { name: "Pi", surface: "chat", defaultTopic: "Personal Coaching" },
+  "character.ai": { name: "Character.AI", surface: "chat", defaultTopic: "Creative Roleplay" },
+  characterai: { name: "Character.AI", surface: "chat", defaultTopic: "Creative Roleplay" },
+  qwen: { name: "Qwen", surface: "chat", defaultTopic: "Reasoning & Coding" },
+  kimi: { name: "Kimi", surface: "chat", defaultTopic: "Long Document Reading" },
+  manus: { name: "Manus", surface: "chat", defaultTopic: "Autonomous Tasks" },
+  notebooklm: { name: "NotebookLM", surface: "chat", defaultTopic: "Study & Audio Notes" },
+  midjourney: { name: "Midjourney", surface: "chat", defaultTopic: "Image Creation" },
+  suno: { name: "Suno", surface: "chat", defaultTopic: "Music Generation" },
+  elevenlabs: { name: "ElevenLabs", surface: "chat", defaultTopic: "Voice & Audio" },
+  runway: { name: "Runway", surface: "chat", defaultTopic: "Video Creation" },
+  cursor: { name: "Cursor", surface: "coding_agent", defaultTopic: "AI Code Editor" },
+  windsurf: { name: "Windsurf", surface: "coding_agent", defaultTopic: "AI Code Editor" },
+  lovable: { name: "Lovable", surface: "coding_agent", defaultTopic: "App Building" },
+  bolt: { name: "Bolt.new", surface: "coding_agent", defaultTopic: "App Building" },
+  v0: { name: "v0", surface: "coding_agent", defaultTopic: "UI Generation" },
+  replit: { name: "Replit Agent", surface: "coding_agent", defaultTopic: "App Building" },
+  devin: { name: "Devin", surface: "coding_agent", defaultTopic: "Autonomous Engineering" },
+  "claude code": { name: "Claude Code", surface: "coding_agent", defaultTopic: "Repo Engineering" },
+  codex: { name: "OpenAI Codex", surface: "coding_agent", defaultTopic: "CLI Engineering" },
+  antigravity: { name: "Antigravity", surface: "coding_agent", defaultTopic: "Agentic IDE" },
+  copilot: { name: "GitHub Copilot", surface: "coding_agent", defaultTopic: "Inline Coding" },
+  phind: { name: "Phind", surface: "coding_agent", defaultTopic: "Dev Search" },
+  you: { name: "You.com", surface: "chat", defaultTopic: "AI Search" },
+};
+
+export function validateCustomAIService(rawInput: string): {
+  valid: boolean;
+  normalizedId: string;
+  displayName: string;
+  surface: "chat" | "coding_agent";
+  reason?: string;
+} {
+  const cleaned = rawInput.trim();
+  if (cleaned.length < 2) {
+    return {
+      valid: false,
+      normalizedId: "",
+      displayName: "",
+      surface: "chat",
+      reason: "Enter the name of an AI service (at least 2 characters).",
+    };
+  }
+  const key = cleaned.toLowerCase();
+  const exact = KNOWN_AI_SERVICES[key];
+  if (exact) {
+    return {
+      valid: true,
+      normalizedId: key.replace(/[^a-z0-9]+/g, "_"),
+      displayName: exact.name,
+      surface: exact.surface,
+    };
+  }
+
+  // Partial match against known AI services
+  for (const [knownKey, meta] of Object.entries(KNOWN_AI_SERVICES)) {
+    if (key.includes(knownKey) || knownKey.includes(key)) {
+      return {
+        valid: true,
+        normalizedId: knownKey.replace(/[^a-z0-9]+/g, "_"),
+        displayName: meta.name,
+        surface: meta.surface,
+      };
+    }
+  }
+
+  return {
+    valid: false,
+    normalizedId: "",
+    displayName: "",
+    surface: "chat",
+    reason: `"${cleaned}" was not recognized as an AI service. Try Perplexity, Grok, Mistral, Poe, Cursor, Windsurf, Lovable, Bolt, v0, NotebookLM, or Meta AI.`,
+  };
+}
+
+export type ProviderId = string;
 export type SurfaceType = "chat" | "coding_agent";
 export type TierType = "free" | "paid" | "team";
 export type ExperienceMode = "everyday" | "technical";
 export type CapsuleCategory = "persona" | "project" | "rules" | "workflow" | "memory";
 
 export const accountSchema = z.object({
-  provider: z.enum(["claude", "chatgpt", "gemini", "deepseek", "claude_code", "codex", "antigravity", "copilot"]),
+  provider: z.string().min(1).max(60),
   surface: z.enum(["chat", "coding_agent"]),
   tier: z.enum(["free", "paid", "team"]),
   account_label: z.string().min(1, "Label is required").max(100),
@@ -66,6 +158,7 @@ export interface WrappedSlide {
   title: string;
   stat: string;
   subtitle: string;
+  detail?: string;
   accent: "indigo" | "violet" | "emerald" | "amber";
 }
 
@@ -81,6 +174,9 @@ export interface WrappedReportPayload {
   total_prompts: number;
   total_tokens: number;
   hours_saved: number;
+  peak_window?: string;
+  longest_streak_days?: number;
+  top_purposes?: Array<{ label: string; pct: number }>;
   tier_note: string;
   provider_breakdown: Array<{
     provider: string;
