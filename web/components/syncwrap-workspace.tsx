@@ -9,7 +9,6 @@ import {
   Users,
   AlertCircle,
   Bot,
-  MessageSquareText,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { springFluid } from "@/lib/motion";
@@ -23,13 +22,11 @@ import {
 } from "@/lib/types";
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
-import { ConversationsPanel, type ImportedConversation } from "./conversations-panel";
 import { DevAgentPanel } from "./dev-agent-panel";
 
-type TabId = "accounts" | "wrapped" | "conversations";
+type TabId = "accounts" | "wrapped";
 
 const STORAGE_ACCOUNTS_KEY = "aiwrapped_local_accounts_v1";
-const STORAGE_CONVS_KEY = "aiwrapped_local_convs_v1";
 const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v1";
 
 function buildLocalWrappedReport(
@@ -127,7 +124,6 @@ function buildLocalWrappedReport(
 export function SyncWrapWorkspace() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [importing, setImporting] = useState(false);
   const [generatingWrapped, setGeneratingWrapped] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -137,7 +133,6 @@ export function SyncWrapWorkspace() {
   const [activeTab, setActiveTab] = useState<TabId>("accounts");
 
   const [accounts, setAccounts] = useState<AIAccount[]>([]);
-  const [conversations, setConversations] = useState<ImportedConversation[]>([]);
   const [wrappedReport, setWrappedReport] = useState<WrappedReportPayload | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
@@ -147,10 +142,8 @@ export function SyncWrapWorkspace() {
     try {
       // Load local no-login state first so anyone can use AIwrapped immediately
       const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
-      const localConvsRaw = localStorage.getItem(STORAGE_CONVS_KEY);
       const localWrappedRaw = localStorage.getItem(STORAGE_WRAPPED_KEY);
       if (localAccountsRaw) setAccounts(JSON.parse(localAccountsRaw) as AIAccount[]);
-      if (localConvsRaw) setConversations(JSON.parse(localConvsRaw) as ImportedConversation[]);
       if (localWrappedRaw) setWrappedReport(JSON.parse(localWrappedRaw) as WrappedReportPayload);
 
       // Optional Supabase hydration if user previously signed in
@@ -313,60 +306,6 @@ export function SyncWrapWorkspace() {
     setBusy(false);
   }
 
-  async function handleImportConversations(
-    provider: ProviderId,
-    items: Record<string, unknown>[]
-  ) {
-    setImporting(true);
-    setErrorMsg(null);
-    try {
-      if (accessToken) {
-        const res = await fetch(`${backendUrl}/api/v1/import/conversations`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ provider, items }),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.detail || "Import failed.");
-        const next = [...(json.summary.conversations as ImportedConversation[]), ...conversations];
-        setConversations(next);
-        localStorage.setItem(STORAGE_CONVS_KEY, JSON.stringify(next));
-      } else {
-        const parsed: ImportedConversation[] = items.slice(0, 200).map((item, idx) => {
-          const title = String(item.title || item.name || `Chat ${idx + 1}`).slice(0, 120);
-          const snippet = String(item.snippet || item.prompt || title).slice(0, 200);
-          const lower = `${title} ${snippet}`.toLowerCase();
-          const topic =
-            lower.includes("code") || lower.includes("bug") || lower.includes("api")
-              ? "Coding & Debugging"
-              : lower.includes("explain") || lower.includes("learn") || lower.includes("why")
-              ? "Reasoning & Learning"
-              : lower.includes("write") || lower.includes("email") || lower.includes("draft")
-              ? "Writing & Strategy"
-              : "General & Everyday";
-          return {
-            provider,
-            title,
-            topic,
-            messages_count: Number(item.turns || 6),
-            tokens_estimated: Number(item.turns || 6) * 350,
-            snippet,
-          };
-        });
-        const next = [...parsed, ...conversations];
-        setConversations(next);
-        localStorage.setItem(STORAGE_CONVS_KEY, JSON.stringify(next));
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not import conversations.");
-    } finally {
-      setImporting(false);
-    }
-  }
-
   async function handleGenerateWrapped() {
     setGeneratingWrapped(true);
     setErrorMsg(null);
@@ -424,7 +363,6 @@ export function SyncWrapWorkspace() {
   const tabs: Array<{ id: TabId; label: string; icon: typeof Sparkles }> = [
     { id: "accounts", label: `1. Add Emails & AIs (${accounts.length})`, icon: Bot },
     { id: "wrapped", label: "2. My AIwrapped", icon: Sparkles },
-    { id: "conversations", label: `3. Conversations (${conversations.length})`, icon: MessageSquareText },
   ];
 
   return (
@@ -540,14 +478,6 @@ export function SyncWrapWorkspace() {
             loading={generatingWrapped}
             onGenerate={handleGenerateWrapped}
             hasAccounts={accounts.length > 0}
-          />
-        )}
-
-        {activeTab === "conversations" && (
-          <ConversationsPanel
-            conversations={conversations}
-            importing={importing}
-            onImportConversations={handleImportConversations}
           />
         )}
       </div>
