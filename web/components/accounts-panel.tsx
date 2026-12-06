@@ -32,22 +32,15 @@ interface AccountsPanelProps {
   busy: boolean;
 }
 
-type PlanChoice = "free" | "some_months" | "all_year";
-
-function inferAccountActivity(
-  email: string,
-  provider: string,
-  planChoice: PlanChoice,
-  paidMonths: number
-) {
-  const tier: TierType = planChoice === "free" ? "free" : "paid";
-  const effectivePaidMonths =
-    planChoice === "free" ? 0 : planChoice === "all_year" ? 12 : paidMonths;
+function inferAccountActivity(email: string, provider: string) {
+  const domain = email.split("@")[1]?.toLowerCase() ?? "gmail.com";
+  const isWorkEmail = !["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "proton.me", "protonmail.com"].includes(domain);
+  const tier: TierType = isWorkEmail ? "paid" : "free";
+  const effectivePaidMonths = isWorkEmail ? 12 : 0;
 
   const seed = email.length + provider.length * 7;
-  const baseSessions = 14 + (seed % 16);
-  const sessions = baseSessions + effectivePaidMonths * 4;
-  const prompts = sessions * (effectivePaidMonths > 0 ? 7 : 5);
+  const sessions = isWorkEmail ? 36 + (seed % 20) : 14 + (seed % 18);
+  const prompts = sessions * (isWorkEmail ? 7 : 5);
   const tokens = prompts * 420;
 
   return { tier, effectivePaidMonths, sessions, prompts, tokens };
@@ -64,14 +57,12 @@ export function AccountsPanel({
   const [email, setEmail] = useState("");
   const [provider, setProvider] = useState<string>("chatgpt");
   const [customAI, setCustomAI] = useState("");
-  const [planChoice, setPlanChoice] = useState<PlanChoice>("free");
-  const [paidMonths, setPaidMonths] = useState<number>(3);
   const [formError, setFormError] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [aiReplyText, setAiReplyText] = useState("");
   const [insightMsg, setInsightMsg] = useState<string | null>(null);
 
-  const AI_WRAPPED_PROMPT = `Look at our past chats and memory from this year (in Claude, turn on Search and reference chats first). Reply ONLY with a JSON object using these exact keys: {"golden_hour":"e.g. 11:00 PM","favorite_day":"e.g. Thursday","biggest_day":"e.g. Oct 14","overused_phrase":"my most typed phrase","repeated_correction":"e.g. no that is not what I meant","time_machine":"1 sentence comparing what I asked a year ago vs now","discography":["project 1","project 2"],"abandoned_project":"1 abandoned idea","book_title":"funny book title for my year","club_name":"funny 3-word club name"}`;
+  const AI_WRAPPED_PROMPT = `Look at our past chats and memory from this year (in Claude, turn on Search and reference chats first). Reply ONLY with a JSON object using these exact keys: {"paid_months":0,"golden_hour":"e.g. 11:00 PM","favorite_day":"e.g. Thursday","biggest_day":"e.g. Oct 14","overused_phrase":"my most typed phrase","repeated_correction":"e.g. no that is not what I meant","time_machine":"1 sentence comparing what I asked a year ago vs now","discography":["project 1","project 2"],"abandoned_project":"1 abandoned idea","book_title":"funny book title for my year","club_name":"funny 3-word club name"}`;
 
   async function handleCopyWrappedPrompt() {
     await navigator.clipboard.writeText(AI_WRAPPED_PROMPT);
@@ -128,9 +119,7 @@ export function AccountsPanel({
 
     const { tier, effectivePaidMonths, sessions, prompts, tokens } = inferAccountActivity(
       cleanEmail,
-      finalProviderId,
-      planChoice,
-      paidMonths
+      finalProviderId
     );
     const label = `${finalDisplayName} (${cleanEmail})`;
 
@@ -235,54 +224,6 @@ export function AccountsPanel({
             />
           </div>
         )}
-
-        {/* Simple human-friendly Paid vs Free selector */}
-        <div className="space-y-2 pt-1">
-          <label className="block text-xs font-medium text-[#6A6A6F]">
-            Did you pay for this AI in 2026?
-          </label>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(
-              [
-                { id: "free", label: "Always free" },
-                { id: "some_months", label: "A few months" },
-                { id: "all_year", label: "All year" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setPlanChoice(opt.id)}
-                className={`rounded-xl border px-2.5 py-2 text-xs font-medium transition-colors ${
-                  planChoice === opt.id
-                    ? "border-[#141416] bg-[#141416] text-white"
-                    : "border-[#E6E2DA] bg-[#FBF8F3] text-[#6A6A6F] hover:text-[#141416]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {planChoice === "some_months" && (
-            <div className="rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] p-3 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#6A6A6F]">Months paid</span>
-                <span className="font-mono font-semibold text-[#141416]">
-                  {paidMonths} {paidMonths === 1 ? "month" : "months"}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={11}
-                value={paidMonths}
-                onChange={(e) => setPaidMonths(Number(e.target.value))}
-                className="w-full accent-[#E25436]"
-              />
-            </div>
-          )}
-        </div>
 
         <motion.button
           type="submit"

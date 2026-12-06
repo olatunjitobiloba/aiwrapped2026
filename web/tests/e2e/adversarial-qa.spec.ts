@@ -49,13 +49,12 @@ test.describe("AIwrapped Adversarial QA & E2E Suite", () => {
     await page.goto("/dashboard");
     await page.waitForLoadState("networkidle");
 
-    // Add an account with partial-year paid months
+    // Add an account (email + AI only, zero manual month sliders)
     await page.getByPlaceholder("you@gmail.com").fill("qa.user@gmail.com");
-    await page.getByRole("button", { name: "A few months" }).click();
     await page.getByRole("button", { name: /Add to my AIwrapped/i }).click();
 
     await expect(page.getByText("ChatGPT (qa.user@gmail.com)")).toBeVisible();
-    await expect(page.getByText("Paid 3 mo · Free 9 mo")).toBeVisible();
+    await expect(page.getByText("Free", { exact: true }).first()).toBeVisible();
 
     // Generate AIwrapped
     await page.getByRole("button", { name: /Generate AIwrapped/i }).first().click();
