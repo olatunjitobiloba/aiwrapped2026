@@ -745,7 +745,6 @@ export function SyncWrapWorkspace() {
         {activeTab === "accounts" && mode === "everyday" && (
           <AccountsPanel
             accounts={accounts.filter((a) => a.surface === "chat")}
-            onCreateAccount={handleCreateAccount}
             onMergeSyncedAccounts={handleMergeSyncedAccounts}
             onDeleteAccount={handleDeleteAccount}
             onSeedStarterMix={handleSeedStarterMix}
