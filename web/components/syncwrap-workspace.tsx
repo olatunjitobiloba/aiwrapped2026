@@ -164,10 +164,23 @@ function buildLocalWrappedReport(
     .sort();
   const firstSeenLabel = earliestDates[0] || "2026";
 
+  const freeAccountsCount = accounts.filter((a) => a.tier === "free").length;
+  const paidAccountsCount = accounts.filter((a) => a.tier !== "free").length;
+  const tierMixStat =
+    totalSpendUsd > 0
+      ? `$${totalSpendUsd} spent`
+      : totalPrompts > 0
+      ? `${freePrompts} Free · ${paidPrompts} Paid`
+      : `${freeAccountsCount} Free · ${paidAccountsCount} Paid`;
+  const tierMixDetail =
+    totalPrompts > 0
+      ? `${totalPrompts.toLocaleString()} questions · about ${hoursSaved} hours saved`
+      : "Quick pick mode (upload an export for exact counts)";
+
   const spendSummaryLine =
     totalSpendUsd > 0
       ? `$${totalSpendUsd} spent across ${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s).`
-      : `${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s) across ${accounts.length} account(s).`;
+      : `${freeAccountsCount} Free account(s) and ${paidAccountsCount} Paid account(s) connected.`;
 
   return {
     period_label: "2026 AIwrapped",
@@ -222,7 +235,7 @@ function buildLocalWrappedReport(
         setupLine: "One AI showed up more than any other...",
         stat: `${topProvider} (${topTier})`,
         subtitle: `Peak at ${peakWindow} on ${favoriteDay}s. Latest late-night chat: ${latestBedtime}.`,
-        detail: `${totalPrompts.toLocaleString()} questions · about ${hoursSaved} hours saved`,
+        detail: tierMixDetail,
         accent: "violet",
       },
       {
@@ -256,7 +269,7 @@ function buildLocalWrappedReport(
         id: "tier_split",
         title: "06 · Free vs Paid Mix",
         setupLine: "How you balanced free and paid plans...",
-        stat: totalSpendUsd > 0 ? `$${totalSpendUsd} spent` : `${freePrompts} Free · ${paidPrompts} Paid`,
+        stat: tierMixStat,
         subtitle: spendSummaryLine,
         detail: `${accounts.length} AI account(s) tracked`,
         accent: "violet",
@@ -391,7 +404,7 @@ export function SyncWrapWorkspace() {
         setWrappedReport(null);
       } else if (localWrappedRaw) {
         const parsedReport = JSON.parse(localWrappedRaw) as WrappedReportPayload;
-        if (parsedReport && typeof parsedReport.total_prompts === "number" && parsedReport.total_prompts > 0) {
+        if (parsedReport && typeof parsedReport.headline === "string") {
           setWrappedReport(parsedReport);
         } else {
           localStorage.removeItem(STORAGE_WRAPPED_KEY);
@@ -447,6 +460,7 @@ export function SyncWrapWorkspace() {
     surface: "chat" | "coding_agent";
     tier: TierType;
     paid_months?: number;
+    verified_source?: "export" | "tap" | "extension" | "manual";
     account_label: string;
     sessions_count: number;
     prompts_count: number;
