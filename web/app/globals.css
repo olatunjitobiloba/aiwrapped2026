@@ -1,11 +1,27 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #09090b;
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
+:root {
+  --bg-obsidian: #0a0a0c;
+  --bg-surface: #121216;
+  --bg-paper: #f7f7f5;
+  --accent-coral: #ff5436;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle editorial noise grain overlay without heavy assets */
+.bg-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
 }

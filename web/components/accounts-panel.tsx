@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { motion } from "framer-motion";
 import { Plus, Trash2, Zap, Bot, Terminal } from "lucide-react";
+import { springSnappy } from "@/lib/motion";
 import {
   PROVIDERS,
   accountSchema,
@@ -30,7 +32,6 @@ interface AccountsPanelProps {
 
 export function AccountsPanel({
   accounts,
-  mode,
   onCreateAccount,
   onDeleteAccount,
   onSeedStarterMix,
@@ -73,144 +74,141 @@ export function AccountsPanel({
     await onCreateAccount(parsed.data);
   }
 
-  const visibleProviders =
-    mode === "everyday"
-      ? PROVIDERS
-      : PROVIDERS;
-
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid gap-8 lg:grid-cols-12">
       {/* Add Account Form */}
       <form
         onSubmit={handleSubmit}
-        className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 h-fit"
+        className="lg:col-span-5 rounded-2xl border border-white/[0.08] bg-[#121216] p-6 space-y-4 h-fit"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-slate-900">Connect AI Account</h3>
-          <button
+          <h3 className="text-base font-semibold tracking-tight text-white">Connect AI account</h3>
+          <motion.button
             type="button"
             onClick={onSeedStarterMix}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50 transition"
+            whileTap={{ scale: 0.97 }}
+            transition={springSnappy}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#F4F4F6] hover:bg-white/[0.08] disabled:opacity-50 transition-colors"
           >
-            <Zap className="h-3.5 w-3.5 text-amber-500" />
-            Quick Starter Mix
-          </button>
+            <Zap className="h-3 w-3 text-[#FF5436]" />
+            Starter mix
+          </motion.button>
         </div>
 
         {formError && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
             {formError}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700">AI Platform / Agent</label>
+          <label className="block text-xs font-medium text-[#8E8E98]">AI platform or agent</label>
           <select
             value={provider}
             onChange={(e) => handleProviderChange(e.target.value as ProviderId)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#FF5436] focus:outline-none"
           >
-            <optgroup label="Chat AIs (Non-Technical & Everyday)">
-              {visibleProviders
-                .filter((p) => p.surface === "chat")
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {p.desc}
-                  </option>
-                ))}
+            <optgroup label="Chat AIs (Everyday)">
+              {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {p.desc}
+                </option>
+              ))}
             </optgroup>
-            <optgroup label="Coding Agents (Technical & Dev)">
-              {visibleProviders
-                .filter((p) => p.surface === "coding_agent")
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {p.desc}
-                  </option>
-                ))}
+            <optgroup label="Coding Agents (Technical)">
+              {PROVIDERS.filter((p) => p.surface === "coding_agent").map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {p.desc}
+                </option>
+              ))}
             </optgroup>
           </select>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Account Tier</label>
+            <label className="block text-xs font-medium text-[#8E8E98]">Tier</label>
             <select
               value={tier}
               onChange={(e) => {
                 const nextTier = e.target.value as TierType;
                 setTier(nextTier);
-                setLabel(`${selectedMeta.name} (${nextTier.charAt(0).toUpperCase() + nextTier.slice(1)})`);
+                setLabel(
+                  `${selectedMeta.name} (${nextTier.charAt(0).toUpperCase() + nextTier.slice(1)})`
+                );
               }}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#FF5436] focus:outline-none"
             >
-              <option value="free">Free Account</option>
+              <option value="free">Free account</option>
               <option value="paid">Paid / Pro</option>
               <option value="team">Team / Enterprise</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Account Label</label>
+            <label className="block text-xs font-medium text-[#8E8E98]">Label</label>
             <input
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#FF5436] focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">Sessions</label>
+            <label className="block text-[11px] font-medium text-[#8E8E98]">Sessions</label>
             <input
               type="number"
               min={0}
               value={sessions}
               onChange={(e) => setSessions(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-2.5 py-1.5 font-mono text-sm tabular-nums text-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">Prompts</label>
+            <label className="block text-[11px] font-medium text-[#8E8E98]">Prompts</label>
             <input
               type="number"
               min={0}
               value={prompts}
               onChange={(e) => setPrompts(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-2.5 py-1.5 font-mono text-sm tabular-nums text-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600">Est. Tokens</label>
+            <label className="block text-[11px] font-medium text-[#8E8E98]">Est. tokens</label>
             <input
               type="number"
               min={0}
               value={tokens}
               onChange={(e) => setTokens(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-2.5 py-1.5 font-mono text-sm tabular-nums text-white"
             />
           </div>
         </div>
 
-        <button
+        <motion.button
           type="submit"
           disabled={busy}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 transition"
+          whileTap={{ scale: 0.98 }}
+          transition={springSnappy}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#ff664b] disabled:opacity-60 transition-colors"
         >
           <Plus className="h-4 w-4" />
-          Add AI Account
-        </button>
+          Add AI account
+        </motion.button>
       </form>
 
-      {/* Connected Accounts List */}
-      <div className="lg:col-span-7 space-y-3">
+      {/* Connected Accounts Hairline List */}
+      <div className="lg:col-span-7 divide-y divide-white/[0.08] border-t border-white/[0.08]">
         {accounts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <p className="text-sm font-semibold text-slate-900">No AI Accounts Connected Yet</p>
-            <p className="mt-1 text-xs text-slate-600">
-              Add your Claude Free, Claude Paid, ChatGPT, Gemini, DeepSeek, or coding-agent accounts
-              to include them in your AI Wrapped and Cross-AI Sync.
+          <div className="py-12 text-center">
+            <p className="text-sm font-semibold text-white">No AI accounts connected</p>
+            <p className="mt-1 text-xs text-[#8E8E98]">
+              Add Claude Free, Claude Paid, ChatGPT, Gemini, DeepSeek, or coding-agent accounts to
+              power your AI Wrapped.
             </p>
           </div>
         ) : (
@@ -219,33 +217,23 @@ export function AccountsPanel({
             return (
               <div
                 key={acc.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4"
               >
                 <div className="flex items-start gap-3">
-                  <div
-                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                      isAgent ? "bg-indigo-50 text-indigo-600" : "bg-emerald-50 text-emerald-600"
-                    }`}
-                  >
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-[#FF5436]">
                     {isAgent ? <Terminal className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">{acc.account_label}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                          acc.tier === "free"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-indigo-100 text-indigo-800"
-                        }`}
-                      >
+                      <span className="text-sm font-semibold text-white">{acc.account_label}</span>
+                      <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] uppercase text-[#F4F4F6]">
                         {acc.tier}
                       </span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-                        {isAgent ? "Coding Agent" : "Chat AI"}
+                      <span className="font-mono text-[11px] text-[#8E8E98]">
+                        {isAgent ? "Coding agent" : "Chat AI"}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 font-mono text-xs tabular-nums text-[#8E8E98]">
                       {acc.sessions_count} sessions · {acc.prompts_count} prompts ·{" "}
                       {acc.tokens_estimated.toLocaleString()} tokens
                     </p>
@@ -256,7 +244,7 @@ export function AccountsPanel({
                   onClick={() => onDeleteAccount(acc.id)}
                   disabled={busy}
                   aria-label={`Remove ${acc.account_label}`}
-                  className="inline-flex items-center gap-1 self-end sm:self-center rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition"
+                  className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#8E8E98] hover:border-rose-500/40 hover:text-rose-300 transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Remove

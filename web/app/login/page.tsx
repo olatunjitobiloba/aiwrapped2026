@@ -3,9 +3,11 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, ArrowLeft, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
+import { springSnappy } from "@/lib/motion";
 
 const authSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -40,16 +42,14 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
-          options: {
-            data: { full_name: fullName.trim() || undefined },
-          },
+          options: { data: { full_name: fullName.trim() || undefined } },
         });
         if (error) throw error;
         if (data.session) {
           router.push("/dashboard");
           router.refresh();
         } else {
-          setInfoMsg("Account created! Check your email to confirm, then sign in.");
+          setInfoMsg("Account created. Check your email to confirm, then sign in.");
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -61,48 +61,47 @@ export default function LoginPage() {
         router.refresh();
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Authentication failed.";
-      setErrorMsg(msg);
+      setErrorMsg(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-12 text-slate-50">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8 shadow-2xl">
+    <main className="flex min-h-[100dvh] items-center justify-center bg-[#0A0A0C] bg-grain px-4 py-12 text-[#F4F4F6]">
+      <div className="w-full max-w-md space-y-6 rounded-2xl border border-white/[0.08] bg-[#121216] p-6 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E8E98] hover:text-white transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Home
+            Back
           </Link>
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-400">
-            <Sparkles className="h-4 w-4" />
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
+            <span className="h-2 w-2 rounded-sm bg-[#FF5436]" />
             SyncWrap
           </span>
         </div>
 
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-white">
             {isSignUp ? "Create your SyncWrap account" : "Sign in to SyncWrap"}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#8E8E98]">
             {isSignUp
-              ? "Build your AI Wrapped and sync memory across all your AIs."
-              : "Access your AI Wrapped story, accounts, and memory capsules."}
+              ? "Build your AI Wrapped and keep context synced across every AI."
+              : "Access your AI Wrapped story, connected accounts, and capsules."}
           </p>
         </div>
 
         {errorMsg && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
             {errorMsg}
           </div>
         )}
         {infoMsg && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
             {infoMsg}
           </div>
         )}
@@ -110,58 +109,56 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSignUp && (
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Full Name (Optional)
+              <label className="block text-xs font-medium text-[#8E8E98]">
+                Full name (optional)
               </label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Alex Rivera"
-                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                placeholder="Maya Lin"
+                className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-white placeholder-[#5A5A64] focus:border-[#FF5436] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Email
-            </label>
+            <label className="block text-xs font-medium text-[#8E8E98]">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-white placeholder-[#5A5A64] focus:border-[#FF5436] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Password
-            </label>
+            <label className="block text-xs font-medium text-[#8E8E98]">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-white placeholder-[#5A5A64] focus:border-[#FF5436] focus:outline-none"
             />
           </div>
 
-          <button
+          <motion.button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-60 transition"
+            whileTap={{ scale: 0.98 }}
+            transition={springSnappy}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#ff664b] disabled:opacity-60 transition-colors"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isSignUp ? "Create Account" : "Sign In"}
-          </button>
+            {isSignUp ? "Create account" : "Sign in"}
+          </motion.button>
         </form>
 
-        <div className="border-t border-slate-800 pt-4 text-center text-xs text-slate-400">
+        <div className="border-t border-white/[0.08] pt-4 text-center text-xs text-[#8E8E98]">
           {isSignUp ? "Already have an account?" : "New to SyncWrap?"}{" "}
           <button
             type="button"
@@ -170,7 +167,7 @@ export default function LoginPage() {
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className="font-semibold text-indigo-400 hover:text-indigo-300"
+            className="font-semibold text-white hover:text-[#FF5436] transition-colors"
           >
             {isSignUp ? "Sign in" : "Create one"}
           </button>

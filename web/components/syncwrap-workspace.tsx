@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { LogOut, Sparkles, Terminal, Users, AlertCircle, Layers, Bot } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { springFluid } from "@/lib/motion";
 import type {
   AIAccount,
   CapsuleCategory,
@@ -65,14 +67,8 @@ export function SyncWrapWorkspace() {
           .select("experience_mode")
           .eq("id", session.user.id)
           .maybeSingle(),
-        supabase
-          .from("ai_accounts")
-          .select("*")
-          .order("prompts_count", { ascending: false }),
-        supabase
-          .from("context_capsules")
-          .select("*")
-          .order("priority", { ascending: false }),
+        supabase.from("ai_accounts").select("*").order("prompts_count", { ascending: false }),
+        supabase.from("context_capsules").select("*").order("priority", { ascending: false }),
         supabase
           .from("wrapped_reports")
           .select("summary_payload")
@@ -84,19 +80,13 @@ export function SyncWrapWorkspace() {
       if (profileRes.data?.experience_mode) {
         setMode(profileRes.data.experience_mode as ExperienceMode);
       }
-      if (accountsRes.data) {
-        setAccounts(accountsRes.data as AIAccount[]);
-      }
-      if (capsulesRes.data) {
-        setCapsules(capsulesRes.data as ContextCapsule[]);
-      }
+      if (accountsRes.data) setAccounts(accountsRes.data as AIAccount[]);
+      if (capsulesRes.data) setCapsules(capsulesRes.data as ContextCapsule[]);
       if (wrappedRes.data?.summary_payload) {
         setWrappedReport(wrappedRes.data.summary_payload as WrappedReportPayload);
       }
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "Failed to load SyncWrap workspace."
-      );
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load SyncWrap workspace.");
     } finally {
       setLoading(false);
     }
@@ -111,10 +101,7 @@ export function SyncWrapWorkspace() {
     if (!userId) return;
     try {
       const supabase = createClient();
-      await supabase
-        .from("profiles")
-        .update({ experience_mode: nextMode })
-        .eq("id", userId);
+      await supabase.from("profiles").update({ experience_mode: nextMode }).eq("id", userId);
     } catch {
       // Non-blocking preference update
     }
@@ -135,10 +122,7 @@ export function SyncWrapWorkspace() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("ai_accounts")
-        .insert({
-          user_id: userId,
-          ...input,
-        })
+        .insert({ user_id: userId, ...input })
         .select()
         .single();
       if (error) throw error;
@@ -254,10 +238,7 @@ export function SyncWrapWorkspace() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("context_capsules")
-        .insert({
-          user_id: userId,
-          ...input,
-        })
+        .insert({ user_id: userId, ...input })
         .select()
         .single();
       if (error) throw error;
@@ -316,9 +297,7 @@ export function SyncWrapWorkspace() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.detail || "Wrapped generation failed.");
-      }
+      if (!res.ok) throw new Error(json?.detail || "Wrapped generation failed.");
       const report = json.report as WrappedReportPayload;
       setWrappedReport(report);
 
@@ -367,9 +346,7 @@ export function SyncWrapWorkspace() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.detail || "Sync compilation failed.");
-      }
+      if (!res.ok) throw new Error(json?.detail || "Sync compilation failed.");
       const compiled = json.compiled as CompiledSyncPayload;
       setCompiledSync(compiled);
 
@@ -397,118 +374,112 @@ export function SyncWrapWorkspace() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 p-6 sm:p-10">
-        <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
-          <div className="h-12 w-full rounded-xl bg-slate-200" />
-          <div className="h-64 w-full rounded-2xl bg-slate-200" />
+      <main className="min-h-[100dvh] bg-[#0A0A0C] p-6 sm:p-10">
+        <div className="mx-auto max-w-[1320px] space-y-6 animate-pulse">
+          <div className="h-12 w-full rounded-xl bg-white/[0.04]" />
+          <div className="h-64 w-full rounded-2xl bg-white/[0.04]" />
         </div>
       </main>
     );
   }
 
+  const tabs: Array<{ id: TabId; label: string; icon: typeof Sparkles }> = [
+    { id: "wrapped", label: "AI Wrapped", icon: Sparkles },
+    { id: "accounts", label: `Accounts (${accounts.length})`, icon: Bot },
+    { id: "sync", label: `Memory & Sync (${capsules.length})`, icon: Layers },
+  ];
+
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Navigation */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
+    <main className="min-h-[100dvh] bg-[#0A0A0C] bg-grain text-[#F4F4F6]">
+      <header className="border-b border-white/[0.08] bg-[#0A0A0C]/80 backdrop-blur-xl sticky top-0 z-30">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <span className="text-base font-bold tracking-tight">SyncWrap</span>
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#FF5436]" />
+              <span className="text-sm font-semibold tracking-tight text-white">SyncWrap</span>
             </Link>
-            <span className="hidden sm:inline text-xs text-slate-400">|</span>
-            <span className="hidden sm:inline text-xs text-slate-500">{userEmail}</span>
+            <span className="hidden sm:inline text-xs text-white/20">/</span>
+            <span className="hidden sm:inline font-mono text-xs text-[#8E8E98]">{userEmail}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Dual Mode Toggle */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => handleModeSwitch("everyday")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  mode === "everyday"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Users className="h-3.5 w-3.5" />
-                Everyday
-              </button>
-              <button
-                type="button"
-                onClick={() => handleModeSwitch("technical")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  mode === "technical"
-                    ? "bg-white text-indigo-700 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Terminal className="h-3.5 w-3.5" />
-                Dev &amp; Agent
-              </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Emil Kowalski layoutId Dual-Mode Toggle */}
+            <div className="relative inline-flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
+              {(["everyday", "technical"] as const).map((m) => {
+                const active = mode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => handleModeSwitch(m)}
+                    className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      active ? "text-[#0A0A0C]" : "text-[#8E8E98] hover:text-white"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="workspace-mode-pill"
+                        transition={springFluid}
+                        className="absolute inset-0 -z-10 rounded-full bg-[#F4F4F6]"
+                      />
+                    )}
+                    {m === "everyday" ? (
+                      <Users className="h-3.5 w-3.5" />
+                    ) : (
+                      <Terminal className="h-3.5 w-3.5" />
+                    )}
+                    {m === "everyday" ? "Everyday" : "Dev & Agent"}
+                  </button>
+                );
+              })}
             </div>
 
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] px-3.5 py-1.5 text-xs font-medium text-[#8E8E98] hover:text-white transition-colors"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign Out
+              Sign out
             </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-8 space-y-8">
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Primary Section Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("wrapped")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === "wrapped"
-                ? "bg-slate-900 text-white"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            <Sparkles className="h-4 w-4" />
-            AI Wrapped
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("accounts")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === "accounts"
-                ? "bg-slate-900 text-white"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            <Bot className="h-4 w-4" />
-            AI Accounts ({accounts.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("sync")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === "sync"
-                ? "bg-slate-900 text-white"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            <Layers className="h-4 w-4" />
-            Memory &amp; Sync ({capsules.length})
-          </button>
+        {/* Emil Kowalski layoutId Tab Bar */}
+        <div className="relative inline-flex flex-wrap gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                  active ? "text-white" : "text-[#8E8E98] hover:text-white"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="workspace-tab-pill"
+                    transition={springFluid}
+                    className="absolute inset-0 -z-10 rounded-full bg-[#FF5436]"
+                  />
+                )}
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === "wrapped" && (
