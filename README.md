@@ -1,17 +1,15 @@
-# SyncWrap — AI Wrapped & Cross-AI Sync Hub
+# AIwrapped
 
-**SyncWrap** is **Spotify Wrapped for AI**, paired with a **Cross-AI Memory & Agent Config Sync Engine**.
+**AIwrapped** gives you a Spotify Wrapped style yearly story across every AI account you use, with no login required.
 
-It works for both **non-technical (Everyday)** and **technical (Dev & Agent)** users across:
-- **Chat AIs:** Claude (Free & Paid), ChatGPT, Gemini, DeepSeek
-- **Coding Agents:** Claude Code (`CLAUDE.md`), OpenAI Codex (`AGENTS.md`), Antigravity (`GEMINI.md`), GitHub Copilot (`.github/copilot-instructions.md`)
+Add multiple emails and AI services (ChatGPT, Claude Free, Claude Paid, Gemini, DeepSeek, Claude Code, OpenAI Codex, Antigravity, and GitHub Copilot) to see all your AI activity in one place.
 
-## Architecture
-- `web/`: Next.js 15 App Router, Tailwind v4, TanStack Query, Zod, `@supabase/ssr`
-- `backend/`: FastAPI, Pydantic v2, HS256 Supabase JWT auth, sliding-window rate limiting, injection sanitization, tier-aware context compiler, `ai_runs` observability, and `pytest` suite
-- `backend/schema.sql`: Supabase PostgreSQL schema with UUID keys, strict `TO authenticated` RLS policies, role-escalation protection, and triggers
+## Stack
+- `web/`: Next.js 15 App Router, Tailwind v4, Framer Motion, TanStack Query, Zod
+- `backend/`: FastAPI, Pydantic v2, HS256 JWT verification, rate limiting, conversation parser, and `pytest` suite
+- `backend/schema.sql`: Supabase PostgreSQL schema with UUID keys and strict RLS policies
 
-## Quick Local Run
+## Local Development
 1. **Backend:**
    ```bash
    cd backend
