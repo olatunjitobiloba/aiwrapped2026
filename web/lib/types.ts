@@ -115,7 +115,8 @@ export const accountSchema = z.object({
   tier: z.enum(["free", "paid", "team"]),
   paid_months: z.coerce.number().int().min(0).max(12).optional(),
   spend_usd: z.coerce.number().min(0).max(100000).optional(),
-  verified_source: z.enum(["gmail", "extension", "manual"]).optional(),
+  verified_source: z.enum(["export", "tap", "extension", "manual"]).optional(),
+  purpose: z.string().max(60).optional(),
   first_seen_date: z.string().max(64).optional(),
   email_address: z.string().max(120).optional(),
   monthly_activity: z.array(z.number().int().min(0)).length(12).optional(),
@@ -140,7 +141,8 @@ export interface AIAccount {
   tier: TierType;
   paid_months?: number;
   spend_usd?: number;
-  verified_source?: "gmail" | "extension" | "manual";
+  verified_source?: "export" | "tap" | "extension" | "manual";
+  purpose?: string;
   first_seen_date?: string;
   email_address?: string;
   monthly_activity?: number[];
@@ -168,6 +170,7 @@ export interface ContextCapsule {
 export interface WrappedSlide {
   id: string;
   title: string;
+  setupLine?: string;
   stat: string;
   subtitle: string;
   detail?: string;

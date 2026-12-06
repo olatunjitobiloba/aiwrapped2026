@@ -77,7 +77,9 @@ function buildLocalWrappedReport(
       : "The Focused Thinker";
 
   const topPurposes =
-    mode === "technical"
+    realInsights?.top_purposes?.length
+      ? realInsights.top_purposes
+      : mode === "technical"
       ? [
           { label: "Coding & Debugging", pct: 58 },
           { label: "Architecture & Planning", pct: 24 },
@@ -93,7 +95,9 @@ function buildLocalWrappedReport(
   const peakWindow =
     realInsights?.golden_hour ||
     (mode === "technical" ? "10:30 PM to 1:00 AM" : "8:00 PM to 10:30 PM");
-  const longestStreakDays = Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
+  const longestStreakDays =
+    realInsights?.longest_streak_days ||
+    Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
   const favoriteDay = realInsights?.favorite_day || "Thursday";
   const biggestDay = realInsights?.biggest_day || "October 14";
   const overusedPhrase = realInsights?.overused_phrase || "Make it simpler";
@@ -122,7 +126,7 @@ function buildLocalWrappedReport(
     accounts.reduce((sum, a) => sum + (a.spend_usd ?? 0), 0).toFixed(2)
   );
   const verifiedAccountsCount = accounts.filter(
-    (a) => a.verified_source === "gmail" || a.verified_source === "extension"
+    (a) => a.verified_source === "export" || a.verified_source === "extension"
   ).length;
 
   const monthlyActivity = new Array<number>(12).fill(0);
@@ -206,30 +210,34 @@ function buildLocalWrappedReport(
       {
         id: "archetype",
         title: "01 · Your 2026 AI Persona",
+        setupLine: "We looked at how you leaned on AI all year...",
         stat: archetype,
-        subtitle: `We checked your 2026 AI timeline. Welcome to the ${clubName}.`,
+        subtitle: `Welcome to the ${clubName}.`,
         detail: `${accounts.length} AI account(s) connected`,
         accent: "indigo",
       },
       {
         id: "top_ai",
         title: "02 · Golden Hour & Latest Bedtime",
+        setupLine: "One AI showed up more than any other...",
         stat: `${topProvider} (${topTier})`,
         subtitle: `Peak at ${peakWindow} on ${favoriteDay}s. Latest late-night chat: ${latestBedtime}.`,
-        detail: `${totalPrompts.toLocaleString()} questions asked · about ${hoursSaved} hours saved`,
+        detail: `${totalPrompts.toLocaleString()} questions · about ${hoursSaved} hours saved`,
         accent: "violet",
       },
       {
         id: "phrases",
-        title: "03 · Most Overused Phrases",
+        title: "03 · Your Top Habit",
+        setupLine: "You didn't just ask once and leave...",
         stat: `"${topPhrases[0]}"`,
-        subtitle: `Top 3: ${topPhrases.join(", ")}. You corrected AI ${correctionCount} times ("${repeatedCorrection}").`,
+        subtitle: `Top 3: ${topPhrases.join(", ")}. You corrected AI ${correctionCount} times.`,
         detail: `Peak month: ${peakMonth}`,
         accent: "emerald",
       },
       {
         id: "time_machine",
         title: "04 · Time Machine",
+        setupLine: "Compare January you to today...",
         stat: "Then vs. Now",
         subtitle: timeMachine,
         detail: `${longestStreakDays}-day longest streak`,
@@ -237,15 +245,17 @@ function buildLocalWrappedReport(
       },
       {
         id: "discography",
-        title: "05 · Most Ambitious Abandoned Project",
+        title: "05 · Most Ambitious Side Project",
+        setupLine: "Every builder has at least one...",
         stat: abandonedProject,
-        subtitle: `Shipped hits: ${discography.join(", ")}.`,
-        detail: `${discography.length} projects built this year`,
+        subtitle: `Things you worked on: ${discography.join(", ")}.`,
+        detail: `${discography.length} highlights from this year`,
         accent: "indigo",
       },
       {
         id: "tier_split",
         title: "06 · Free vs Paid Mix",
+        setupLine: "How you balanced free and paid plans...",
         stat: totalSpendUsd > 0 ? `$${totalSpendUsd} spent` : `${freePrompts} Free · ${paidPrompts} Paid`,
         subtitle: spendSummaryLine,
         detail: `${accounts.length} AI account(s) tracked`,
@@ -253,10 +263,11 @@ function buildLocalWrappedReport(
       },
       {
         id: "collage",
-        title: "07 · 2026 Summary Collage",
+        title: "07 · 2026 Summary Poster",
+        setupLine: "If your 2026 AI life were a book title...",
         stat: `"${bookTitle}"`,
         subtitle: `${archetype} · Top AI: ${topProvider}`,
-        detail: "Download 9:16 Story PNG or Share Wrapped",
+        detail: "Tap Share this story to save your 9:16 PNG",
         accent: "amber",
       },
     ],
