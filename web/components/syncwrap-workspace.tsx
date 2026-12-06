@@ -666,14 +666,6 @@ export function SyncWrapWorkspace() {
             onCreateAccount={handleCreateAccount}
             onDeleteAccount={handleDeleteAccount}
             onSeedStarterMix={handleSeedStarterMix}
-            onApplyRealInsights={(insights) => {
-              setRealInsights(insights);
-              if (accounts.length > 0) {
-                const updated = buildLocalWrappedReport(accounts, mode, insights);
-                setWrappedReport(updated);
-                localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(updated));
-              }
-            }}
             busy={busy}
           />
         )}

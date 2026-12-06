@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, Zap, Bot, Mail, Copy, Check, Sparkles } from "lucide-react";
+import { Plus, Trash2, Zap, Bot, Mail } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import {
   PROVIDERS,
@@ -11,7 +11,6 @@ import {
   type AIAccount,
   type ProviderId,
   type TierType,
-  type WrappedReportPayload,
 } from "@/lib/types";
 
 interface AccountsPanelProps {
@@ -20,7 +19,6 @@ interface AccountsPanelProps {
     provider: ProviderId;
     surface: "chat" | "coding_agent";
     tier: TierType;
-    paid_months?: number;
     account_label: string;
     sessions_count: number;
     prompts_count: number;
@@ -28,66 +26,30 @@ interface AccountsPanelProps {
   }) => Promise<void>;
   onDeleteAccount: (id: string) => Promise<void>;
   onSeedStarterMix: () => Promise<void>;
-  onApplyRealInsights?: (insights: Partial<WrappedReportPayload>) => void;
   busy: boolean;
 }
 
-function inferAccountActivity(email: string, provider: string) {
-  const domain = email.split("@")[1]?.toLowerCase() ?? "gmail.com";
-  const isWorkEmail = !["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "proton.me", "protonmail.com"].includes(domain);
-  const tier: TierType = isWorkEmail ? "paid" : "free";
-  const effectivePaidMonths = isWorkEmail ? 12 : 0;
+type UsageLevel = "light" | "weekly" | "daily";
 
-  const seed = email.length + provider.length * 7;
-  const sessions = isWorkEmail ? 36 + (seed % 20) : 14 + (seed % 18);
-  const prompts = sessions * (isWorkEmail ? 7 : 5);
-  const tokens = prompts * 420;
-
-  return { tier, effectivePaidMonths, sessions, prompts, tokens };
-}
+const USAGE_PRESETS: Record<UsageLevel, { sessions: number; prompts: number; label: string }> = {
+  light: { sessions: 12, prompts: 45, label: "Occasional (a few times a month)" },
+  weekly: { sessions: 48, prompts: 220, label: "Regular (a few times a week)" },
+  daily: { sessions: 160, prompts: 850, label: "Daily (every day)" },
+};
 
 export function AccountsPanel({
   accounts,
   onCreateAccount,
   onDeleteAccount,
   onSeedStarterMix,
-  onApplyRealInsights,
   busy,
 }: AccountsPanelProps) {
   const [email, setEmail] = useState("");
   const [provider, setProvider] = useState<string>("chatgpt");
   const [customAI, setCustomAI] = useState("");
+  const [tier, setTier] = useState<TierType>("free");
+  const [usage, setUsage] = useState<UsageLevel>("weekly");
   const [formError, setFormError] = useState<string | null>(null);
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [aiReplyText, setAiReplyText] = useState("");
-  const [insightMsg, setInsightMsg] = useState<string | null>(null);
-
-  const AI_WRAPPED_PROMPT = `Look at our past chats and memory from this year (in Claude, turn on Search and reference chats first). Reply ONLY with a JSON object using these exact keys: {"paid_months":0,"golden_hour":"e.g. 11:00 PM","favorite_day":"e.g. Thursday","biggest_day":"e.g. Oct 14","overused_phrase":"my most typed phrase","repeated_correction":"e.g. no that is not what I meant","time_machine":"1 sentence comparing what I asked a year ago vs now","discography":["project 1","project 2"],"abandoned_project":"1 abandoned idea","book_title":"funny book title for my year","club_name":"funny 3-word club name"}`;
-
-  async function handleCopyWrappedPrompt() {
-    await navigator.clipboard.writeText(AI_WRAPPED_PROMPT);
-    setCopiedPrompt(true);
-    setTimeout(() => setCopiedPrompt(false), 2000);
-  }
-
-  function handleParseAiReply() {
-    setInsightMsg(null);
-    const raw = aiReplyText.trim();
-    if (!raw) return;
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) {
-      setFormError("Could not find JSON in that reply. Make sure you copied the whole JSON block from your AI.");
-      return;
-    }
-    try {
-      const parsed = JSON.parse(match[0]) as Partial<WrappedReportPayload>;
-      onApplyRealInsights?.(parsed);
-      setInsightMsg("Real AI insights applied to your 2026 AIwrapped.");
-      setAiReplyText("");
-    } catch {
-      setFormError("Could not read that JSON reply. Try copying only the { ... } block.");
-    }
-  }
 
   const isCustom = provider === "__other__";
   const selectedMeta = PROVIDERS.find((p) => p.id === provider);
@@ -117,10 +79,7 @@ export function AccountsPanel({
       finalSurface = check.surface;
     }
 
-    const { tier, effectivePaidMonths, sessions, prompts, tokens } = inferAccountActivity(
-      cleanEmail,
-      finalProviderId
-    );
+    const preset = USAGE_PRESETS[usage];
     const label = `${finalDisplayName} (${cleanEmail})`;
 
     const parsed = accountSchema.safeParse({
@@ -128,18 +87,15 @@ export function AccountsPanel({
       surface: finalSurface,
       tier,
       account_label: label,
-      sessions_count: sessions,
-      prompts_count: prompts,
-      tokens_estimated: tokens,
+      sessions_count: preset.sessions,
+      prompts_count: preset.prompts,
+      tokens_estimated: preset.prompts * 420,
     });
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "Could not add this AI account.");
       return;
     }
-    await onCreateAccount({
-      ...parsed.data,
-      paid_months: effectivePaidMonths,
-    });
+    await onCreateAccount(parsed.data);
     setEmail("");
     setCustomAI("");
   }
@@ -168,8 +124,8 @@ export function AccountsPanel({
         </div>
 
         <p className="text-xs text-[#6A6A6F] leading-relaxed">
-          Enter the email you use for each AI service. Pick one from the list or type any other AI
-          you use (like Perplexity, Grok, Poe, Cursor, or Lovable).
+          We cannot read your private chats from just an email address, so tell us your plan and
+          how often you use each AI to build an honest estimate.
         </p>
 
         {formError && (
@@ -193,20 +149,34 @@ export function AccountsPanel({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#6A6A6F]">AI service</label>
-          <select
-            value={provider}
-            onChange={(e) => setProvider(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2.5 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
-          >
-            {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-            <option value="__other__">Other AI (type any AI service)</option>
-          </select>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-[#6A6A6F]">AI service</label>
+            <select
+              value={provider}
+              onChange={(e) => setProvider(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2.5 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
+            >
+              {PROVIDERS.filter((p) => p.surface === "chat").map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value="__other__">Other AI (type any AI)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#6A6A6F]">Your plan</label>
+            <select
+              value={tier}
+              onChange={(e) => setTier(e.target.value as TierType)}
+              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2.5 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
+            >
+              <option value="free">Free</option>
+              <option value="paid">Paid</option>
+            </select>
+          </div>
         </div>
 
         {isCustom && (
@@ -225,6 +195,23 @@ export function AccountsPanel({
           </div>
         )}
 
+        <div>
+          <label className="block text-xs font-medium text-[#6A6A6F]">
+            How often do you use it?
+          </label>
+          <select
+            value={usage}
+            onChange={(e) => setUsage(e.target.value as UsageLevel)}
+            className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2.5 text-sm text-[#141416] focus:border-[#E25436] focus:outline-none"
+          >
+            {Object.entries(USAGE_PRESETS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <motion.button
           type="submit"
           disabled={busy}
@@ -235,49 +222,6 @@ export function AccountsPanel({
           <Plus className="h-4 w-4" />
           Add to my AIwrapped
         </motion.button>
-
-        {/* Zero-export AI Memory Prompt Bridge */}
-        <div className="border-t border-[#EFECE6] pt-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141416]">
-              <Sparkles className="h-3.5 w-3.5 text-[#E25436]" />
-              Want your real quotes &amp; golden hour?
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyWrappedPrompt}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#E25436] hover:text-[#cf482c]"
-            >
-              {copiedPrompt ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedPrompt ? "Copied prompt" : "Copy prompt"}
-            </button>
-          </div>
-          <p className="text-[11px] text-[#6A6A6F] leading-relaxed">
-            Paste that prompt into ChatGPT, Claude, Gemini, or Grok, then paste its reply below to
-            fill your Wrapped with real quotes, your book title, and your abandoned project.
-          </p>
-          {insightMsg && (
-            <p className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs text-emerald-700">
-              {insightMsg}
-            </p>
-          )}
-          <textarea
-            rows={2}
-            value={aiReplyText}
-            onChange={(e) => setAiReplyText(e.target.value)}
-            placeholder="Paste your AI's JSON reply here..."
-            className="w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3 py-2 font-mono text-xs text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
-          />
-          {aiReplyText.trim().length > 0 && (
-            <button
-              type="button"
-              onClick={handleParseAiReply}
-              className="w-full rounded-full bg-[#141416] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2a2a2e] transition-colors"
-            >
-              Apply real stats to my AIwrapped
-            </button>
-          )}
-        </div>
       </form>
 
       <div className="lg:col-span-7 divide-y divide-[#E6E2DA] border-t border-[#E6E2DA]">
@@ -289,50 +233,41 @@ export function AccountsPanel({
             </p>
           </div>
         ) : (
-          accounts.map((acc) => {
-            const months = acc.paid_months ?? (acc.tier === "free" ? 0 : 12);
-            const planBadge =
-              months === 0
-                ? "Free"
-                : months >= 12
-                ? "Paid all year"
-                : `Paid ${months} mo · Free ${12 - months} mo`;
-            return (
-              <div
-                key={acc.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EE] text-[#E25436]">
-                    <Bot className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#141416]">
-                        {acc.account_label}
-                      </span>
-                      <span className="rounded-md bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] uppercase text-[#141416]">
-                        {planBadge}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#6A6A6F]">
-                      {acc.sessions_count} chats · {acc.prompts_count} questions asked
-                    </p>
-                  </div>
+          accounts.map((acc) => (
+            <div
+              key={acc.id}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EE] text-[#E25436]">
+                  <Bot className="h-4 w-4" />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onDeleteAccount(acc.id)}
-                  disabled={busy}
-                  aria-label={`Remove ${acc.account_label}`}
-                  className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-[#E6E2DA] bg-white px-3 py-1.5 text-xs font-medium text-[#6A6A6F] hover:border-rose-300 hover:text-rose-600 transition-colors"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Remove
-                </button>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[#141416]">
+                      {acc.account_label}
+                    </span>
+                    <span className="rounded-md bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] uppercase text-[#141416]">
+                      {acc.tier === "free" ? "Free plan" : "Paid plan"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#6A6A6F]">
+                    Estimated: {acc.sessions_count} chats · {acc.prompts_count} questions
+                  </p>
+                </div>
               </div>
-            );
-          })
+              <button
+                type="button"
+                onClick={() => onDeleteAccount(acc.id)}
+                disabled={busy}
+                aria-label={`Remove ${acc.account_label}`}
+                className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-[#E6E2DA] bg-white px-3 py-1.5 text-xs font-medium text-[#6A6A6F] hover:border-rose-300 hover:text-rose-600 transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Remove
+              </button>
+            </div>
+          ))
         )}
       </div>
     </div>

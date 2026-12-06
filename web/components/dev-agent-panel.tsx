@@ -9,6 +9,7 @@ import {
   validateCustomAIService,
   type AIAccount,
   type ProviderId,
+  type TierType,
 } from "@/lib/types";
 
 interface DevAgentPanelProps {
@@ -16,7 +17,7 @@ interface DevAgentPanelProps {
   onAddAgentAccount: (input: {
     provider: ProviderId;
     surface: "coding_agent";
-    tier: "paid";
+    tier: TierType;
     account_label: string;
     sessions_count: number;
     prompts_count: number;
@@ -24,6 +25,14 @@ interface DevAgentPanelProps {
   }) => Promise<void>;
   onDeleteAccount: (id: string) => Promise<void>;
 }
+
+type UsageLevel = "light" | "weekly" | "daily";
+
+const DEV_USAGE_PRESETS: Record<UsageLevel, { sessions: number; prompts: number; label: string }> = {
+  light: { sessions: 10, prompts: 60, label: "Occasional (a few times a month)" },
+  weekly: { sessions: 40, prompts: 260, label: "Regular (a few times a week)" },
+  daily: { sessions: 140, prompts: 980, label: "Daily (every day)" },
+};
 
 export function DevAgentPanel({
   accounts,
@@ -33,6 +42,8 @@ export function DevAgentPanel({
   const [email, setEmail] = useState("");
   const [selectedAgent, setSelectedAgent] = useState<string>("claude_code");
   const [customAgent, setCustomAgent] = useState("");
+  const [tier, setTier] = useState<TierType>("free");
+  const [usage, setUsage] = useState<UsageLevel>("weekly");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const agentAccounts = accounts.filter((a) => a.surface === "coding_agent");
@@ -62,19 +73,16 @@ export function DevAgentPanel({
       finalName = check.displayName;
     }
 
-    const seed = cleanEmail.length + finalProviderId.length * 11;
-    const sessions = 28 + (seed % 32);
-    const prompts = sessions * 9;
-    const tokens = prompts * 820;
+    const preset = DEV_USAGE_PRESETS[usage];
 
     await onAddAgentAccount({
       provider: finalProviderId,
       surface: "coding_agent",
-      tier: "paid",
+      tier,
       account_label: `${finalName} (${cleanEmail})`,
-      sessions_count: sessions,
-      prompts_count: prompts,
-      tokens_estimated: tokens,
+      sessions_count: preset.sessions,
+      prompts_count: preset.prompts,
+      tokens_estimated: preset.prompts * 820,
     });
     setEmail("");
     setCustomAgent("");
@@ -82,7 +90,6 @@ export function DevAgentPanel({
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      {/* Left: Coding Agent Connect */}
       <form
         onSubmit={handleConnectDev}
         className="lg:col-span-5 rounded-2xl border border-[#1E1E24] bg-[#141416] p-6 text-[#F4F4F6] space-y-4 h-fit"
@@ -95,13 +102,13 @@ export function DevAgentPanel({
             </h3>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-wider text-[#E25436]">
-            Multi-Agent
+            Self-Reported
           </span>
         </div>
 
         <p className="text-xs text-[#9A9AA6] leading-relaxed">
-          Enter the email you use for your coding AI (Claude Code, Codex, Antigravity, Copilot,
-          Cursor, Windsurf, or Lovable) to include it in your Dev Wrapped.
+          We cannot read your private Claude Code or Codex sessions from an email alone. Choose
+          your actual plan (Free or Paid) and how often you use it for an honest estimate.
         </p>
 
         {errorMsg && (
@@ -127,22 +134,38 @@ export function DevAgentPanel({
           </div>
         </div>
 
-        <div>
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
-            Coding AI / Agent
-          </label>
-          <select
-            value={selectedAgent}
-            onChange={(e) => setSelectedAgent(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
-          >
-            {codingProviders.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-            <option value="__other__">Other coding AI (Cursor, Windsurf, Lovable...)</option>
-          </select>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+              Coding AI
+            </label>
+            <select
+              value={selectedAgent}
+              onChange={(e) => setSelectedAgent(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
+            >
+              {codingProviders.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value="__other__">Other coding AI</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+              Your plan
+            </label>
+            <select
+              value={tier}
+              onChange={(e) => setTier(e.target.value as TierType)}
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
+            >
+              <option value="free">Free</option>
+              <option value="paid">Paid</option>
+            </select>
+          </div>
         </div>
 
         {selectedAgent === "__other__" && (
@@ -161,6 +184,23 @@ export function DevAgentPanel({
           </div>
         )}
 
+        <div>
+          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+            How often do you use it?
+          </label>
+          <select
+            value={usage}
+            onChange={(e) => setUsage(e.target.value as UsageLevel)}
+            className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
+          >
+            {Object.entries(DEV_USAGE_PRESETS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <motion.button
           type="submit"
           whileTap={{ scale: 0.98 }}
@@ -172,7 +212,6 @@ export function DevAgentPanel({
         </motion.button>
       </form>
 
-      {/* Right: Connected Coding Agents & Token Readout */}
       <div className="lg:col-span-7 space-y-6">
         <div className="grid grid-cols-3 gap-4 rounded-2xl border border-[#E6E2DA] bg-white p-5">
           <div>
@@ -182,7 +221,7 @@ export function DevAgentPanel({
             </p>
           </div>
           <div>
-            <p className="font-mono text-[11px] uppercase text-[#6A6A6F]">Sessions</p>
+            <p className="font-mono text-[11px] uppercase text-[#6A6A6F]">Est. Sessions</p>
             <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#141416]">
               {agentAccounts.reduce((s, a) => s + a.sessions_count, 0)}
             </p>
@@ -203,8 +242,7 @@ export function DevAgentPanel({
                 No coding AIs connected yet
               </p>
               <p className="mt-1 text-xs text-[#6A6A6F]">
-                Enter your email and pick Claude Code, Codex, Antigravity, Cursor, or Copilot on
-                the left.
+                Enter your email, select Free or Paid, and pick your coding AI on the left.
               </p>
             </div>
           ) : (
@@ -218,12 +256,12 @@ export function DevAgentPanel({
                     <span className="text-sm font-semibold text-[#141416]">
                       {acc.account_label}
                     </span>
-                    <span className="rounded bg-[#141416] px-2 py-0.5 font-mono text-[10px] uppercase text-white">
-                      {acc.provider}
+                    <span className="rounded bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] uppercase text-[#141416]">
+                      {acc.tier}
                     </span>
                   </div>
                   <p className="mt-1 font-mono text-xs tabular-nums text-[#6A6A6F]">
-                    {acc.sessions_count} sessions · {acc.prompts_count} turns ·{" "}
+                    Estimated: {acc.sessions_count} sessions · {acc.prompts_count} turns ·{" "}
                     {acc.tokens_estimated.toLocaleString()} tokens
                   </p>
                 </div>
