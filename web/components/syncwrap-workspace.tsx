@@ -31,7 +31,8 @@ const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v1";
 
 function buildLocalWrappedReport(
   accounts: AIAccount[],
-  mode: ExperienceMode
+  mode: ExperienceMode,
+  realInsights?: Partial<WrappedReportPayload> | null
 ): WrappedReportPayload {
   const totalSessions = accounts.reduce((sum, a) => sum + a.sessions_count, 0);
   const totalPrompts = accounts.reduce((sum, a) => sum + a.prompts_count, 0);
@@ -89,8 +90,27 @@ function buildLocalWrappedReport(
           { label: "Everyday Quick Answers", pct: 10 },
         ];
 
-  const peakWindow = mode === "technical" ? "10:30 PM to 1:00 AM" : "8:00 PM to 10:30 PM";
+  const peakWindow =
+    realInsights?.golden_hour ||
+    (mode === "technical" ? "10:30 PM to 1:00 AM" : "8:00 PM to 10:30 PM");
   const longestStreakDays = Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
+  const favoriteDay = realInsights?.favorite_day || "Thursday";
+  const biggestDay = realInsights?.biggest_day || "October 14";
+  const overusedPhrase = realInsights?.overused_phrase || "Make it simpler";
+  const repeatedCorrection =
+    realInsights?.repeated_correction || "No, that's not what I meant";
+  const timeMachine =
+    realInsights?.time_machine ||
+    "A year ago: quick one-off questions. Now: running multi-step projects end to end.";
+  const bookTitle =
+    realInsights?.book_title ||
+    "Hours Spent Building Things That Were Supposed to Save Me Hours";
+  const clubName = realInsights?.club_name || "Late Night Builders Club";
+  const discography = realInsights?.discography?.length
+    ? realInsights.discography
+    : ["AIwrapped 2026", "Personal workflows", "Daily learning notes"];
+  const abandonedProject =
+    realInsights?.abandoned_project || "That one weekend automation you swore you'd finish";
 
   return {
     period_label: "2026 AIwrapped",
@@ -107,6 +127,16 @@ function buildLocalWrappedReport(
     hours_saved: hoursSaved,
     peak_window: peakWindow,
     longest_streak_days: longestStreakDays,
+    golden_hour: peakWindow,
+    favorite_day: favoriteDay,
+    biggest_day: biggestDay,
+    overused_phrase: overusedPhrase,
+    repeated_correction: repeatedCorrection,
+    time_machine: timeMachine,
+    discography,
+    abandoned_project: abandonedProject,
+    book_title: bookTitle,
+    club_name: clubName,
     top_purposes: topPurposes,
     tier_note: `${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s) across ${accounts.length} account(s).`,
     provider_breakdown: providerBreakdown,
@@ -116,40 +146,40 @@ function buildLocalWrappedReport(
         id: "archetype",
         title: "01 · Your 2026 AI Persona",
         stat: archetype,
-        subtitle: "Your unique rhythm across all the AI accounts you used this year.",
+        subtitle: `Welcome to the ${clubName}.`,
         detail: `${accounts.length} AI account(s) connected`,
         accent: "indigo",
       },
       {
         id: "top_ai",
-        title: "02 · Your #1 AI Companion",
+        title: "02 · Your #1 AI & Golden Hour",
         stat: `${topProvider} (${topTier})`,
-        subtitle: `You asked ${totalPrompts.toLocaleString()} questions, saving about ${hoursSaved} hours.`,
-        detail: `${totalSessions.toLocaleString()} total chats`,
+        subtitle: `Golden hour: ${peakWindow} on ${favoriteDay}s. Biggest day: ${biggestDay}.`,
+        detail: `${totalPrompts.toLocaleString()} questions asked · about ${hoursSaved} hours saved`,
         accent: "violet",
       },
       {
-        id: "purposes",
-        title: "03 · What You Used AI For",
-        stat: topPurposes[0].label,
-        subtitle: `${topPurposes[0].pct}% of your year went here, followed by ${topPurposes[1].label} (${topPurposes[1].pct}%).`,
-        detail: "Grouped by your real usage style",
+        id: "phrases",
+        title: "03 · Your Most Typed Phrases",
+        stat: `"${overusedPhrase}"`,
+        subtitle: `And the correction you kept repeating: "${repeatedCorrection}".`,
+        detail: "Pulled from your AI patterns",
         accent: "emerald",
       },
       {
-        id: "clock",
-        title: "04 · Your AI Clock",
-        stat: peakWindow,
-        subtitle: `Your sharpest thinking hours, with a ${longestStreakDays}-day active streak.`,
-        detail: "Peak focus window",
+        id: "time_machine",
+        title: "04 · Time Machine",
+        stat: "Then vs. Now",
+        subtitle: timeMachine,
+        detail: `${longestStreakDays}-day longest streak`,
         accent: "amber",
       },
       {
-        id: "style",
-        title: "05 · Your Conversation Depth",
-        stat: `${Math.max(3, Math.round(totalPrompts / Math.max(1, totalSessions)))} turns per chat`,
-        subtitle: "You don't settle for one-word answers. You dig deeper until it clicks.",
-        detail: "Average back-and-forth depth",
+        id: "discography",
+        title: "05 · Your 2026 Discography",
+        stat: `${discography.length} projects shipped`,
+        subtitle: `Top hits: ${discography.join(", ")}. Most ambitious abandoned project: ${abandonedProject}.`,
+        detail: "Everything you built or started",
         accent: "indigo",
       },
       {
@@ -161,15 +191,15 @@ function buildLocalWrappedReport(
         accent: "violet",
       },
       {
-        id: "poster",
-        title: "07 · Your 2026 Poster Card",
-        stat: `${hoursSaved} hrs saved`,
+        id: "book_title",
+        title: "07 · Your Year as a Book Title",
+        stat: `"${bookTitle}"`,
         subtitle: `${archetype} · Top AI: ${topProvider} · ${totalPrompts.toLocaleString()} questions across ${accounts.length} AI(s).`,
         detail: "Click Share Wrapped above to copy your card",
         accent: "amber",
       },
     ],
-    share_card_text: `My 2026 AIwrapped\nPersona: ${archetype}\nTop AI: ${topProvider} (${topTier})\nTop Purpose: ${topPurposes[0].label} (${topPurposes[0].pct}%)\nStreak: ${longestStreakDays} days | Peak: ${peakWindow}\n${totalPrompts} questions | ${totalSessions} chats | about ${hoursSaved} hrs saved`,
+    share_card_text: `My 2026 AIwrapped\nBook Title: "${bookTitle}"\nPersona: ${archetype} (${clubName})\nTop AI: ${topProvider} | Golden Hour: ${peakWindow} (${favoriteDay}s)\nMost Typed: "${overusedPhrase}"\n${totalPrompts} questions | about ${hoursSaved} hrs saved`,
   };
 }
 
@@ -185,6 +215,7 @@ export function SyncWrapWorkspace() {
   const [activeTab, setActiveTab] = useState<TabId>("accounts");
 
   const [accounts, setAccounts] = useState<AIAccount[]>([]);
+  const [realInsights, setRealInsights] = useState<Partial<WrappedReportPayload> | null>(null);
   const [wrappedReport, setWrappedReport] = useState<WrappedReportPayload | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
@@ -426,7 +457,7 @@ export function SyncWrapWorkspace() {
         if (!res.ok) throw new Error(json?.detail || "Wrapped generation failed.");
         report = json.report as WrappedReportPayload;
       } else {
-        report = buildLocalWrappedReport(accounts, mode);
+        report = buildLocalWrappedReport(accounts, mode, realInsights);
       }
       setWrappedReport(report);
       localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(report));
@@ -549,6 +580,14 @@ export function SyncWrapWorkspace() {
             onCreateAccount={handleCreateAccount}
             onDeleteAccount={handleDeleteAccount}
             onSeedStarterMix={handleSeedStarterMix}
+            onApplyRealInsights={(insights) => {
+              setRealInsights(insights);
+              if (accounts.length > 0) {
+                const updated = buildLocalWrappedReport(accounts, mode, insights);
+                setWrappedReport(updated);
+                localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(updated));
+              }
+            }}
             busy={busy}
           />
         )}

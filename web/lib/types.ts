@@ -177,6 +177,16 @@ export interface WrappedReportPayload {
   hours_saved: number;
   peak_window?: string;
   longest_streak_days?: number;
+  golden_hour?: string;
+  favorite_day?: string;
+  biggest_day?: string;
+  overused_phrase?: string;
+  repeated_correction?: string;
+  time_machine?: string;
+  discography?: string[];
+  abandoned_project?: string;
+  book_title?: string;
+  club_name?: string;
   top_purposes?: Array<{ label: string; pct: number }>;
   tier_note: string;
   provider_breakdown: Array<{
