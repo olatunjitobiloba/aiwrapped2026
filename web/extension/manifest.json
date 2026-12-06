@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "AIwrapped 1-Click Sync",
+  "version": "1.0.0",
+  "description": "Read your logged-in ChatGPT, Claude, Gemini, DeepSeek, and Perplexity tabs locally and sync real counts into AIwrapped.",
+  "permissions": ["storage", "tabs", "scripting"],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "https://chat.deepseek.com/*",
+    "https://www.perplexity.ai/*",
+    "https://aiwrapped2026.vercel.app/*",
+    "http://localhost:3000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AIwrapped Sync"
+  },
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://aiwrapped2026.vercel.app/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

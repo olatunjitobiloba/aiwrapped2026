@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIwrapped Sync</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      width: 280px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fbf8f3;
+      color: #141416;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    p {
+      margin: 0 0 14px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #6a6a6f;
+    }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background: #e25436;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #141416;
+    }
+  </style>
+</head>
+<body>
+  <h1>AIwrapped 1-Click Sync</h1>
+  <p>Open any logged-in AI tab (ChatGPT, Claude, Gemini, DeepSeek, Perplexity) and click below.</p>
+  <button id="syncBtn" type="button">Sync Open AI Tabs</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

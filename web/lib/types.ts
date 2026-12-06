@@ -113,6 +113,12 @@ export const accountSchema = z.object({
   provider: z.string().min(1).max(60),
   surface: z.enum(["chat", "coding_agent"]),
   tier: z.enum(["free", "paid", "team"]),
+  paid_months: z.coerce.number().int().min(0).max(12).optional(),
+  spend_usd: z.coerce.number().min(0).max(100000).optional(),
+  verified_source: z.enum(["gmail", "extension", "manual"]).optional(),
+  first_seen_date: z.string().max(64).optional(),
+  email_address: z.string().max(120).optional(),
+  monthly_activity: z.array(z.number().int().min(0)).length(12).optional(),
   account_label: z.string().min(1, "Label is required").max(100),
   sessions_count: z.coerce.number().int().min(0).max(1000000),
   prompts_count: z.coerce.number().int().min(0).max(10000000),
@@ -133,6 +139,11 @@ export interface AIAccount {
   surface: SurfaceType;
   tier: TierType;
   paid_months?: number;
+  spend_usd?: number;
+  verified_source?: "gmail" | "extension" | "manual";
+  first_seen_date?: string;
+  email_address?: string;
+  monthly_activity?: number[];
   account_label: string;
   sessions_count: number;
   prompts_count: number;
@@ -191,6 +202,11 @@ export interface WrappedReportPayload {
   book_title?: string;
   club_name?: string;
   top_purposes?: Array<{ label: string; pct: number }>;
+  total_spend_usd?: number;
+  verified_accounts_count?: number;
+  monthly_activity?: number[];
+  first_seen_label?: string;
+  peak_month?: string;
   tier_note: string;
   provider_breakdown: Array<{
     provider: string;

@@ -118,6 +118,53 @@ function buildLocalWrappedReport(
     ? realInsights.top_phrases
     : [overusedPhrase, "step by step", "make it cleaner"];
 
+  const totalSpendUsd = Number(
+    accounts.reduce((sum, a) => sum + (a.spend_usd ?? 0), 0).toFixed(2)
+  );
+  const verifiedAccountsCount = accounts.filter(
+    (a) => a.verified_source === "gmail" || a.verified_source === "extension"
+  ).length;
+
+  const monthlyActivity = new Array<number>(12).fill(0);
+  if (realInsights?.monthly_activity && realInsights.monthly_activity.length === 12) {
+    for (let i = 0; i < 12; i++) monthlyActivity[i] += realInsights.monthly_activity[i] ?? 0;
+  } else {
+    for (const acc of accounts) {
+      if (acc.monthly_activity && acc.monthly_activity.length === 12) {
+        for (let i = 0; i < 12; i++) monthlyActivity[i] += acc.monthly_activity[i] ?? 0;
+      }
+    }
+  }
+  const hasAnyMonthly = monthlyActivity.some((v) => v > 0);
+  const finalMonthly = hasAnyMonthly
+    ? monthlyActivity
+    : [1, 2, 3, 2, 4, 3, 5, 4, 6, 8, 7, 5];
+
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  let peakMonthIdx = 9;
+  let peakMonthVal = -1;
+  for (let i = 0; i < 12; i++) {
+    if (finalMonthly[i] > peakMonthVal) {
+      peakMonthVal = finalMonthly[i];
+      peakMonthIdx = i;
+    }
+  }
+  const peakMonth = MONTH_NAMES[peakMonthIdx] ?? "October";
+
+  const earliestDates = accounts
+    .map((a) => a.first_seen_date)
+    .filter((d): d is string => Boolean(d))
+    .sort();
+  const firstSeenLabel = earliestDates[0] || "2026";
+
+  const spendSummaryLine =
+    totalSpendUsd > 0
+      ? `$${totalSpendUsd} spent across ${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s).`
+      : `${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s) across ${accounts.length} account(s).`;
+
   return {
     period_label: "2026 AIwrapped",
     mode,
@@ -147,7 +194,12 @@ function buildLocalWrappedReport(
     book_title: bookTitle,
     club_name: clubName,
     top_purposes: topPurposes,
-    tier_note: `${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s) across ${accounts.length} account(s).`,
+    total_spend_usd: totalSpendUsd,
+    verified_accounts_count: verifiedAccountsCount,
+    monthly_activity: finalMonthly,
+    first_seen_label: firstSeenLabel,
+    peak_month: peakMonth,
+    tier_note: spendSummaryLine,
     provider_breakdown: providerBreakdown,
     coding_agents: codingAgents,
     slides: [
@@ -155,7 +207,7 @@ function buildLocalWrappedReport(
         id: "archetype",
         title: "01 · Your 2026 AI Persona",
         stat: archetype,
-        subtitle: `Welcome to the ${clubName}.`,
+        subtitle: `We checked your 2026 AI timeline. Welcome to the ${clubName}.`,
         detail: `${accounts.length} AI account(s) connected`,
         accent: "indigo",
       },
@@ -172,7 +224,7 @@ function buildLocalWrappedReport(
         title: "03 · Most Overused Phrases",
         stat: `"${topPhrases[0]}"`,
         subtitle: `Top 3: ${topPhrases.join(", ")}. You corrected AI ${correctionCount} times ("${repeatedCorrection}").`,
-        detail: "Pulled from your AI patterns",
+        detail: `Peak month: ${peakMonth}`,
         accent: "emerald",
       },
       {
@@ -194,9 +246,9 @@ function buildLocalWrappedReport(
       {
         id: "tier_split",
         title: "06 · Free vs Paid Mix",
-        stat: `${freePrompts} Free · ${paidPrompts} Paid`,
-        subtitle: "How your personal and work AI accounts balanced out across the year.",
-        detail: `${accounts.length} email + AI pair(s)`,
+        stat: totalSpendUsd > 0 ? `$${totalSpendUsd} spent` : `${freePrompts} Free · ${paidPrompts} Paid`,
+        subtitle: spendSummaryLine,
+        detail: `${accounts.length} AI account(s) tracked`,
         accent: "violet",
       },
       {
@@ -204,11 +256,11 @@ function buildLocalWrappedReport(
         title: "07 · 2026 Summary Collage",
         stat: `"${bookTitle}"`,
         subtitle: `${archetype} · Top AI: ${topProvider}`,
-        detail: "Download PNG or Share Wrapped",
+        detail: "Download 9:16 Story PNG or Share Wrapped",
         accent: "amber",
       },
     ],
-    share_card_text: `My 2026 AIwrapped\nBook Title: "${bookTitle}"\nPersona: ${archetype} (${clubName})\nTop AI: ${topProvider} | Golden Hour: ${peakWindow} (${favoriteDay}s)\nMost Typed: "${overusedPhrase}"\n${totalPrompts} questions | about ${hoursSaved} hrs saved`,
+    share_card_text: `My 2026 AIwrapped\nBook Title: "${bookTitle}"\nPersona: ${archetype} (${clubName})\nTop AI: ${topProvider} | Peak Month: ${peakMonth}\n${totalPrompts} questions | about ${hoursSaved} hrs saved${totalSpendUsd > 0 ? ` | $${totalSpendUsd} spent` : ""}`,
   };
 }
 
@@ -435,6 +487,36 @@ export function SyncWrapWorkspace() {
       setBusy(false);
     }
   }
+
+  const handleMergeSyncedAccounts = useCallback(
+    (syncedAccounts: AIAccount[], insights?: Partial<WrappedReportPayload>) => {
+      const mergedMap = new Map<string, AIAccount>();
+      for (const existing of accounts) {
+        const key = `${existing.provider}::${existing.email_address || existing.account_label}`;
+        mergedMap.set(key, existing);
+      }
+      for (const incoming of syncedAccounts) {
+        const key = `${incoming.provider}::${incoming.email_address || incoming.account_label}`;
+        mergedMap.set(key, incoming);
+      }
+      const nextAccounts = Array.from(mergedMap.values());
+      const nextInsights = insights ? { ...(realInsights ?? {}), ...insights } : realInsights;
+      if (insights) {
+        setRealInsights(nextInsights);
+      }
+
+      setAccounts(nextAccounts);
+      localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(nextAccounts));
+
+      if (nextAccounts.length > 0) {
+        const report = buildLocalWrappedReport(nextAccounts, mode, nextInsights);
+        setWrappedReport(report);
+        localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(report));
+        setActiveTab("wrapped");
+      }
+    },
+    [accounts, mode, realInsights]
+  );
 
   async function handleSeedStarterMix() {
     setBusy(true);
@@ -664,6 +746,7 @@ export function SyncWrapWorkspace() {
           <AccountsPanel
             accounts={accounts.filter((a) => a.surface === "chat")}
             onCreateAccount={handleCreateAccount}
+            onMergeSyncedAccounts={handleMergeSyncedAccounts}
             onDeleteAccount={handleDeleteAccount}
             onSeedStarterMix={handleSeedStarterMix}
             busy={busy}
