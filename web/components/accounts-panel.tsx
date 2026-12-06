@@ -9,10 +9,12 @@ import {
   Trash2,
   Bot,
   Check,
+  Copy,
   Loader2,
 } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import { parseAIExportFile } from "@/lib/export-parser";
+import { AIWRAPPED_MEMORY_PROMPT, parseAIMemoryReply } from "@/lib/memory-prompt";
 import {
   validateCustomAIService,
   type AIAccount,
@@ -73,6 +75,39 @@ export function AccountsPanel({
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [memoryReply, setMemoryReply] = useState("");
+  const [memoryError, setMemoryError] = useState<string | null>(null);
+  const [memoryStatus, setMemoryStatus] = useState<string | null>(null);
+
+  async function handleCopyMemoryPrompt() {
+    try {
+      await navigator.clipboard.writeText(AIWRAPPED_MEMORY_PROMPT);
+      setPromptCopied(true);
+      setTimeout(() => setPromptCopied(false), 2500);
+    } catch {
+      setShowPromptPreview(true);
+    }
+  }
+
+  function handleImportMemoryReply() {
+    setMemoryError(null);
+    setMemoryStatus(null);
+    try {
+      const { account, insights } = parseAIMemoryReply(memoryReply);
+      setMemoryStatus(
+        `Imported ${account.account_label}. Building your 2026 AIwrapped story...`
+      );
+      setMemoryReply("");
+      onMergeSyncedAccounts([account], insights);
+    } catch (err) {
+      setMemoryError(
+        err instanceof Error ? err.message : "Could not read your AI's reply."
+      );
+    }
+  }
 
   function toggleTile(tile: (typeof TAP_TILES)[number]) {
     setSelected((prev) => {
@@ -336,34 +371,105 @@ export function AccountsPanel({
           </motion.button>
         </div>
 
-        {/* Secondary Real-Data Path: Browser-Only Export Upload */}
-        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-5 space-y-3">
-          <div>
-            <h4 className="text-sm font-semibold text-white">
-              Want exact numbers? Upload your export
-            </h4>
-            <p className="mt-0.5 text-xs text-white/65">
-              Drop ChatGPT or Claude <code className="font-mono text-amber-300">conversations.json</code> or{" "}
-              <code className="font-mono text-amber-300">.zip</code>. Parsed only on your device,
-              never uploaded to a server.
-            </p>
+        {/* Claude-Style Memory Transfer Prompt Import */}
+        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-amber-300">
+                Real insights · Like Claude memory transfer
+              </p>
+              <h4 className="mt-1 text-base font-bold text-white">
+                Import from your AI in 2 steps
+              </h4>
+              <p className="mt-1 text-xs text-white/70 leading-relaxed">
+                1. Copy our prompt and paste it into ChatGPT, Claude, Gemini, or Grok. 2. Paste its
+                reply below to fill every slide of your 2026 AIwrapped.
+              </p>
+            </div>
           </div>
 
-          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/25 bg-black/25 px-4 py-3.5 text-xs font-semibold text-white cursor-pointer hover:border-[#E25436] hover:bg-black/40 transition-colors">
-            {uploadBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#E25436]" />
-            ) : (
-              <Upload className="h-4 w-4 text-amber-300" />
-            )}
-            <span>{uploadBusy ? "Reading export on device..." : "Choose .json or .zip export"}</span>
-            <input
-              type="file"
-              accept=".json,.zip,application/json,application/zip"
-              onChange={handleExportFile}
-              disabled={uploadBusy}
-              className="hidden"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <motion.button
+              type="button"
+              onClick={handleCopyMemoryPrompt}
+              whileTap={{ scale: 0.97 }}
+              transition={springSnappy}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0A0A0D] hover:bg-white/90 transition-colors"
+            >
+              {promptCopied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-[#E25436]" />
+              )}
+              {promptCopied ? "Prompt copied! Paste in your AI" : "1. Copy AIwrapped prompt"}
+            </motion.button>
+
+            <button
+              type="button"
+              onClick={() => setShowPromptPreview((v) => !v)}
+              className="rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-medium text-white/75 hover:text-white transition-colors"
+            >
+              {showPromptPreview ? "Hide prompt" : "View prompt"}
+            </button>
+          </div>
+
+          {showPromptPreview && (
+            <pre className="max-h-44 overflow-auto rounded-xl border border-white/12 bg-black/45 p-3 font-mono text-[11px] leading-relaxed text-white/80 whitespace-pre-wrap">
+              {AIWRAPPED_MEMORY_PROMPT}
+            </pre>
+          )}
+
+          <div className="space-y-2.5">
+            <textarea
+              rows={4}
+              value={memoryReply}
+              onChange={(e) => setMemoryReply(e.target.value)}
+              placeholder="2. Paste your AI's reply here (the JSON block it gave you)..."
+              className="w-full rounded-xl border border-white/15 bg-black/40 p-3.5 font-mono text-xs text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
             />
-          </label>
+            <motion.button
+              type="button"
+              onClick={handleImportMemoryReply}
+              disabled={!memoryReply.trim()}
+              whileTap={{ scale: 0.98 }}
+              transition={springSnappy}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/15 px-4 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-300/25 disabled:opacity-45 transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Build my AIwrapped from AI reply
+            </motion.button>
+          </div>
+
+          {memoryStatus && (
+            <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+              {memoryStatus}
+            </p>
+          )}
+          {memoryError && (
+            <p className="rounded-lg border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+              {memoryError}
+            </p>
+          )}
+
+          {/* Subtle Export File Upload Option */}
+          <div className="border-t border-white/[0.10] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white/60">
+            <span>Have a ChatGPT or Claude export file?</span>
+            <label className="inline-flex items-center gap-1.5 font-semibold text-white/85 hover:text-amber-300 cursor-pointer transition-colors">
+              {uploadBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E25436]" />
+              ) : (
+                <Upload className="h-3.5 w-3.5 text-amber-300" />
+              )}
+              <span>{uploadBusy ? "Reading file..." : "Upload .json / .zip"}</span>
+              <input
+                type="file"
+                accept=".json,.zip,application/json,application/zip"
+                onChange={handleExportFile}
+                disabled={uploadBusy}
+                className="hidden"
+              />
+            </label>
+          </div>
 
           {uploadStatus && (
             <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">

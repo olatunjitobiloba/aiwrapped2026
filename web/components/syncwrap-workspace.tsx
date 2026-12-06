@@ -72,11 +72,12 @@ function buildLocalWrappedReport(
 
   const codingAgents = providerBreakdown.filter((p) => p.surface === "coding_agent");
   const archetype =
-    codingAgents.length >= 2 && mode === "technical"
+    realInsights?.archetype ||
+    (codingAgents.length >= 2 && mode === "technical"
       ? "The Multi-Agent Builder"
       : accounts.length >= 3
       ? "The Curious Explorer"
-      : "The Focused Thinker";
+      : "The Focused Thinker");
 
   const topPurposes =
     realInsights?.top_purposes?.length
@@ -158,7 +159,7 @@ function buildLocalWrappedReport(
       peakMonthIdx = i;
     }
   }
-  const peakMonth = MONTH_NAMES[peakMonthIdx] ?? "October";
+  const peakMonth = realInsights?.peak_month || MONTH_NAMES[peakMonthIdx] || "October";
 
   const earliestDates = accounts
     .map((a) => a.first_seen_date)
