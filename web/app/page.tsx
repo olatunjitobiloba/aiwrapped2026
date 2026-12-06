@@ -55,6 +55,12 @@ export default function HomePage() {
                 Build my AIwrapped
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              <Link
+                href="/dashboard?demo=1"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E6E2DA] bg-white px-5 py-3 text-sm font-semibold text-[#141416] hover:bg-[#F7F4EE] active:scale-[0.98] transition"
+              >
+                Preview Demo Wrapped
+              </Link>
             </div>
           </div>
 

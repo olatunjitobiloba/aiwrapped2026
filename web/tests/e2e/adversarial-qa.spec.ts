@@ -127,12 +127,20 @@ test.describe("AIwrapped Adversarial QA & E2E Suite", () => {
     // Seed sample and burst through all 7 slides
     await page.getByRole("button", { name: /Try sample/i }).click();
     await page.getByRole("button", { name: /Generate AIwrapped/i }).first().click();
-    await expect(page.getByText("1 / 7")).toBeVisible();
+    await expect(page.getByText("1 / 7").first()).toBeVisible();
 
     for (let s = 0; s < 6; s++) {
       await page.keyboard.press("ArrowRight");
     }
-    await expect(page.getByText("7 / 7")).toBeVisible();
+    await expect(page.getByText("7 / 7").first()).toBeVisible();
+    await expect(page.getByText("2026 Summary Collage")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Download PNG/i })).toBeVisible();
+
+    // Preview Demo Wrapped from homepage
+    await page.goto("/");
+    await page.getByRole("link", { name: /Preview Demo Wrapped/i }).click();
+    await expect(page).toHaveURL(/\/dashboard\?demo=1/);
+    await expect(page.getByText("2 AM Builders Club").first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });

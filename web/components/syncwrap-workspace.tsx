@@ -112,6 +112,12 @@ function buildLocalWrappedReport(
   const abandonedProject =
     realInsights?.abandoned_project || "That one weekend automation you swore you'd finish";
 
+  const latestBedtime = realInsights?.latest_bedtime || "02:18 AM";
+  const correctionCount = realInsights?.correction_count ?? Math.max(8, Math.round(totalPrompts * 0.09));
+  const topPhrases = realInsights?.top_phrases?.length
+    ? realInsights.top_phrases
+    : [overusedPhrase, "step by step", "make it cleaner"];
+
   return {
     period_label: "2026 AIwrapped",
     mode,
@@ -128,6 +134,9 @@ function buildLocalWrappedReport(
     peak_window: peakWindow,
     longest_streak_days: longestStreakDays,
     golden_hour: peakWindow,
+    latest_bedtime: latestBedtime,
+    correction_count: correctionCount,
+    top_phrases: topPhrases,
     favorite_day: favoriteDay,
     biggest_day: biggestDay,
     overused_phrase: overusedPhrase,
@@ -152,17 +161,17 @@ function buildLocalWrappedReport(
       },
       {
         id: "top_ai",
-        title: "02 · Your #1 AI & Golden Hour",
+        title: "02 · Golden Hour & Latest Bedtime",
         stat: `${topProvider} (${topTier})`,
-        subtitle: `Golden hour: ${peakWindow} on ${favoriteDay}s. Biggest day: ${biggestDay}.`,
+        subtitle: `Peak at ${peakWindow} on ${favoriteDay}s. Latest late-night chat: ${latestBedtime}.`,
         detail: `${totalPrompts.toLocaleString()} questions asked · about ${hoursSaved} hours saved`,
         accent: "violet",
       },
       {
         id: "phrases",
-        title: "03 · Your Most Typed Phrases",
-        stat: `"${overusedPhrase}"`,
-        subtitle: `And the correction you kept repeating: "${repeatedCorrection}".`,
+        title: "03 · Most Overused Phrases",
+        stat: `"${topPhrases[0]}"`,
+        subtitle: `Top 3: ${topPhrases.join(", ")}. You corrected AI ${correctionCount} times ("${repeatedCorrection}").`,
         detail: "Pulled from your AI patterns",
         accent: "emerald",
       },
@@ -176,10 +185,10 @@ function buildLocalWrappedReport(
       },
       {
         id: "discography",
-        title: "05 · Your 2026 Discography",
-        stat: `${discography.length} projects shipped`,
-        subtitle: `Top hits: ${discography.join(", ")}. Most ambitious abandoned project: ${abandonedProject}.`,
-        detail: "Everything you built or started",
+        title: "05 · Most Ambitious Abandoned Project",
+        stat: abandonedProject,
+        subtitle: `Shipped hits: ${discography.join(", ")}.`,
+        detail: `${discography.length} projects built this year`,
         accent: "indigo",
       },
       {
@@ -191,11 +200,11 @@ function buildLocalWrappedReport(
         accent: "violet",
       },
       {
-        id: "book_title",
-        title: "07 · Your Year as a Book Title",
+        id: "collage",
+        title: "07 · 2026 Summary Collage",
         stat: `"${bookTitle}"`,
-        subtitle: `${archetype} · Top AI: ${topProvider} · ${totalPrompts.toLocaleString()} questions across ${accounts.length} AI(s).`,
-        detail: "Click Share Wrapped above to copy your card",
+        subtitle: `${archetype} · Top AI: ${topProvider}`,
+        detail: "Download PNG or Share Wrapped",
         accent: "amber",
       },
     ],
@@ -223,6 +232,83 @@ export function SyncWrapWorkspace() {
   const loadWorkspace = useCallback(async () => {
     setErrorMsg(null);
     try {
+      const isDemo =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("demo") === "1";
+
+      if (isDemo) {
+        const demoAccounts: AIAccount[] = [
+          {
+            id: "demo-1",
+            user_id: "demo",
+            provider: "chatgpt",
+            surface: "chat",
+            tier: "paid",
+            paid_months: 3,
+            account_label: "ChatGPT (demo@gmail.com)",
+            sessions_count: 68,
+            prompts_count: 540,
+            tokens_estimated: 226800,
+            context_budget_tokens: 64000,
+            sync_enabled: true,
+            last_synced_at: null,
+            created_at: new Date().toISOString(),
+          },
+          {
+            id: "demo-2",
+            user_id: "demo",
+            provider: "claude",
+            surface: "chat",
+            tier: "free",
+            paid_months: 0,
+            account_label: "Claude (demo.dev@gmail.com)",
+            sessions_count: 42,
+            prompts_count: 315,
+            tokens_estimated: 132300,
+            context_budget_tokens: 6000,
+            sync_enabled: true,
+            last_synced_at: null,
+            created_at: new Date().toISOString(),
+          },
+          {
+            id: "demo-3",
+            user_id: "demo",
+            provider: "gemini",
+            surface: "chat",
+            tier: "free",
+            paid_months: 0,
+            account_label: "Gemini (demo@gmail.com)",
+            sessions_count: 25,
+            prompts_count: 165,
+            tokens_estimated: 69300,
+            context_budget_tokens: 32000,
+            sync_enabled: true,
+            last_synced_at: null,
+            created_at: new Date().toISOString(),
+          },
+        ];
+        const demoInsights: Partial<WrappedReportPayload> = {
+          golden_hour: "11:15 PM",
+          latest_bedtime: "02:41 AM",
+          favorite_day: "Thursday",
+          biggest_day: "October 14",
+          correction_count: 37,
+          top_phrases: ["make it simpler", "step by step", "try again"],
+          overused_phrase: "make it simpler",
+          repeated_correction: "no, that's not what I meant",
+          abandoned_project: "Weekend Crypto Tax Bot",
+          book_title: "Hours Spent Building Things That Were Supposed to Save Me Hours",
+          club_name: "2 AM Builders Club",
+          discography: ["AIwrapped 2026", "Newsletter Summarizer", "Study Flashcards"],
+        };
+        setAccounts(demoAccounts);
+        setRealInsights(demoInsights);
+        setWrappedReport(buildLocalWrappedReport(demoAccounts, "everyday", demoInsights));
+        setActiveTab("wrapped");
+        setLoading(false);
+        return;
+      }
+
       // Load local no-login state first with safe array validation
       const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
       const localWrappedRaw = localStorage.getItem(STORAGE_WRAPPED_KEY);

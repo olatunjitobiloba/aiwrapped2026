@@ -178,6 +178,9 @@ export interface WrappedReportPayload {
   peak_window?: string;
   longest_streak_days?: number;
   golden_hour?: string;
+  latest_bedtime?: string;
+  correction_count?: number;
+  top_phrases?: string[];
   favorite_day?: string;
   biggest_day?: string;
   overused_phrase?: string;

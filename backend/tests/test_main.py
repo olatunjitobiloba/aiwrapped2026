@@ -399,15 +399,18 @@ def test_import_conversations_parses_chatgpt_and_claude_exports() -> None:
             "items": [
                 {
                     "name": "Fix FastAPI SQL bug",
+                    "created_at": "2026-10-14T23:45:00Z",
                     "chat_messages": [
-                        {"sender": "human", "text": "Debug this Python SQL error in my API"},
+                        {"sender": "human", "text": "Debug this Python SQL error in my API please"},
                         {"sender": "assistant", "text": "Here is the fix."},
+                        {"sender": "human", "text": "No, that's not what I meant. Try again please."},
                     ],
                 },
                 {
                     "name": "Learn quantum logic",
+                    "created_at": "2026-10-15T02:18:00Z",
                     "chat_messages": [
-                        {"sender": "human", "text": "Explain how this concept works"},
+                        {"sender": "human", "text": "Explain how this concept works please"},
                     ],
                 },
             ],
@@ -419,6 +422,10 @@ def test_import_conversations_parses_chatgpt_and_claude_exports() -> None:
     assert body["summary"]["conversations_count"] == 2
     assert body["summary"]["conversations"][0]["topic"] == "Coding & Debugging"
     assert body["summary"]["conversations"][1]["topic"] == "Reasoning & Learning"
+    assert body["summary"]["correction_count"] >= 2
+    assert body["summary"]["latest_bedtime"] == "02:18 AM"
+    assert body["summary"]["abandoned_project"] == "Fix FastAPI SQL bug"
+    assert len(body["summary"]["top_phrases"]) > 0
 
 
 def test_concurrency_burst_and_adversarial_payloads() -> None:

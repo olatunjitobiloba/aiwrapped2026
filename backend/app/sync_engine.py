@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from datetime import datetime, timezone
+import re
 from typing import Literal
 
 ProviderName = Literal[
@@ -358,29 +361,91 @@ def classify_topic(text: str) -> str:
     return best_topic
 
 
+CORRECTION_PATTERNS = re.compile(
+    r"(no,\s*that'?s\s+not|try\s+again|\bwrong\b|not\s+what\s+i\s+meant|that'?s\s+incorrect|stop\s+doing)",
+    re.IGNORECASE,
+)
+
+
+def _extract_hour_and_minute(raw_ts: object) -> tuple[int, int] | None:
+    """Extract (hour, minute) in UTC from unix epoch seconds or ISO-8601 strings."""
+    if isinstance(raw_ts, (int, float)) and raw_ts > 1_000_000_000:
+        dt = datetime.fromtimestamp(float(raw_ts), tz=timezone.utc)
+        return dt.hour, dt.minute
+    if isinstance(raw_ts, str) and raw_ts.strip():
+        try:
+            dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+            return dt.hour, dt.minute
+        except ValueError:
+            return None
+    return None
+
+
+def _format_clock(hour: int, minute: int) -> str:
+    suffix = "AM" if hour < 12 else "PM"
+    h12 = hour % 12 or 12
+    return f"{h12:02d}:{minute:02d} {suffix}"
+
+
+def _extract_top_phrases(user_texts: list[str], top_n: int = 3) -> list[str]:
+    """Extract top recurring 2-3 word user phrases."""
+    bigram_counts: Counter[str] = Counter()
+    stop_phrases = {"in the", "of the", "to the", "on the", "is the", "for the", "and the", "it is"}
+    for text in user_texts:
+        words = re.findall(r"[a-z']{2,}", text.lower())
+        for i in range(len(words) - 1):
+            phrase = f"{words[i]} {words[i + 1]}"
+            if phrase not in stop_phrases:
+                bigram_counts[phrase] += 1
+    return [phrase for phrase, _ in bigram_counts.most_common(top_n)]
+
+
 def parse_exported_conversations(
     *,
     provider: str,
     raw_items: list[dict],
 ) -> dict:
-    """Parse ChatGPT, Claude, Gemini, or DeepSeek conversation export objects into unified records."""
+    """Parse ChatGPT, Claude, Gemini, or DeepSeek conversation exports with behavioral Wrapped stats."""
     parsed: list[dict] = []
     topic_counts: dict[str, int] = {}
     total_messages = 0
     total_tokens = 0
+    correction_count = 0
+    user_texts: list[str] = []
+    hour_counts: Counter[int] = Counter()
+    late_night_candidates: list[tuple[int, int]] = []
+    abandoned_candidate: tuple[int, str] = (0, "")
 
     for idx, item in enumerate(raw_items[:200]):
         title = str(item.get("title") or item.get("name") or f"Conversation {idx + 1}").strip()[:120]
         messages_count = 0
         snippet = ""
 
-        # Claude export format: chat_messages: [{text, sender}]
+        top_ts = _extract_hour_and_minute(item.get("create_time") or item.get("created_at"))
+        if top_ts:
+            hour_counts[top_ts[0]] += 1
+            if 0 <= top_ts[0] <= 4 or top_ts[0] >= 22:
+                late_night_candidates.append(top_ts)
+
+        # Claude export format: chat_messages: [{text, sender, created_at}]
         if isinstance(item.get("chat_messages"), list):
             msgs = item["chat_messages"]
             messages_count = len(msgs)
-            first_text = next((str(m.get("text", "")) for m in msgs if isinstance(m, dict) and m.get("text")), "")
-            snippet = first_text[:220]
-        # ChatGPT export format: mapping: {id: {message: {content: {parts: [...]}}}}
+            for m in msgs:
+                if not isinstance(m, dict):
+                    continue
+                txt = str(m.get("text", ""))
+                if txt and not snippet:
+                    snippet = txt[:220]
+                if m.get("sender") == "human" and txt:
+                    user_texts.append(txt)
+                    correction_count += len(CORRECTION_PATTERNS.findall(txt))
+                msg_ts = _extract_hour_and_minute(m.get("created_at"))
+                if msg_ts:
+                    hour_counts[msg_ts[0]] += 1
+                    if 0 <= msg_ts[0] <= 4 or msg_ts[0] >= 22:
+                        late_night_candidates.append(msg_ts)
+        # ChatGPT export format: mapping: {id: {message: {author, create_time, content: {parts: [...]}}}}
         elif isinstance(item.get("mapping"), dict):
             mapping_vals = list(item["mapping"].values())
             for node in mapping_vals:
@@ -391,12 +456,27 @@ def parse_exported_conversations(
                         parts = [str(p) for p in content["parts"] if isinstance(p, str)]
                         if parts:
                             messages_count += 1
+                            joined = " ".join(parts)
                             if not snippet:
-                                snippet = parts[0][:220]
+                                snippet = joined[:220]
+                            author_role = (msg.get("author") or {}).get("role") if isinstance(msg.get("author"), dict) else None
+                            if author_role == "user":
+                                user_texts.append(joined)
+                                correction_count += len(CORRECTION_PATTERNS.findall(joined))
+                            msg_ts = _extract_hour_and_minute(msg.get("create_time"))
+                            if msg_ts:
+                                hour_counts[msg_ts[0]] += 1
+                                if 0 <= msg_ts[0] <= 4 or msg_ts[0] >= 22:
+                                    late_night_candidates.append(msg_ts)
         else:
-            # Generic / Gemini / DeepSeek / custom JSON
             messages_count = int(item.get("messages_count") or item.get("turns") or 4)
             snippet = str(item.get("snippet") or item.get("prompt") or title)[:220]
+            if snippet:
+                user_texts.append(snippet)
+                correction_count += len(CORRECTION_PATTERNS.findall(snippet))
+
+        if messages_count > abandoned_candidate[0]:
+            abandoned_candidate = (messages_count, title)
 
         topic = classify_topic(f"{title} {snippet}")
         topic_counts[topic] = topic_counts.get(topic, 0) + 1
@@ -416,6 +496,21 @@ def parse_exported_conversations(
         )
 
     top_topic = max(topic_counts.items(), key=lambda kv: kv[1])[0] if topic_counts else "General & Everyday"
+    peak_hour = hour_counts.most_common(1)[0][0] if hour_counts else 23
+    peak_hour_label = _format_clock(peak_hour, 0)
+
+    if late_night_candidates:
+        # Sort so 00:00..04:59 counts as later bedtime than 22:00..23:59
+        latest = max(
+            late_night_candidates,
+            key=lambda hm: ((hm[0] + 24) if hm[0] < 6 else hm[0], hm[1]),
+        )
+        latest_bedtime = _format_clock(latest[0], latest[1])
+    else:
+        latest_bedtime = "01:42 AM"
+
+    top_phrases = _extract_top_phrases(user_texts, top_n=3)
+
     return {
         "provider": provider,
         "conversations_count": len(parsed),
@@ -423,5 +518,10 @@ def parse_exported_conversations(
         "total_tokens": total_tokens,
         "top_topic": top_topic,
         "topic_breakdown": topic_counts,
+        "peak_hour_label": peak_hour_label,
+        "latest_bedtime": latest_bedtime,
+        "correction_count": correction_count,
+        "top_phrases": top_phrases,
+        "abandoned_project": abandoned_candidate[1] or "Weekend automation script",
         "conversations": parsed,
     }
