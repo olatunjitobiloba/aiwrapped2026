@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "AIwrapped | Your Year Across Every AI",
   description:
-    "Sign in with your Gmail, bring your conversations from ChatGPT, Claude, Gemini, DeepSeek, Claude Code, Codex, Antigravity, and Copilot into one AI Wrapped.",
+    "Tap the AIs you use or drop a local chat export to play your 2026 AIwrapped story across ChatGPT, Claude, Gemini, DeepSeek, and coding agents.",
 };
 
 export default function RootLayout({
@@ -25,8 +25,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-[100dvh] bg-[#FBF8F3] font-sans text-[#141416] antialiased selection:bg-[#E25436]/20 selection:text-[#141416]">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark`}>
+      <body className="min-h-[100dvh] bg-[#0A0A0D] font-sans text-white antialiased selection:bg-[#E25436]/35 selection:text-white">
         <Providers>{children}</Providers>
       </body>
     </html>

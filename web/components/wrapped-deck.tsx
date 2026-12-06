@@ -159,20 +159,20 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
 
   if (loading) {
     return (
-      <div className="mx-auto aspect-[9/16] w-full max-w-[400px] rounded-[28px] border border-[#E6E2DA] bg-[#141416] p-6 animate-pulse" />
+      <div className="mx-auto aspect-[9/16] w-full max-w-[400px] rounded-[28px] border border-white/15 bg-white/[0.06] p-6 animate-pulse" />
     );
   }
 
   if (!report) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#D5CFC4] bg-white p-10 text-center">
-        <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#E25436]/12 text-[#E25436]">
+      <div className="rounded-[24px] border border-dashed border-white/20 bg-white/[0.05] backdrop-blur-xl p-10 text-center">
+        <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#E25436]/20 text-amber-300">
           <Sparkles className="h-5 w-5" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold tracking-tight text-[#141416]">
+        <h3 className="mt-4 text-lg font-bold tracking-tight text-white">
           Your 2026 AIwrapped is ready
         </h3>
-        <p className="mx-auto mt-1.5 max-w-md text-sm text-[#6A6A6F]">
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-white/70">
           {hasAccounts
             ? "Play your 9:16 story across all the AIs you picked."
             : "Tap the AIs you use first, or click below to preview."}
@@ -182,7 +182,7 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
           onClick={onGenerate}
           whileTap={{ scale: 0.98 }}
           transition={springSnappy}
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#E25436] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] transition-colors"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#E25436] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(226,84,54,0.35)] hover:bg-[#cf482c] transition-colors"
         >
           <Sparkles className="h-4 w-4" />
           Generate AIwrapped
@@ -262,10 +262,10 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#141416]">
+          <h2 className="text-xl font-bold tracking-[-0.02em] text-white">
             {report.headline}
           </h2>
-          <p className="mt-0.5 text-xs text-[#6A6A6F]">
+          <p className="mt-0.5 text-xs text-white/65">
             Tap left or right on the story, or press and hold to pause.
           </p>
         </div>
@@ -276,7 +276,7 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
             disabled={sharing}
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2a2a2e] disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0A0A0D] hover:bg-white/90 disabled:opacity-60 transition-colors"
           >
             <Share2 className="h-3.5 w-3.5 text-[#E25436]" />
             {sharing ? "Preparing PNG..." : "Share this story"}
@@ -286,10 +286,10 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
             onClick={handleCopyCard}
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E2DA] bg-white px-3.5 py-2 text-xs font-medium text-[#141416] hover:bg-[#F7F4EE] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.14] transition-colors"
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
@@ -447,21 +447,21 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
 
       {/* Below-the-Fold 12-Month Receipt, Purposes & Rhythm */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-4">
+        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#141416]">Your 2026 receipt</h3>
-            <Receipt className="h-4 w-4 text-[#E25436]" />
+            <h3 className="text-sm font-semibold text-white">Your 2026 receipt</h3>
+            <Receipt className="h-4 w-4 text-amber-300" />
           </div>
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl bg-[#FBF8F3] p-3 border border-[#EFECE6]">
-              <span className="text-[#6A6A6F]">First chat</span>
-              <p className="mt-1 font-mono font-semibold text-[#141416]">
+            <div className="rounded-xl bg-black/30 p-3 border border-white/[0.10]">
+              <span className="text-white/60">First chat</span>
+              <p className="mt-1 font-mono font-semibold text-white">
                 {report.first_seen_label || "2026"}
               </p>
             </div>
-            <div className="rounded-xl bg-[#FBF8F3] p-3 border border-[#EFECE6]">
-              <span className="text-[#6A6A6F]">Peak month</span>
-              <p className="mt-1 font-mono font-semibold text-[#E25436]">
+            <div className="rounded-xl bg-black/30 p-3 border border-white/[0.10]">
+              <span className="text-white/60">Peak month</span>
+              <p className="mt-1 font-mono font-semibold text-amber-300">
                 {report.peak_month || "October"}
               </p>
             </div>
@@ -470,21 +470,21 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         </div>
 
         {report.top_purposes && report.top_purposes.length > 0 && (
-          <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#141416]">What you used AI for</h3>
+          <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-white">What you used AI for</h3>
             <div className="space-y-3">
               {report.top_purposes.map((p, idx) => (
                 <div key={p.label} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#141416]">{p.label}</span>
-                    <span className="font-mono tabular-nums text-[#6A6A6F]">{p.pct}%</span>
+                    <span className="font-medium text-white">{p.label}</span>
+                    <span className="font-mono tabular-nums text-white/65">{p.pct}%</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${p.pct}%` }}
                       transition={{ ...springFluid, delay: idx * 0.08 }}
-                      className="h-full rounded-full bg-[#141416]"
+                      className="h-full rounded-full bg-amber-300"
                     />
                   </div>
                 </div>
@@ -493,50 +493,50 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
           </div>
         )}
 
-        <div className="rounded-2xl border border-[#E6E2DA] bg-white p-6 flex flex-col justify-between gap-4">
-          <h3 className="text-sm font-semibold text-[#141416]">Your AI rhythm</h3>
+        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-6 flex flex-col justify-between gap-4">
+          <h3 className="text-sm font-semibold text-white">Your AI rhythm</h3>
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-xl bg-[#FBF8F3] p-4 border border-[#EFECE6]">
-              <div className="flex items-center gap-1.5 text-xs text-[#6A6A6F]">
-                <Clock className="h-3.5 w-3.5 text-[#E25436]" />
+            <div className="rounded-xl bg-black/30 p-4 border border-white/[0.10]">
+              <div className="flex items-center gap-1.5 text-xs text-white/65">
+                <Clock className="h-3.5 w-3.5 text-amber-300" />
                 Peak window
               </div>
-              <p className="mt-2 text-base font-semibold text-[#141416]">
+              <p className="mt-2 text-base font-semibold text-white">
                 {report.peak_window ?? "9:00 PM"}
               </p>
             </div>
-            <div className="rounded-xl bg-[#FBF8F3] p-4 border border-[#EFECE6]">
-              <div className="flex items-center gap-1.5 text-xs text-[#6A6A6F]">
+            <div className="rounded-xl bg-black/30 p-4 border border-white/[0.10]">
+              <div className="flex items-center gap-1.5 text-xs text-white/65">
                 <Flame className="h-3.5 w-3.5 text-[#E25436]" />
                 Longest streak
               </div>
-              <p className="mt-2 font-mono text-base font-semibold tabular-nums text-[#141416]">
+              <p className="mt-2 font-mono text-base font-semibold tabular-nums text-white">
                 {report.longest_streak_days ?? 14} days
               </p>
             </div>
           </div>
-          <p className="text-xs text-[#6A6A6F]">{report.tier_note}</p>
+          <p className="text-xs text-white/65">{report.tier_note}</p>
         </div>
       </div>
 
       {report.provider_breakdown.length > 0 && (
-        <div className="border-t border-[#E6E2DA] pt-6">
-          <h3 className="text-sm font-semibold text-[#141416]">Your AI accounts</h3>
+        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.05] backdrop-blur-xl p-6">
+          <h3 className="text-sm font-semibold text-white">Your AI accounts</h3>
           <div className="mt-4 space-y-4">
             {report.provider_breakdown.map((item, idx) => (
               <div key={`${item.provider}-${idx}`} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-medium text-[#141416]">{item.account_label}</span>
-                    <span className="font-mono text-[11px] uppercase text-[#6A6A6F]">
+                    <span className="font-medium text-white">{item.account_label}</span>
+                    <span className="font-mono text-[11px] uppercase text-white/55">
                       {item.display_name} · {item.tier}
                     </span>
                   </div>
-                  <span className="font-mono tabular-nums text-[#141416]">
+                  <span className="font-mono tabular-nums text-white/90">
                     {item.prompts_count} ({item.share_pct}%)
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.max(3, item.share_pct)}%` }}

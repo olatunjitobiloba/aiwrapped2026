@@ -225,10 +225,10 @@ export function MonthlyReceiptBars({ counts }: { counts: number[] }) {
               transition={{ ...springFluid, delay: idx * 0.03 }}
               title={`${MONTH_LETTERS[idx]}: ${val}`}
               className={`w-full rounded-t-sm ${
-                isPeak ? "bg-[#E25436]" : val > 0 ? "bg-[#141416]" : "bg-[#E6E2DA]"
+                isPeak ? "bg-[#E25436]" : val > 0 ? "bg-white/85" : "bg-white/15"
               }`}
             />
-            <span className="font-mono text-[10px] text-[#6A6A6F]">
+            <span className="font-mono text-[10px] text-white/55">
               {MONTH_LETTERS[idx]}
             </span>
           </div>

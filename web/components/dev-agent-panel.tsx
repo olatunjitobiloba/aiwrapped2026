@@ -131,68 +131,74 @@ export function DevAgentPanel({
       <div className="lg:col-span-5 space-y-4 h-fit">
         <form
           onSubmit={handleConnectDev}
-          className="rounded-2xl border border-[#1E1E24] bg-[#141416] p-6 text-[#F4F4F6] space-y-4"
+          className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-6 text-white space-y-4 shadow-[0_24px_64px_rgba(0,0,0,0.4)]"
         >
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-[#E25436]" />
+              <Terminal className="h-4 w-4 text-amber-300" />
               <h3 className="text-sm font-semibold tracking-tight text-white">
                 Add Coding AI
               </h3>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#E25436]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
               No fake stats
             </span>
           </div>
 
-          <p className="text-xs text-[#9A9AA6] leading-relaxed">
+          <p className="text-xs text-white/70 leading-relaxed">
             Pick the coding AI you use and whether your plan is Free or Paid. We never invent
             fake session or token numbers.
           </p>
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-lg border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
               {errorMsg}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-white/60">
                 Coding AI
               </label>
               <select
                 value={selectedAgent}
                 onChange={(e) => setSelectedAgent(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121218] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
               >
                 {codingProviders.map((p) => (
-                  <option key={p.id} value={p.id}>
+                  <option key={p.id} value={p.id} className="bg-[#121218] text-white">
                     {p.name}
                   </option>
                 ))}
-                <option value="__other__">Other coding AI</option>
+                <option value="__other__" className="bg-[#121218] text-white">
+                  Other coding AI
+                </option>
               </select>
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-white/60">
                 Your plan
               </label>
               <select
                 value={tier}
                 onChange={(e) => setTier(e.target.value as TierType)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121218] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
               >
-                <option value="free">Free</option>
-                <option value="paid">Paid</option>
+                <option value="free" className="bg-[#121218] text-white">
+                  Free
+                </option>
+                <option value="paid" className="bg-[#121218] text-white">
+                  Paid
+                </option>
               </select>
             </div>
           </div>
 
           {selectedAgent === "__other__" && (
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-white/60">
                 Type coding AI name
               </label>
               <input
@@ -201,23 +207,23 @@ export function DevAgentPanel({
                 value={customAgent}
                 onChange={(e) => setCustomAgent(e.target.value)}
                 placeholder="e.g., Cursor, Windsurf, Lovable, Bolt, v0"
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0A0A0C] px-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#E25436] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9A9AA6]">
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-white/60">
               Email (optional)
             </label>
             <div className="relative mt-1.5">
-              <Mail className="h-3.5 w-3.5 text-[#9A9AA6] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="h-3.5 w-3.5 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="dev@gmail.com"
-                className="w-full rounded-xl border border-white/10 bg-[#0A0A0C] pl-9 pr-3.5 py-2 text-sm text-white placeholder-[#5A5A64] focus:border-[#E25436] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-black/40 pl-9 pr-3.5 py-2 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
               />
             </div>
           </div>
@@ -226,7 +232,7 @@ export function DevAgentPanel({
             type="submit"
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(226,84,54,0.35)] hover:bg-[#cf482c] transition-colors"
           >
             <Plus className="h-4 w-4" />
             Add coding AI
@@ -234,21 +240,21 @@ export function DevAgentPanel({
         </form>
 
         {/* Real Local Log Scanner */}
-        <div className="rounded-2xl border border-[#E6E2DA] bg-white p-5 space-y-3">
-          <h4 className="text-sm font-semibold text-[#141416]">
+        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-5 space-y-3">
+          <h4 className="text-sm font-semibold text-white">
             Want real token &amp; session counts?
           </h4>
-          <p className="text-xs text-[#6A6A6F]">
-            Pick your <code className="font-mono text-[#141416]">.jsonl</code> session files from{" "}
-            <code className="font-mono text-[#141416]">~/.claude/projects</code> or{" "}
-            <code className="font-mono text-[#141416]">~/.codex/sessions</code>. Parsed only on your
+          <p className="text-xs text-white/65">
+            Pick your <code className="font-mono text-amber-300">.jsonl</code> session files from{" "}
+            <code className="font-mono text-amber-300">~/.claude/projects</code> or{" "}
+            <code className="font-mono text-amber-300">~/.codex/sessions</code>. Parsed only on your
             device.
           </p>
-          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#D5CFC4] bg-[#FBF8F3] px-4 py-3 text-xs font-semibold text-[#141416] cursor-pointer hover:border-[#E25436] transition-colors">
+          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/25 bg-black/25 px-4 py-3 text-xs font-semibold text-white cursor-pointer hover:border-[#E25436] hover:bg-black/40 transition-colors">
             {logBusy ? (
               <Loader2 className="h-4 w-4 animate-spin text-[#E25436]" />
             ) : (
-              <Upload className="h-4 w-4 text-[#E25436]" />
+              <Upload className="h-4 w-4 text-amber-300" />
             )}
             <span>{logBusy ? "Reading logs..." : "Select .jsonl / .json session logs"}</span>
             <input
@@ -261,7 +267,7 @@ export function DevAgentPanel({
             />
           </label>
           {logStatus && (
-            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+            <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
               {logStatus}
             </p>
           )}
@@ -269,81 +275,83 @@ export function DevAgentPanel({
       </div>
 
       <div className="lg:col-span-7 space-y-6">
-        <div className="grid grid-cols-3 gap-4 rounded-2xl border border-[#E6E2DA] bg-white p-5">
+        <div className="grid grid-cols-3 gap-4 rounded-[24px] border border-white/[0.12] bg-white/[0.06] backdrop-blur-xl p-5">
           <div>
-            <p className="font-mono text-[11px] uppercase text-[#6A6A6F]">Agents</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#141416]">
+            <p className="font-mono text-[11px] uppercase text-white/55">Agents</p>
+            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-white">
               {agentAccounts.length}
             </p>
           </div>
           <div>
-            <p className="font-mono text-[11px] uppercase text-[#6A6A6F]">Real Sessions</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#141416]">
+            <p className="font-mono text-[11px] uppercase text-white/55">Real Sessions</p>
+            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-white">
               {totalRealSessions > 0 ? totalRealSessions.toLocaleString() : "Not scanned"}
             </p>
           </div>
           <div>
-            <p className="font-mono text-[11px] uppercase text-[#6A6A6F]">Real Tokens</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#E25436]">
+            <p className="font-mono text-[11px] uppercase text-white/55">Real Tokens</p>
+            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-amber-300">
               {totalRealTokens > 0 ? totalRealTokens.toLocaleString() : "Not scanned"}
             </p>
           </div>
         </div>
 
-        <div className="divide-y divide-[#E6E2DA] border-t border-[#E6E2DA]">
+        <div className="rounded-[24px] border border-white/[0.12] bg-white/[0.05] backdrop-blur-xl p-6">
           {agentAccounts.length === 0 ? (
-            <div className="py-12 text-center">
-              <Cpu className="h-6 w-6 text-[#6A6A6F] mx-auto" />
-              <p className="mt-3 text-sm font-semibold text-[#141416]">
+            <div className="py-10 text-center">
+              <Cpu className="h-6 w-6 text-white/50 mx-auto" />
+              <p className="mt-3 text-sm font-semibold text-white">
                 No coding AIs connected yet
               </p>
-              <p className="mt-1 text-xs text-[#6A6A6F]">
+              <p className="mt-1 text-xs text-white/65">
                 Select Free or Paid and pick your coding AI on the left.
               </p>
             </div>
           ) : (
-            agentAccounts.map((acc) => {
-              const hasRealStats = acc.verified_source === "export" && acc.sessions_count > 0;
-              return (
-                <div
-                  key={acc.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#141416]">
-                        {acc.account_label}
-                      </span>
-                      <span className="rounded bg-[#EFECE6] px-2 py-0.5 font-mono text-[10px] uppercase text-[#141416]">
-                        {acc.tier === "free" ? "Free" : "Paid"}
-                      </span>
-                      <span
-                        className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
-                          hasRealStats
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-[#F7F4EE] text-[#6A6A6F]"
-                        }`}
-                      >
-                        {hasRealStats ? "Verified from logs" : "Self-reported"}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-xs tabular-nums text-[#6A6A6F]">
-                      {hasRealStats
-                        ? `${acc.sessions_count} sessions · ${acc.prompts_count} turns · ${acc.tokens_estimated.toLocaleString()} tokens`
-                        : "No fake stats · Upload .jsonl logs for exact counts"}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteAccount(acc.id)}
-                    className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-[#E6E2DA] bg-white px-3 py-1.5 text-xs font-medium text-[#6A6A6F] hover:border-rose-300 hover:text-rose-600 transition-colors"
+            <div className="divide-y divide-white/[0.10]">
+              {agentAccounts.map((acc) => {
+                const hasRealStats = acc.verified_source === "export" && acc.sessions_count > 0;
+                return (
+                  <div
+                    key={acc.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Remove
-                  </button>
-                </div>
-              );
-            })
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-white">
+                          {acc.account_label}
+                        </span>
+                        <span className="rounded bg-white/[0.10] px-2 py-0.5 font-mono text-[10px] uppercase text-white">
+                          {acc.tier === "free" ? "Free" : "Paid"}
+                        </span>
+                        <span
+                          className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+                            hasRealStats
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-white/[0.08] text-white/65"
+                          }`}
+                        >
+                          {hasRealStats ? "Verified from logs" : "Self-reported"}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-mono text-xs tabular-nums text-white/65">
+                        {hasRealStats
+                          ? `${acc.sessions_count} sessions · ${acc.prompts_count} turns · ${acc.tokens_estimated.toLocaleString()} tokens`
+                          : "No fake stats · Upload .jsonl logs for exact counts"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteAccount(acc.id)}
+                      className="inline-flex items-center gap-1 self-end sm:self-center rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-white/70 hover:border-rose-400/50 hover:text-rose-300 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

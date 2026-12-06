@@ -6,22 +6,27 @@
 }
 
 :root {
-  --bg-paper: #fbf8f3;
-  --bg-card: #ffffff;
-  --ink-primary: #141416;
-  --ink-muted: #6a6a6f;
+  color-scheme: dark;
+  --bg-obsidian: #0a0a0d;
+  --bg-glass: rgba(255, 255, 255, 0.06);
+  --ink-primary: #ffffff;
+  --ink-muted: rgba(255, 255, 255, 0.68);
   --accent-ember: #e25436;
+  --accent-amber: #fbbf24;
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: #0a0a0d;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-.bg-paper-dots {
-  background-image: radial-gradient(rgba(20, 20, 22, 0.05) 1px, transparent 0);
-  background-size: 24px 24px;
+.story-glass {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }

@@ -8,6 +8,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { springSnappy } from "@/lib/motion";
+import { ChromaShaderCanvas } from "@/components/chroma-shader-canvas";
 
 const authSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -87,38 +88,45 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-[#FBF8F3] bg-paper-dots px-4 py-12 text-[#141416]">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-[#E6E2DA] bg-white p-6 sm:p-8 shadow-[0_20px_60px_rgba(20,20,22,0.06)]">
+    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#0A0A0D] px-4 py-12 text-white">
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <ChromaShaderCanvas provider="default" className="opacity-65" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(10,10,13,0.68)_0%,rgba(10,10,13,0.94)_100%)]"
+        />
+      </div>
+
+      <div className="relative z-10 w-full max-w-md space-y-6 rounded-[28px] border border-white/[0.14] bg-white/[0.06] backdrop-blur-xl p-6 sm:p-8 shadow-[0_28px_80px_rgba(0,0,0,0.55)]">
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6A6A6F] hover:text-[#141416] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/70 hover:text-white transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back
           </Link>
-          <span className="text-sm font-bold tracking-tight text-[#141416]">
+          <span className="text-sm font-bold tracking-tight text-white">
             AIwrapped
           </span>
         </div>
 
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#141416]">
-            {isSignUp ? "Create your AI Wrapped" : "Sign in with your Gmail"}
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-white">
+            {isSignUp ? "Save your AIwrapped" : "Sign in to sync"}
           </h1>
-          <p className="mt-1 text-sm text-[#6A6A6F]">
-            Use the Gmail tied to your ChatGPT, Claude, Gemini, or DeepSeek accounts to bring
-            your conversations together.
+          <p className="mt-1 text-sm text-white/70">
+            Optional account sync for saving your 2026 AIwrapped across devices.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+          <div className="rounded-lg border border-rose-400/30 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
             {errorMsg}
           </div>
         )}
         {infoMsg && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+          <div className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-200">
             {infoMsg}
           </div>
         )}
@@ -129,26 +137,26 @@ export default function LoginPage() {
           disabled={googleLoading}
           whileTap={{ scale: 0.98 }}
           transition={springSnappy}
-          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#141416] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2a2a2e] disabled:opacity-60 transition-colors"
+          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-[#0A0A0D] hover:bg-white/90 disabled:opacity-60 transition-colors"
         >
           {googleLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <span className="font-mono text-xs font-bold text-[#E25436]">G</span>
           )}
-          Continue with Google (Gmail)
+          Continue with Google
         </motion.button>
 
-        <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-[#6A6A6F]">
-          <span className="h-px flex-1 bg-[#E6E2DA]" />
+        <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-white/50">
+          <span className="h-px flex-1 bg-white/15" />
           <span>or email</span>
-          <span className="h-px flex-1 bg-[#E6E2DA]" />
+          <span className="h-px flex-1 bg-white/15" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSignUp && (
             <div>
-              <label className="block text-xs font-medium text-[#6A6A6F]">
+              <label className="block text-xs font-medium text-white/70">
                 Full name (optional)
               </label>
               <input
@@ -156,32 +164,32 @@ export default function LoginPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Maya Lin"
-                className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3.5 py-2.5 text-sm text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#6A6A6F]">Gmail / Email</label>
+            <label className="block text-xs font-medium text-white/70">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@gmail.com"
-              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3.5 py-2.5 text-sm text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#6A6A6F]">Password</label>
+            <label className="block text-xs font-medium text-white/70">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-[#E6E2DA] bg-[#FBF8F3] px-3.5 py-2.5 text-sm text-[#141416] placeholder-[#9A9AA2] focus:border-[#E25436] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
             />
           </div>
 
@@ -190,15 +198,15 @@ export default function LoginPage() {
             disabled={loading}
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(226,84,54,0.35)] hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {isSignUp ? "Create account" : "Sign in"}
           </motion.button>
         </form>
 
-        <div className="border-t border-[#EFECE6] pt-4 text-center text-xs text-[#6A6A6F]">
-          {isSignUp ? "Already have an account?" : "New to AI Wrapped?"}{" "}
+        <div className="border-t border-white/12 pt-4 text-center text-xs text-white/65">
+          {isSignUp ? "Already have an account?" : "New to AIwrapped?"}{" "}
           <button
             type="button"
             onClick={() => {
@@ -206,7 +214,7 @@ export default function LoginPage() {
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className="font-semibold text-[#141416] hover:text-[#E25436] transition-colors"
+            className="font-semibold text-white hover:text-amber-300 transition-colors"
           >
             {isSignUp ? "Sign in" : "Create one"}
           </button>

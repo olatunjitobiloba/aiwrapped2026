@@ -23,6 +23,7 @@ import {
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
 import { DevAgentPanel } from "./dev-agent-panel";
+import { ChromaShaderCanvas } from "./chroma-shader-canvas";
 
 type TabId = "accounts" | "wrapped";
 
@@ -664,33 +665,44 @@ export function SyncWrapWorkspace() {
 
   if (loading) {
     return (
-      <main className="min-h-[100dvh] bg-[#FBF8F3] p-6 sm:p-10">
+      <main className="min-h-[100dvh] bg-[#0A0A0D] p-6 sm:p-10">
         <div className="mx-auto max-w-[1320px] space-y-6 animate-pulse">
-          <div className="h-12 w-full rounded-xl bg-[#EFECE6]" />
-          <div className="h-64 w-full rounded-2xl bg-[#EFECE6]" />
+          <div className="h-12 w-full rounded-xl bg-white/[0.06]" />
+          <div className="h-64 w-full rounded-2xl bg-white/[0.06]" />
         </div>
       </main>
     );
   }
 
   const tabs: Array<{ id: TabId; label: string; icon: typeof Sparkles }> = [
-    { id: "accounts", label: `1. Add Emails & AIs (${accounts.length})`, icon: Bot },
+    { id: "accounts", label: `1. Pick Your AIs (${accounts.length})`, icon: Bot },
     { id: "wrapped", label: "2. My AIwrapped", icon: Sparkles },
   ];
 
+  const ambientProvider = wrappedReport?.top_provider || accounts[0]?.provider || "default";
+
   return (
-    <main className="min-h-[100dvh] overflow-x-hidden bg-[#FBF8F3] bg-paper-dots text-[#141416]">
-      <header className="border-b border-[#E6E2DA] bg-[#FBF8F3]/85 backdrop-blur-xl sticky top-0 z-30">
+    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#0A0A0D] text-white">
+      {/* Persistent Ambient WebGL Chroma Shader Backdrop */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <ChromaShaderCanvas provider={ambientProvider} className="opacity-60" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(10,10,13,0.68)_0%,rgba(10,10,13,0.90)_65%,rgba(10,10,13,0.97)_100%)]"
+        />
+      </div>
+
+      <header className="border-b border-white/[0.10] bg-[#0A0A0D]/70 backdrop-blur-xl sticky top-0 z-30">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-[#141416]">
+            <span className="text-base font-bold tracking-tight text-white">
               AIwrapped
             </span>
-            <span className="font-mono text-[11px] text-[#6A6A6F]">/ No login needed</span>
+            <span className="font-mono text-[11px] text-white/55">/ No login needed</span>
           </Link>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative inline-flex rounded-full border border-[#E6E2DA] bg-white p-1">
+            <div className="relative inline-flex rounded-full border border-white/[0.14] bg-white/[0.06] p-1 backdrop-blur-md">
               {(["everyday", "technical"] as const).map((m) => {
                 const active = mode === m;
                 return (
@@ -698,15 +710,15 @@ export function SyncWrapWorkspace() {
                     key={m}
                     type="button"
                     onClick={() => setMode(m)}
-                    className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                      active ? "text-white" : "text-[#6A6A6F] hover:text-[#141416]"
+                    className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      active ? "text-[#0A0A0D]" : "text-white/70 hover:text-white"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="workspace-mode-pill"
                         transition={springFluid}
-                        className="absolute inset-0 -z-10 rounded-full bg-[#141416]"
+                        className="absolute inset-0 -z-10 rounded-full bg-white"
                       />
                     )}
                     {m === "everyday" ? (
@@ -723,7 +735,7 @@ export function SyncWrapWorkspace() {
             <button
               type="button"
               onClick={handleGenerateWrapped}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#E25436] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#cf482c] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#E25436] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(226,84,54,0.35)] hover:bg-[#cf482c] transition-colors"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Generate AIwrapped
@@ -732,15 +744,15 @@ export function SyncWrapWorkspace() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-8 space-y-8">
+      <div className="relative z-10 mx-auto max-w-[1320px] px-4 py-8 sm:px-8 space-y-8">
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+          <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-500/15 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        <div className="relative inline-flex flex-wrap gap-1 rounded-full border border-[#E6E2DA] bg-white p-1">
+        <div className="relative inline-flex flex-wrap gap-1 rounded-full border border-white/[0.14] bg-white/[0.06] p-1 backdrop-blur-md">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             const Icon = tab.icon;
@@ -750,7 +762,7 @@ export function SyncWrapWorkspace() {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                  active ? "text-white" : "text-[#6A6A6F] hover:text-[#141416]"
+                  active ? "text-white" : "text-white/65 hover:text-white"
                 }`}
               >
                 {active && (
