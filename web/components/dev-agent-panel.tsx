@@ -91,7 +91,7 @@ export function DevAgentPanel({
           <div className="flex items-center gap-2">
             <Terminal className="h-4 w-4 text-[#E25436]" />
             <h3 className="text-sm font-semibold tracking-tight text-white">
-              Dev &amp; Coding Agent Telemetry
+              Add Coding AI
             </h3>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-wider text-[#E25436]">
