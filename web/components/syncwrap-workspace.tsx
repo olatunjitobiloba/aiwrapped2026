@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { springFluid } from "@/lib/motion";
 import {
   PROVIDERS,
+  isPaidOnlyProvider,
   type AIAccount,
   type ExperienceMode,
   type ProviderId,
@@ -234,7 +235,7 @@ function buildLocalWrappedReport(
         id: "top_ai",
         title: "02 · Golden Hour & Latest Bedtime",
         setupLine: "One AI showed up more than any other...",
-        stat: `${topProvider} (${topTier})`,
+        stat: topProvider,
         subtitle: `Peak at ${peakWindow} on ${favoriteDay}s. Latest late-night chat: ${latestBedtime}.`,
         detail: tierMixDetail,
         accent: "violet",
@@ -393,20 +394,33 @@ export function SyncWrapWorkspace() {
       if (localAccountsRaw) {
         const parsedAcc = JSON.parse(localAccountsRaw);
         if (Array.isArray(parsedAcc)) {
-          loadedAccounts = parsedAcc.filter(
-            (a): a is AIAccount =>
-              Boolean(a && typeof a.id === "string" && typeof a.account_label === "string")
-          );
+          loadedAccounts = parsedAcc
+            .filter(
+              (a): a is AIAccount =>
+                Boolean(a && typeof a.id === "string" && typeof a.account_label === "string")
+            )
+            .map((a) =>
+              isPaidOnlyProvider(a.provider) && a.tier === "free"
+                ? { ...a, tier: "paid" as TierType }
+                : a
+            );
         }
       }
       setAccounts(loadedAccounts);
+      localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(loadedAccounts));
       if (loadedAccounts.length === 0) {
         localStorage.removeItem(STORAGE_WRAPPED_KEY);
         setWrappedReport(null);
       } else if (localWrappedRaw) {
         const parsedReport = JSON.parse(localWrappedRaw) as WrappedReportPayload;
         if (parsedReport && typeof parsedReport.headline === "string") {
-          setWrappedReport(parsedReport);
+          const refreshed = buildLocalWrappedReport(
+            loadedAccounts,
+            parsedReport.mode ?? "everyday",
+            parsedReport
+          );
+          setWrappedReport(refreshed);
+          localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(refreshed));
         } else {
           localStorage.removeItem(STORAGE_WRAPPED_KEY);
           setWrappedReport(null);

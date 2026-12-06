@@ -6,6 +6,7 @@ import { Terminal, Cpu, Trash2, Mail, Plus, Upload, Loader2 } from "lucide-react
 import { springSnappy } from "@/lib/motion";
 import {
   PROVIDERS,
+  isPaidOnlyProvider,
   validateCustomAIService,
   type AIAccount,
   type ProviderId,
@@ -35,10 +36,13 @@ export function DevAgentPanel({
   const [email, setEmail] = useState("");
   const [selectedAgent, setSelectedAgent] = useState<string>("claude_code");
   const [customAgent, setCustomAgent] = useState("");
-  const [tier, setTier] = useState<TierType>("free");
+  const [tier, setTier] = useState<TierType>("paid");
   const [logBusy, setLogBusy] = useState(false);
   const [logStatus, setLogStatus] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const paidOnly = isPaidOnlyProvider(selectedAgent);
+  const effectiveTier: TierType = paidOnly ? "paid" : tier;
 
   const agentAccounts = accounts.filter((a) => a.surface === "coding_agent");
   const codingProviders = PROVIDERS.filter((p) => p.surface === "coding_agent");
@@ -62,10 +66,12 @@ export function DevAgentPanel({
       finalName = check.displayName;
     }
 
+    const finalTier: TierType = isPaidOnlyProvider(finalProviderId) ? "paid" : effectiveTier;
+
     await onAddAgentAccount({
       provider: finalProviderId,
       surface: "coding_agent",
-      tier,
+      tier: finalTier,
       verified_source: "tap",
       account_label: cleanEmail ? `${finalName} (${cleanEmail})` : finalName,
       sessions_count: 0,
@@ -105,7 +111,7 @@ export function DevAgentPanel({
       await onAddAgentAccount({
         provider: selectedAgent,
         surface: "coding_agent",
-        tier,
+        tier: effectiveTier,
         verified_source: "export",
         account_label: `${finalName} (Local logs)`,
         sessions_count: files.length,
@@ -163,7 +169,13 @@ export function DevAgentPanel({
               </label>
               <select
                 value={selectedAgent}
-                onChange={(e) => setSelectedAgent(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSelectedAgent(next);
+                  if (isPaidOnlyProvider(next)) {
+                    setTier("paid");
+                  }
+                }}
                 className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121218] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
               >
                 {codingProviders.map((p) => (
@@ -182,15 +194,18 @@ export function DevAgentPanel({
                 Your plan
               </label>
               <select
-                value={tier}
+                value={effectiveTier}
+                disabled={paidOnly}
                 onChange={(e) => setTier(e.target.value as TierType)}
-                className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121218] px-3 py-2 text-sm text-white focus:border-[#E25436] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#121218] px-3 py-2 text-sm text-white disabled:opacity-75 focus:border-[#E25436] focus:outline-none"
               >
-                <option value="free" className="bg-[#121218] text-white">
-                  Free
-                </option>
+                {!paidOnly && (
+                  <option value="free" className="bg-[#121218] text-white">
+                    Free
+                  </option>
+                )}
                 <option value="paid" className="bg-[#121218] text-white">
-                  Paid
+                  {paidOnly ? "Paid / API only" : "Paid"}
                 </option>
               </select>
             </div>

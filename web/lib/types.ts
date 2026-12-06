@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+export const PAID_ONLY_PROVIDERS = new Set([
+  "claude_code",
+  "codex",
+  "devin",
+  "midjourney",
+]);
+
+export function isPaidOnlyProvider(providerId: string): boolean {
+  return PAID_ONLY_PROVIDERS.has(providerId.toLowerCase());
+}
+
 export const PROVIDERS = [
   { id: "chatgpt", name: "ChatGPT", surface: "chat", desc: "OpenAI chat & reasoning" },
   { id: "claude", name: "Claude", surface: "chat", desc: "Anthropic chat & writing" },
