@@ -192,11 +192,32 @@ export function SyncWrapWorkspace() {
   const loadWorkspace = useCallback(async () => {
     setErrorMsg(null);
     try {
-      // Load local no-login state first so anyone can use AIwrapped immediately
+      // Load local no-login state first with safe array validation
       const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
       const localWrappedRaw = localStorage.getItem(STORAGE_WRAPPED_KEY);
-      if (localAccountsRaw) setAccounts(JSON.parse(localAccountsRaw) as AIAccount[]);
-      if (localWrappedRaw) setWrappedReport(JSON.parse(localWrappedRaw) as WrappedReportPayload);
+      let loadedAccounts: AIAccount[] = [];
+      if (localAccountsRaw) {
+        const parsedAcc = JSON.parse(localAccountsRaw);
+        if (Array.isArray(parsedAcc)) {
+          loadedAccounts = parsedAcc.filter(
+            (a): a is AIAccount =>
+              Boolean(a && typeof a.id === "string" && typeof a.account_label === "string")
+          );
+        }
+      }
+      setAccounts(loadedAccounts);
+      if (loadedAccounts.length === 0) {
+        localStorage.removeItem(STORAGE_WRAPPED_KEY);
+        setWrappedReport(null);
+      } else if (localWrappedRaw) {
+        const parsedReport = JSON.parse(localWrappedRaw) as WrappedReportPayload;
+        if (parsedReport && typeof parsedReport.total_prompts === "number" && parsedReport.total_prompts > 0) {
+          setWrappedReport(parsedReport);
+        } else {
+          localStorage.removeItem(STORAGE_WRAPPED_KEY);
+          setWrappedReport(null);
+        }
+      }
 
       // Optional Supabase hydration if user previously signed in
       if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
@@ -231,6 +252,14 @@ export function SyncWrapWorkspace() {
   function persistLocalAccounts(next: AIAccount[]) {
     setAccounts(next);
     localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(next));
+    if (next.length === 0) {
+      setWrappedReport(null);
+      localStorage.removeItem(STORAGE_WRAPPED_KEY);
+    } else if (wrappedReport) {
+      const updated = buildLocalWrappedReport(next, mode);
+      setWrappedReport(updated);
+      localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(updated));
+    }
   }
 
   async function handleCreateAccount(input: {
@@ -360,6 +389,13 @@ export function SyncWrapWorkspace() {
   }
 
   async function handleGenerateWrapped() {
+    if (accounts.length === 0) {
+      setWrappedReport(null);
+      localStorage.removeItem(STORAGE_WRAPPED_KEY);
+      setErrorMsg("Add at least one email and AI service first to generate your AIwrapped.");
+      setActiveTab("accounts");
+      return;
+    }
     setGeneratingWrapped(true);
     setErrorMsg(null);
     try {
@@ -419,7 +455,7 @@ export function SyncWrapWorkspace() {
   ];
 
   return (
-    <main className="min-h-[100dvh] bg-[#FBF8F3] bg-paper-dots text-[#141416]">
+    <main className="min-h-[100dvh] overflow-x-hidden bg-[#FBF8F3] bg-paper-dots text-[#141416]">
       <header className="border-b border-[#E6E2DA] bg-[#FBF8F3]/85 backdrop-blur-xl sticky top-0 z-30">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2">

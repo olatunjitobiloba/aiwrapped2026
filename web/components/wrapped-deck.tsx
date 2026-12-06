@@ -73,6 +73,27 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
 
   const slides = report?.slides ?? [];
 
+  // Reset to first slide when a new report is generated
+  useEffect(() => {
+    setSlideIdx(0);
+  }, [report?.headline, report?.total_prompts]);
+
+  // Keyboard arrow navigation
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setSlideIdx((prev) => Math.min(slides.length - 1, prev + 1));
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setSlideIdx((prev) => Math.max(0, prev - 1));
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [slides.length]);
+
   // Spotify Story auto-advance timer
   useEffect(() => {
     if (!autoPlay || slides.length <= 1) return;

@@ -419,3 +419,57 @@ def test_import_conversations_parses_chatgpt_and_claude_exports() -> None:
     assert body["summary"]["conversations_count"] == 2
     assert body["summary"]["conversations"][0]["topic"] == "Coding & Debugging"
     assert body["summary"]["conversations"][1]["topic"] == "Reasoning & Learning"
+
+
+def test_concurrency_burst_and_adversarial_payloads() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    headers = {"Authorization": f"Bearer {_make_hs256_jwt(TEST_USER_ID)}"}
+
+    def fire_wrapped(idx: int) -> int:
+        r = client.post(
+            "/api/v1/wrapped/generate",
+            headers=headers,
+            json={
+                "mode": "everyday",
+                "period_label": f"2026 Wrapped #{idx}",
+                "accounts": [
+                    {
+                        "provider": "chatgpt",
+                        "surface": "chat",
+                        "tier": "free",
+                        "account_label": f"user{idx}@gmail.com",
+                        "sessions_count": 10,
+                        "prompts_count": 50,
+                        "tokens_estimated": 20000,
+                    }
+                ],
+                "capsules": [],
+            },
+        )
+        return r.status_code
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = list(pool.map(fire_wrapped, range(12)))
+    assert all(code == 200 for code in statuses)
+
+    # Adversarial negative counts -> 422
+    neg = client.post(
+        "/api/v1/wrapped/generate",
+        headers=headers,
+        json={
+            "mode": "everyday",
+            "accounts": [
+                {
+                    "provider": "chatgpt",
+                    "surface": "chat",
+                    "tier": "free",
+                    "account_label": "bad@gmail.com",
+                    "sessions_count": -5,
+                    "prompts_count": 10,
+                    "tokens_estimated": 100,
+                }
+            ],
+        },
+    )
+    assert neg.status_code == 422

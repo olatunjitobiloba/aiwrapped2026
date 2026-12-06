@@ -62,13 +62,13 @@ export function validateCustomAIService(rawInput: string): {
   reason?: string;
 } {
   const cleaned = rawInput.trim();
-  if (cleaned.length < 2) {
+  if (cleaned.length < 2 || cleaned.length > 60 || /[<>`"'\\]/.test(cleaned)) {
     return {
       valid: false,
       normalizedId: "",
       displayName: "",
       surface: "chat",
-      reason: "Enter the name of an AI service (at least 2 characters).",
+      reason: "Enter a valid AI service name (2 to 60 characters, no special script characters).",
     };
   }
   const key = cleaned.toLowerCase();

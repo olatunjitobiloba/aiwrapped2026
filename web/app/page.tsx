@@ -5,7 +5,7 @@ import { ProviderDock } from "@/components/provider-dock";
 
 export default function HomePage() {
   return (
-    <main className="min-h-[100dvh] bg-[#FBF8F3] bg-paper-dots text-[#141416]">
+    <main className="min-h-[100dvh] overflow-x-hidden bg-[#FBF8F3] bg-paper-dots text-[#141416]">
       <div className="mx-auto max-w-[1320px] px-5 py-6 sm:px-10 sm:py-8">
         {/* Clean Light Top Nav */}
         <header className="flex items-center justify-between border-b border-[#E6E2DA] pb-5">
@@ -31,7 +31,7 @@ export default function HomePage() {
 
         {/* Asymmetric Split-Stage Hero */}
         <section className="grid gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-12">
-          <div className="lg:col-span-6 space-y-6">
+          <div className="min-w-0 lg:col-span-6 space-y-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[#E25436]">
               Spotify Wrapped for AI · Supports multiple accounts
             </p>
@@ -58,7 +58,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <HeroWrappedStage />
           </div>
         </section>
