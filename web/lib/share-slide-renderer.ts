@@ -371,7 +371,7 @@ export async function renderActiveSlidePngBlob({
     }
   }
 
-  // Bottom CTA Bar pointing directly to the app so IG Story viewers can try their own
+  // Bottom CTA Bar with AI-Wrapped emblem right beside the clickable URL
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
   ctx.fillRect(104, 1620, 872, 2);
@@ -379,19 +379,31 @@ export async function renderActiveSlidePngBlob({
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(104, 1665, 872, 118);
 
+  // Geometric A+W Emblem next to URL
+  ctx.fillStyle = "#121216";
+  ctx.fillRect(130, 1689, 70, 70);
+  ctx.strokeStyle = "#6366F1";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(130, 1689, 70, 70);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 28px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("AW", 165, 1734);
+
+  ctx.textAlign = "left";
   ctx.fillStyle = "#0D0D0F";
-  ctx.font = "800 30px monospace";
-  ctx.fillText("aiwrapped2026.vercel.app/dashboard", 142, 1720, 560);
+  ctx.font = "800 27px monospace";
+  ctx.fillText("aiwrapped2026.vercel.app/dashboard", 220, 1718, 520);
 
   ctx.textAlign = "right";
   ctx.fillStyle = "#4F46E5";
-  ctx.font = "800 28px sans-serif";
-  ctx.fillText("Try your own ->", 938, 1720);
+  ctx.font = "800 26px sans-serif";
+  ctx.fillText("Try yours ->", 944, 1718);
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#52525B";
-  ctx.font = "600 22px sans-serif";
-  ctx.fillText("Tap link or visit to build your 2026 AI-Wrapped from any AI", 142, 1762, 790);
+  ctx.font = "600 21px sans-serif";
+  ctx.fillText("Tap link to generate your own 2026 AI-Wrapped", 220, 1760, 720);
 
   return await new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), "image/png");

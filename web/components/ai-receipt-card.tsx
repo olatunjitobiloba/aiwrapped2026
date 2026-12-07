@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
+import { BrandMark } from "./brand-logo";
 
 const RECEIPT_THEMES = [
   {
@@ -237,9 +238,10 @@ export function AIReceiptCard({ report }: { report: WrappedReportPayload }) {
             />
           ))}
         </div>
-        <p className={`mt-2 text-center text-[10px] ${theme.mutedClass}`}>
-          aiwrapped2026.vercel.app
-        </p>
+        <div className={`mt-2 flex items-center justify-center gap-1.5 text-[10px] ${theme.mutedClass}`}>
+          <BrandMark size={15} />
+          <span>aiwrapped2026.vercel.app</span>
+        </div>
       </div>
     </div>
   );

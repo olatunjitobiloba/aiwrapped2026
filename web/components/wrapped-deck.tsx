@@ -54,6 +54,7 @@ import {
   WrappedPartySlide,
 } from "./wrapped-extra-slides";
 import { CategoryVault } from "./category-vault";
+import { CreatorCredits } from "./creator-credits";
 
 interface WrappedDeckProps {
   report: WrappedReportPayload | null;
@@ -423,7 +424,7 @@ export function WrappedDeck({
 
       {/* Desktop 2-Column Split (Sticky 9:16 Story Left + Analytics Right) / Mobile Full-Screen Story */}
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-5 lg:sticky lg:top-24">
+        <div className="lg:col-span-5 lg:sticky lg:top-24 min-w-0 w-full">
           {/* Locked 9:16 Spotify Wrapped 2026 Story Player */}
           {activeSlide && (
             <div
@@ -441,8 +442,8 @@ export function WrappedDeck({
               onPointerUp={handlePointerUp}
               onPointerLeave={() => setIsHolding(false)}
               onWheel={handleWheel}
-              style={{ touchAction: "none" }}
-              className="relative mx-auto flex min-h-[calc(100dvh-165px)] lg:min-h-0 aspect-[9/16] w-full max-w-[420px] select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#141418] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
+              style={{ touchAction: "pan-x pinch-zoom" }}
+              className="relative mx-auto flex min-h-[calc(100dvh-165px)] lg:min-h-0 aspect-[9/16] w-full max-w-[420px] min-w-0 select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#141418] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
             >
               {/* Custom Story Theme Tint Overlay */}
               {storyTheme !== "auto" && (
@@ -856,7 +857,7 @@ export function WrappedDeck({
         {/* Right Side Analytics Dashboard on Desktop / Toggleable Breakdown on Mobile */}
         <div
           ref={breakdownRef}
-          className={`lg:col-span-7 space-y-6 ${
+          className={`lg:col-span-7 min-w-0 w-full space-y-6 ${
             showMobileAnalytics ? "block" : "hidden lg:block"
           }`}
         >
@@ -1005,6 +1006,9 @@ export function WrappedDeck({
           />
         </div>
       )}
+
+      {/* Made by Oluwatobiloba Alase + Portfolios + GitHub Repo */}
+      <CreatorCredits />
     </div>
   );
 }

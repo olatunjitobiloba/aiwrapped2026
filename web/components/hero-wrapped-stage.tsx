@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { springFluid } from "@/lib/motion";
+import { BrandMark } from "./brand-logo";
 import { ChromaShaderCanvas } from "./chroma-shader-canvas";
 
 const HERO_PROVIDERS = [
@@ -87,7 +88,10 @@ export function HeroWrappedStage() {
 
         <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
           <span>Tap any row to shift the Chroma waves</span>
-          <span>aiwrapped2026.vercel.app</span>
+          <span className="inline-flex items-center gap-1.5 text-white">
+            <BrandMark size={16} />
+            <span>aiwrapped2026.vercel.app</span>
+          </span>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { CreatorCredits } from "@/components/creator-credits";
 import { ChromaShaderCanvas } from "@/components/chroma-shader-canvas";
 import { HeroWrappedStage } from "@/components/hero-wrapped-stage";
 import { ProviderDock } from "@/components/provider-dock";
@@ -102,6 +103,8 @@ export default function HomePage() {
             </p>
           </div>
         </section>
+
+        <CreatorCredits />
       </div>
     </main>
   );

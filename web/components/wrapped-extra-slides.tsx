@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Sparkles, Trophy, Users } from "lucide-react";
 import { springFluid } from "@/lib/motion";
 import type { WrappedReportPayload } from "@/lib/types";
+import { CreatorCredits } from "./creator-credits";
 
 /**
  * Slide 02: Rotating Chroma Globe + Live Global Conversations Pulse + Swipe Up Hint (contact_sheet_1 row 2).
@@ -197,7 +198,7 @@ export function ThinkingPlaceSlide({
 
   return (
     <div
-      className="space-y-3 text-center px-1"
+      className="w-full max-w-full min-w-0 overflow-hidden space-y-3 text-center px-1"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
         e.stopPropagation();
@@ -224,21 +225,21 @@ export function ThinkingPlaceSlide({
         setDragOffset(0);
       }}
     >
-      <div className="space-y-0.5">
+      <div className="space-y-0.5 min-w-0">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
           Your Thinking Sanctuary
         </p>
         <h3 className="text-lg font-bold tracking-tight text-white line-clamp-1">{place}</h3>
       </div>
 
-      {/* 3-Zone Panoramic Scene (Window · Desk · Shelf) */}
-      <div className="relative mx-auto h-44 w-full overflow-hidden rounded-2xl border border-white/20 bg-[linear-gradient(180deg,#161938_0%,#0B1020_68%,#08090C_100%)] shadow-inner select-none">
+      {/* 3-Zone Panoramic Scene contained absolutely so mobile width never blows out */}
+      <div className="relative mx-auto h-44 w-full max-w-[330px] min-w-0 overflow-hidden [contain:layout_paint] rounded-2xl border border-white/20 bg-[linear-gradient(180deg,#161938_0%,#0B1020_68%,#08090C_100%)] shadow-inner select-none">
         <motion.div
           animate={{
             x: `calc(${zones[zone].offsetPct}% + ${dragOffset * 0.4}px)`,
           }}
           transition={{ type: "spring", stiffness: 220, damping: 26 }}
-          className="flex h-full w-[300%] items-end"
+          className="absolute inset-y-0 left-0 flex h-full w-[300%] items-end"
         >
           {/* Zone 1: Window Skyline */}
           <div className="relative flex h-full w-1/3 flex-col items-center justify-between p-4 border-r border-white/10">
@@ -488,6 +489,8 @@ export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) 
           </motion.div>
         )}
       </div>
+
+      <CreatorCredits compact />
     </div>
   );
 }
