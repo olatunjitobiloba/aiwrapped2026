@@ -360,7 +360,7 @@ export function RankedListSlide({
     >
       <div className="text-center space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          Tap any category to expand
+          Tap any vibe to peek inside
         </p>
         <h3 className="text-xl font-bold tracking-tight text-white">{heading}</h3>
       </div>
@@ -540,7 +540,7 @@ export function SeasonalErasSlide({
     >
       <div className="space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          2026 Timeline · Tap a season
+          Same us, different chapters
         </p>
         <h3 className="text-lg font-bold tracking-tight text-white">{subtitle}</h3>
       </div>
@@ -653,7 +653,7 @@ export function RelationshipStatusSlide({
         onPointerUp={(e) => e.stopPropagation()}
       >
         <p className="text-xs font-medium text-zinc-300">
-          How you worked with AI in 2026
+          What kind of duo were we in 2026?
         </p>
         <motion.button
           type="button"
@@ -682,7 +682,7 @@ export function RelationshipStatusSlide({
       onPointerUp={(e) => e.stopPropagation()}
     >
       <p className="text-xs font-medium text-zinc-300">
-        Your 2026 AI Habit Style (tap emblem)
+        Your best-friend AI dynamic (tap emblem)
       </p>
 
       {/* Orbiting Tokens + 3D Heart <-> Padlock Centerpiece */}
@@ -710,13 +710,28 @@ export function RelationshipStatusSlide({
           className="relative h-20 w-20 cursor-pointer [transform-style:preserve-3d]"
         >
           {/* Front: Layered Iridescent Heart */}
-          <div className="absolute inset-0 flex items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#34D399_0%,#6366F1_50%,#FB7185_100%)] shadow-[0_0_36px_rgba(251,113,133,0.45)] [backface-visibility:hidden]">
+          <div
+            style={{
+              transform: "rotateY(0deg) translateZ(2px)",
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              opacity: locked ? 0 : 1,
+              transition: "opacity 0.14s ease",
+            }}
+            className="absolute inset-0 flex items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#34D399_0%,#6366F1_50%,#FB7185_100%)] shadow-[0_0_36px_rgba(251,113,133,0.45)]"
+          >
             <Heart className="h-8 w-8 text-white fill-white/25" />
           </div>
           {/* Back: Metallic Iridescent Padlock */}
           <div
-            style={{ transform: "rotateY(180deg)" }}
-            className="absolute inset-0 flex items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#4F46E5_0%,#2DD4BF_55%,#F472B6_100%)] shadow-[0_0_40px_rgba(99,102,241,0.5)] [backface-visibility:hidden]"
+            style={{
+              transform: "rotateY(180deg) translateZ(2px)",
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              opacity: locked ? 1 : 0,
+              transition: "opacity 0.14s ease",
+            }}
+            className="absolute inset-0 flex items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#4F46E5_0%,#2DD4BF_55%,#F472B6_100%)] shadow-[0_0_40px_rgba(99,102,241,0.5)]"
           >
             <Lock className="h-8 w-8 text-white" />
           </div>
@@ -1117,10 +1132,18 @@ export function TradingCardPackSlide({
             className="relative h-[266px] w-full text-left [transform-style:preserve-3d] focus:outline-none"
             aria-label={`Flip trading card for ${active.name}`}
           >
-            {/* Front Face */}
+            {/* Front Face (hidden cleanly via opacity+visibility+WebkitBackfaceVisibility so Safari never bleeds mirrored text) */}
             <div
-              style={{ backgroundImage: active.gradient }}
-              className="absolute inset-0 flex overflow-hidden rounded-[20px] border border-white/25 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+              style={{
+                backgroundImage: active.gradient,
+                transform: "rotateY(0deg) translateZ(2px)",
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
+                opacity: flipped ? 0 : 1,
+                pointerEvents: flipped ? "none" : "auto",
+                transition: "opacity 0.14s ease",
+              }}
+              className="absolute inset-0 flex overflow-hidden rounded-[20px] border border-white/25 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
             >
               <div
                 aria-hidden="true"
@@ -1170,13 +1193,18 @@ export function TradingCardPackSlide({
             <div
               style={{
                 backgroundImage: active.gradient,
-                transform: "rotateY(180deg)",
+                transform: "rotateY(180deg) translateZ(2px)",
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
+                opacity: flipped ? 1 : 0,
+                pointerEvents: flipped ? "auto" : "none",
+                transition: "opacity 0.14s ease",
               }}
-              className="absolute inset-0 flex flex-col justify-between rounded-[20px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+              className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-[20px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
             >
               <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-white/80">
                 <span>CARD #{active.rank}</span>
-                <span>HIGHLIGHT</span>
+                <span>CORE MEMORY</span>
               </div>
 
               <div className="space-y-2 min-w-0">
@@ -1184,7 +1212,7 @@ export function TradingCardPackSlide({
                   {active.backLine}
                 </p>
                 <p className="font-mono text-[11px] text-white/80 truncate">
-                  Habit: {report.relationship_status?.title || report.archetype}
+                  Duo: {report.relationship_status?.title || report.archetype}
                 </p>
               </div>
 

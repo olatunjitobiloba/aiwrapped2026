@@ -18,17 +18,20 @@ import {
   type StyleCode,
 } from "./wrapped-classifier";
 
-export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think step by step and do a deep, honest, full-year forensic audit of EVERY conversation, saved memory, custom instruction, and project we worked on from January 1 to December 7, 2026 (NOT just the last 2 weeks).
+export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think step by step and do a deep, honest, full-year audit of EVERY conversation, saved memory, custom instruction, and project we shared from January 1 to December 7, 2026 (NOT just the last 2 weeks).
 
-CRITICAL ACCURACY RULES:
-1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (for example, exact spellings like "Irukandji"). Never alter or guess spellings.
+VIBE & VOICE (CRITICAL):
+Write this like two best friends scrolling through 2026 Snapchat Memories together, NOT a stiff coworker performance review! I treated you like a daily companion and confidant, so make "throwback_memories" and highlights sound warm, funny, nostalgic, and ultra-personal ("Remember when we...", "Be honest, did you ever finish...", "Our wildest midnight rabbit hole...").
+
+ACCURACY RULES:
+1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (e.g. "Irukandji"). Never alter spellings.
 2. STRICT CALENDAR SEASONS (DO NOT MIX MONTHS):
-   - Q1 (Jan-Mar): ONLY include topics/courses genuinely discussed in January, February, or March. NEVER move an October project into Q1! If Q1 had little or no activity, leave category/focus as "".
-   - Q2 (Apr-Jun): ONLY Apr-Jun chats (e.g. internships, spring labs, courses).
+   - Q1 (Jan-Mar): ONLY topics/courses discussed in Jan-Mar. NEVER move an October project into Q1! If Q1 was quiet, leave "".
+   - Q2 (Apr-Jun): ONLY Apr-Jun chats (internships, spring labs, courses).
    - Q3 (Jul-Sep): ONLY Jul-Sep chats.
-   - Q4 (Oct-Dec): ONLY Oct-Dec chats (do NOT guess December as peak month unless December genuinely beats every prior month).
-3. FULL-YEAR REWIND MEMORIES (NOT JUST RECENT CHATS): In "throwback_memories", pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across different topics that will make me smile ("Remember when you asked...?").
-4. COMPLETE THOUGHTS & ZERO GUESSING: Write complete, clear 3-to-8-word highlight items (never end on dangling words like "and" or "of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
+   - Q4 (Oct-Dec): ONLY Oct-Dec chats (do NOT guess December as peak month unless December genuinely beats every earlier month).
+3. FULL-YEAR SNAPCHAT-STYLE MEMORIES: Pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across totally different topics that will make me laugh and say "Bro, we actually did that!"
+4. COMPLETE THOUGHTS & ZERO GUESSING: Write complete 3-to-8-word highlights (never stop mid-phrase on "and"/"of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
 
 Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unknown" or "N/A":
 

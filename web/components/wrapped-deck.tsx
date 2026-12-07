@@ -376,7 +376,7 @@ export function WrappedDeck({
             {report.headline}
           </h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Swipe up, tap Next, or hold to pause. Share exports only the slide you are on.
+            Background stays alive while each slide waits for you to tap Next or swipe up.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -483,12 +483,12 @@ export function WrappedDeck({
             </defs>
           </svg>
 
-          {/* WebGL Sonar / Edge-Chroma / Stadium-Ring Canvas */}
+          {/* WebGL Sonar / Edge-Chroma / Stadium-Ring Canvas stays alive while reading */}
           <ChromaShaderCanvas
             ref={shaderCanvasRef}
             provider={report.top_provider}
             framing={framing}
-            paused={!isPlaying}
+            paused={isHolding}
           />
 
           {/* Pre-rendered Seamless Motion Loop layered on Opening "2026" Slide */}

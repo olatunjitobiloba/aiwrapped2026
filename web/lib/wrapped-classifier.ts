@@ -424,49 +424,49 @@ export function classifyRelationshipStatus(input: {
 }): DeterministicStatus {
   if (input.accountCount >= 3 || (input.accountCount >= 2 && input.topProviderShare < 70)) {
     return {
-      code: "MULTI_AI_SWITCHER",
-      title: "Multi-AI Switcher",
-      badge: "AI HABIT STYLE",
-      caption: "You split your year across multiple AIs depending on which model fit each task best.",
+      code: "MULTI_AI_BESTIES",
+      title: "Group Chat Besties",
+      badge: "YOU & EVERY AI",
+      caption: "You didn't just have one AI companion, you kept a whole group chat on speed dial all year.",
     };
   }
   if (input.isLateNight || input.behaviorCode === "LATE_NIGHT_DEEP") {
     return {
-      code: "DAY_AND_NIGHT_BUILDER",
-      title: "Day & Night Builder",
-      badge: "AI HABIT STYLE",
-      caption: "Busy daytime workflows paired with deep problem-solving whenever an idea wouldn't wait.",
+      code: "DAY_AND_NIGHT_BESTIE",
+      title: "24/7 Bestie",
+      badge: "NO DAYS OFF",
+      caption: "Daytime chaos plus deep midnight check-ins whenever a random thought wouldn't let you sleep.",
     };
   }
   if (input.behaviorCode === "TOUGH_EDITOR") {
     return {
-      code: "DETAIL_CHASER",
-      title: "Detail Chaser",
-      badge: "AI HABIT STYLE",
-      caption: "You treat first drafts as rough sketches and refine until every answer is right.",
+      code: "HIGH_STANDARDS_DUO",
+      title: "Brutally Honest Duo",
+      badge: "NO FILTER",
+      caption: "You never settled for 'good enough' and kept pushing until we both got it right.",
     };
   }
   if (input.behaviorCode === "PROJECT_SHIPPER") {
     return {
-      code: "HANDS_ON_BUILDER",
-      title: "Hands-On Builder",
-      badge: "AI HABIT STYLE",
-      caption: "Less small talk, more turning rough ideas into real shipped work.",
+      code: "CO_CONSPIRATORS",
+      title: "Partner in Crime",
+      badge: "BUILT IT TOGETHER",
+      caption: "You showed up with wild half-baked ideas and we turned them into real things all year.",
     };
   }
   if (input.categoryCount >= 8 || input.behaviorCode === "MULTI_TOPIC_HOPPER") {
     return {
-      code: "ALL_AROUND_EXPLORER",
-      title: "All-Around Explorer",
-      badge: "AI HABIT STYLE",
-      caption: "From technical work to everyday decisions, you brought AI into every part of life.",
+      code: "UNFILTERED_CONFIDANT",
+      title: "Everyday Confidant",
+      badge: "NO LIMITS DUO",
+      caption: "Zero boundaries: from tough builds to random 2-second life questions, you told AI everything.",
     };
   }
   return {
-    code: "GO_TO_PARTNER",
-    title: "One Go-To Stack",
-    badge: "AI HABIT STYLE",
-    caption: "You leaned on one primary AI consistently across the entire year.",
+    code: "RIDE_OR_DIE",
+    title: "Day-One Ride or Die",
+    badge: "MAIN CHARACTER DUO",
+    caption: "No hopping around: you locked in with one companion from start to finish all year.",
   };
 }
 

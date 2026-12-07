@@ -89,14 +89,14 @@ export function FirstChatZoomSlide({
       </motion.div>
 
       <div className="space-y-1">
-        <p className="text-xs font-medium text-zinc-300">Let&apos;s start at the very beginning</p>
+        <p className="text-xs font-medium text-zinc-300">Remember our very first chat of the year?</p>
         <h3 className="text-xl font-bold tracking-tight text-white line-clamp-2 px-2">
           {firstTopic}
         </h3>
         <p className="font-mono text-[11px] text-indigo-300">
           {peakMonth && peakMonth !== "Full Year"
-            ? `Building toward your ${peakMonth} peak`
-            : "Where your full-year 2026 story kicked off"}
+            ? `That sparked a whole year ending in ${peakMonth}`
+            : "You & your AI before 2026 got chaotic"}
         </p>
       </div>
     </div>
@@ -512,10 +512,10 @@ export function ThrowbacksSlide({
     <div className="space-y-3 text-left px-1">
       <div className="text-center space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-300">
-          REWIND · MEMORY CHECK
+          SNAPCHAT MEMORIES · YOU &amp; YOUR BESTIE
         </p>
         <h3 className="text-xl font-black tracking-tight text-white">
-          Remember when...
+          Wait, remember THIS?
         </h3>
       </div>
 
@@ -538,7 +538,7 @@ export function ThrowbacksSlide({
       {sideQuest && (
         <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2 text-center">
           <p className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
-            Status check on your side quest
+            Be honest... did you ever finish this?
           </p>
           <p className="text-xs font-semibold text-white truncate mt-0.5">
             {sideQuest}
