@@ -24,6 +24,7 @@ import {
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
 import { wrappedAudio } from "@/lib/wrapped-audio";
+import { buildFriendChallengeUrl } from "@/lib/invite-challenge";
 import {
   renderActiveSlidePngBlob,
   STORY_THEMES,
@@ -264,9 +265,15 @@ export function WrappedDeck({
     if (!report || !activeSlide) return;
     setSharing(true);
 
-    const shareUrl = "https://aiwrapped2026.vercel.app";
+    const shareUrl =
+      activeSlide.kind === "wrapped_party"
+        ? buildFriendChallengeUrl(report)
+        : "https://aiwrapped2026.vercel.app";
     const slideName = activeSlide.title.replace(/^\d+\s*·\s*/, "");
-    const shareText = `My 2026 AI-Wrapped (${slideName})! Make yours at ${shareUrl}`;
+    const shareText =
+      activeSlide.kind === "wrapped_party"
+        ? `Compare your 2026 AI-Wrapped with mine & create yours: ${shareUrl}`
+        : `My 2026 AI-Wrapped (${slideName})! Make yours at ${shareUrl}`;
 
     try {
       const blob = await renderActiveSlidePngBlob({
@@ -844,7 +851,11 @@ export function WrappedDeck({
                   }}
                 />
               ) : activeSlide.kind === "wrapped_party" ? (
-                <WrappedPartySlide report={report} />
+                <WrappedPartySlide
+                  report={report}
+                  shaderCanvas={shaderCanvasRef.current}
+                  storyTheme={storyTheme}
+                />
               ) : (
                 <div className="space-y-3 text-center py-2">
                   <motion.p

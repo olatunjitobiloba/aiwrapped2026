@@ -427,7 +427,7 @@ export function classifyRelationshipStatus(input: {
       code: "MULTI_AI_BESTIES",
       title: "Group Chat Besties",
       badge: "YOU & EVERY AI",
-      caption: "You didn't just have one AI companion, you kept a whole group chat on speed dial all year.",
+      caption: "You didn't stick to one AI, you kept a whole group chat on speed dial all year.",
     };
   }
   if (input.isLateNight || input.behaviorCode === "LATE_NIGHT_DEEP") {
@@ -435,38 +435,38 @@ export function classifyRelationshipStatus(input: {
       code: "DAY_AND_NIGHT_BESTIE",
       title: "24/7 Bestie",
       badge: "NO DAYS OFF",
-      caption: "Daytime chaos plus deep midnight check-ins whenever a random thought wouldn't let you sleep.",
+      caption: "Daytime plans plus late-night chats whenever an idea kept you up.",
     };
   }
   if (input.behaviorCode === "TOUGH_EDITOR") {
     return {
       code: "HIGH_STANDARDS_DUO",
-      title: "Brutally Honest Duo",
+      title: "Honest Besties",
       badge: "NO FILTER",
-      caption: "You never settled for 'good enough' and kept pushing until we both got it right.",
+      caption: "You never settled for okay answers and kept pushing until it sounded right.",
     };
   }
   if (input.behaviorCode === "PROJECT_SHIPPER") {
     return {
       code: "CO_CONSPIRATORS",
-      title: "Partner in Crime",
-      badge: "BUILT IT TOGETHER",
-      caption: "You showed up with wild half-baked ideas and we turned them into real things all year.",
+      title: "Build Partners",
+      badge: "MADE IT REAL",
+      caption: "You brought half-baked ideas and together we turned them into finished work.",
     };
   }
   if (input.categoryCount >= 8 || input.behaviorCode === "MULTI_TOPIC_HOPPER") {
     return {
       code: "UNFILTERED_CONFIDANT",
-      title: "Everyday Confidant",
-      badge: "NO LIMITS DUO",
-      caption: "Zero boundaries: from tough builds to random 2-second life questions, you told AI everything.",
+      title: "Told AI Everything",
+      badge: "ZERO LIMITS",
+      caption: "From serious builds to random 2-second questions, you asked about everything.",
     };
   }
   return {
     code: "RIDE_OR_DIE",
-    title: "Day-One Ride or Die",
-    badge: "MAIN CHARACTER DUO",
-    caption: "No hopping around: you locked in with one companion from start to finish all year.",
+    title: "Day-One Bestie",
+    badge: "LOCKED IN",
+    caption: "No switching apps, you stayed locked in with one companion from start to finish.",
   };
 }
 
@@ -479,56 +479,56 @@ export function classifyPersona(input: {
 
   if (input.categories.length >= 9 || input.behaviorCode === "MULTI_TOPIC_HOPPER") {
     return {
-      title: "The Polymath",
+      title: "All-Rounder",
       clubName: "Everything At Once Club",
-      tagline: "From deep work to everyday life, no topic stayed off-limits.",
-      bookTitle: "Wait Let Me Ask AI About That",
+      tagline: "Work, school, life, random ideas. No topic was off-limits.",
+      bookTitle: "Wait Let Me Ask AI",
     };
   }
   if (input.isLateNight || input.behaviorCode === "LATE_NIGHT_DEEP") {
     return {
-      title: "Midnight Architect",
-      clubName: "2 AM Builders Club",
-      tagline: "Your sharpest questions arrived after the rest of the day slowed down.",
-      bookTitle: "One More Prompt Before Sleep",
+      title: "Night Owl",
+      clubName: "2 AM Crew",
+      tagline: "Your best ideas showed up late when everyone else was asleep.",
+      bookTitle: "One More Question Before Bed",
     };
   }
   if (topIds.includes("fashion") || topIds.includes("design") || topIds.includes("creative")) {
     return {
-      title: "Culture Curator",
-      clubName: "High Taste Society",
-      tagline: "You blended taste, ideas, and daily craft into one steady thread.",
-      bookTitle: "Making Taste Measurable",
+      title: "Creative Eye",
+      clubName: "Taste & Ideas Club",
+      tagline: "You mixed personal style, storytelling, and visuals all year.",
+      bookTitle: "Turning Ideas Into Taste",
     };
   }
   if (topIds.includes("technology") || topIds.includes("projects")) {
     return {
-      title: "Systems Builder",
+      title: "Project Builder",
       clubName: "Ship It Crew",
-      tagline: "You used AI as a workshop for turning ideas into finished projects.",
-      bookTitle: "Weekend Projects That Shipped",
+      tagline: "You used AI like a workshop to turn rough ideas into real things.",
+      bookTitle: "Ideas That Actually Shipped",
     };
   }
   if (topIds.includes("science") || topIds.includes("education")) {
     return {
-      title: "Deep Diver",
-      clubName: "Rabbit Hole Guild",
-      tagline: "One quick question never stayed one question for long.",
+      title: "Curious Mind",
+      clubName: "Deep Dive Club",
+      tagline: "One quick question never stayed just one question for long.",
       bookTitle: "How One Question Became Fifty",
     };
   }
   if (topIds.includes("finance") || topIds.includes("career")) {
     return {
-      title: "Life Strategist",
-      clubName: "Long Game Collective",
-      tagline: "You treated every decision, plan, and pitch like a playbook.",
-      bookTitle: "Running Numbers at Midnight",
+      title: "Big Planner",
+      clubName: "Long Game Crew",
+      tagline: "You mapped out every move, pitch, and next step ahead of time.",
+      bookTitle: "Planning Every Move",
     };
   }
   return {
-    title: "Focused Thinker",
-    clubName: "Daily Clarity Club",
-    tagline: "Steady habits across the whole year instead of random bursts.",
+    title: "Steady Thinker",
+    clubName: "Daily Habit Club",
+    tagline: "You showed up steadily all year instead of random bursts.",
     bookTitle: "Twelve Months In The Loop",
   };
 }
@@ -543,34 +543,34 @@ export function classifyThinkingAge(input: {
     return {
       age: 34,
       label: "AI Thinking Age",
-      caption: "Structured planner energy with long-term clarity.",
+      caption: "Calm, long-term planner energy in every chat.",
     };
   }
   if (input.styleCode === "DEEP_SOCRATIC" || input.topCategoryId === "science") {
     return {
       age: 29,
       label: "AI Thinking Age",
-      caption: "You rarely settle for the surface answer without asking why.",
+      caption: "You never take the first answer without asking why.",
     };
   }
   if (input.categoryCount >= 8 || input.styleCode === "BRAINSTORMER") {
     return {
       age: 22,
       label: "AI Thinking Age",
-      caption: "Restless curiosity hopping across fresh ideas all year.",
+      caption: "Curious and fast, jumping across fresh ideas all year.",
     };
   }
   if (input.isLateNight) {
     return {
       age: 25,
       label: "AI Thinking Age",
-      caption: "Night-owl energy turning late ideas into real momentum.",
+      caption: "Late-night energy turning quick thoughts into real progress.",
     };
   }
   return {
     age: 26,
     label: "AI Thinking Age",
-    caption: "Balanced mix of fast daily answers and deeper craft.",
+    caption: "Easy mix of quick daily answers and deeper projects.",
   };
 }
 
@@ -581,47 +581,47 @@ export function classifyPromptStyle(
   if (styleCode === "ITERATIVE_CRITIC" || correctionCount >= 35) {
     return {
       code: "TOUGH_EDITOR",
-      title: "Tough Editor",
+      title: "Picky Editor",
       badge: "HIGH STANDARDS",
-      caption: "You never accept draft one when draft three can be cleaner.",
+      caption: "You rarely accept the first answer when the third one is cleaner.",
     };
   }
   if (styleCode === "DEEP_SOCRATIC") {
     return {
       code: "SOCRATIC_THINKER",
-      title: "Socratic Thinker",
-      badge: "WHY CHAIN",
-      caption: "Every answer sparks two sharper follow-up questions.",
+      title: "Always Asking Why",
+      badge: "DEEP DIVER",
+      caption: "Every answer you get sparks two more follow-up questions.",
     };
   }
   if (styleCode === "BRAINSTORMER") {
     return {
       code: "IDEA_MACHINE",
       title: "Idea Machine",
-      badge: "HIGH VOLUME",
-      caption: "You throw ten wild angles at the wall until the best one sticks.",
+      badge: "NONSTOP IDEAS",
+      caption: "You try ten angles fast until the best one clicks.",
     };
   }
   if (styleCode === "VOICE_STREAM") {
     return {
       code: "STREAM_THINKER",
-      title: "Stream Thinker",
-      badge: "OUT LOUD",
-      caption: "You think through messy ideas live and sort them mid-chat.",
+      title: "Think-Out-Loud",
+      badge: "RAW THOUGHTS",
+      caption: "You type messy thoughts live and sort them out as you go.",
     };
   }
   if (styleCode === "FACT_CHECKER") {
     return {
       code: "PROOF_SEEKER",
-      title: "Proof Seeker",
-      badge: "VERIFY FIRST",
-      caption: "You ask for sources, tradeoffs, and edge cases before deciding.",
+      title: "Fact Checker",
+      badge: "CHECK FIRST",
+      caption: "You always ask for proof and tradeoffs before picking a side.",
     };
   }
   return {
     code: "DIRECT_COMMANDER",
-    title: "Direct Commander",
+    title: "Straight To The Point",
     badge: "NO FLUFF",
-    caption: "Short prompts, clear goals, zero wasted words.",
+    caption: "Short messages, clear point, zero wasted words.",
   };
 }

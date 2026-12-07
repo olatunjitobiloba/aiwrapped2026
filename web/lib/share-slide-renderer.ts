@@ -2,6 +2,7 @@
 
 import type { WrappedReportPayload, WrappedSlide } from "./types";
 import type { ChromaFraming } from "@/components/chroma-shader-canvas";
+import { buildFriendChallengeData } from "./invite-challenge";
 
 export type StoryThemeId = "auto" | "chroma" | "emerald" | "coral" | "noir";
 
@@ -356,7 +357,7 @@ export async function renderActiveSlidePngBlob({
 
     ctx.fillStyle = "#6EE7B7";
     ctx.font = "700 26px monospace";
-    ctx.fillText(report.global_rank?.badge || "GLOBAL AI RANK", cx, 512);
+    ctx.fillText(report.global_rank?.badge || "HOW ACTIVE YOU WERE", cx, 512);
 
     ctx.fillStyle = "#D4D4D8";
     ctx.font = "500 30px sans-serif";
@@ -388,7 +389,7 @@ export async function renderActiveSlidePngBlob({
     ctx.textAlign = "left";
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "600 24px monospace";
-    ctx.fillText("AI MASTERY SCORE", 232, 1025);
+    ctx.fillText("ACTIVITY SCORE", 232, 1025);
     ctx.textAlign = "right";
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "900 36px monospace";
@@ -432,17 +433,17 @@ export async function renderActiveSlidePngBlob({
 
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "700 26px monospace";
-    ctx.fillText("GLOBAL AI PULSE  ·  2026", cx, 905);
+    ctx.fillText("EVERYONE ON AI IN 2026", cx, 905);
 
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "900 108px sans-serif";
-    ctx.fillText("309,928,412", cx, 1030, 880);
+    ctx.fillText("309M+ chats", cx, 1030, 880);
 
     ctx.fillStyle = "#D4D4D8";
     ctx.font = "500 34px sans-serif";
     drawWrappedText(
       ctx,
-      `questions & messages sent worldwide, including your ${report.total_prompts.toLocaleString()}.`,
+      `People sent 309M+ messages to AI worldwide this year, and ${report.total_prompts.toLocaleString()} were yours.`,
       cx,
       1115,
       820,
@@ -701,10 +702,26 @@ export async function renderActiveSlidePngBlob({
       ctx.font = "600 26px monospace";
       ctx.fillText(slide.detail, cx, bot + 42, 820);
     }
+  } else if (slide.kind === "thinking_age") {
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "600 36px sans-serif";
+    ctx.fillText("My AI thinking age", cx, 670);
+
+    ctx.fillStyle = "#A5B4FC";
+    ctx.font = "900 245px sans-serif";
+    ctx.fillText(slide.stat || String(report.thinking_age?.age ?? 25), cx, 935);
+
+    ctx.fillStyle = "#E4E4E7";
+    ctx.font = "500 36px sans-serif";
+    drawWrappedText(ctx, slide.subtitle, cx, 1045, 780, 48, 2);
+
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "500 26px monospace";
+    ctx.fillText("Based on your favorite topics and chat hours", cx, 1175, 840);
   } else if (slide.kind === "thinking_place") {
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "700 26px monospace";
-    ctx.fillText("YOUR THINKING SANCTUARY", cx, 470);
+    ctx.fillText("WHERE YOU LOCKED IN", cx, 470);
 
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "800 66px sans-serif";
@@ -1123,8 +1140,7 @@ export async function renderActiveSlidePngBlob({
       ctx.fillRect(210 + b * 15, 1485, bw, 76);
     }
   } else if (slide.kind === "summary_poster") {
-    const topCats = (report.life_categories ?? []).slice(0, 5);
-    const topAIs = report.provider_breakdown.slice(0, 3);
+    const topAI = report.provider_breakdown[0];
     const cardFill =
       posterTheme === 1
         ? "rgba(49, 46, 129, 0.72)"
@@ -1133,77 +1149,77 @@ export async function renderActiveSlidePngBlob({
         : "rgba(0, 0, 0, 0.62)";
 
     ctx.fillStyle = cardFill;
-    fillRoundRect(ctx, 108, 490, 864, 880, 42);
+    fillRoundRect(ctx, 108, 490, 864, 830, 42);
     ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,0.22)";
     ctx.lineWidth = 3;
     ctx.stroke();
 
     ctx.textAlign = "left";
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("2026 AI SNAPSHOT", 160, 565);
+
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 38px sans-serif";
-    ctx.fillText(report.archetype, 160, 575, 450);
+    ctx.font = "900 50px sans-serif";
+    ctx.fillText(report.archetype, 160, 628, 520);
 
     ctx.textAlign = "right";
     ctx.fillStyle = theme.accent;
-    ctx.font = "600 26px monospace";
-    ctx.fillText(report.relationship_status?.title || "AIwrapped 2026", 920, 575, 320);
+    ctx.font = "700 26px monospace";
+    ctx.fillText(report.relationship_status?.title || "AI Bestie", 920, 628, 280);
 
     ctx.strokeStyle = "rgba(255,255,255,0.14)";
     ctx.beginPath();
-    ctx.moveTo(160, 615);
-    ctx.lineTo(920, 615);
+    ctx.moveTo(160, 675);
+    ctx.lineTo(920, 675);
     ctx.stroke();
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "700 22px monospace";
-    ctx.fillText("TOP CATEGORIES", 160, 685);
-    ctx.fillText("AI STACK", 560, 685);
+    ctx.fillText("TOP AI USED", 160, 755);
+    ctx.fillText("PEAK MONTH", 560, 755);
 
-    topCats.forEach((cat, idx) => {
-      const y = 750 + idx * 66;
-      ctx.fillStyle = "#71717A";
-      ctx.font = "700 24px monospace";
-      ctx.fillText(`${idx + 1}`, 160, y);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "600 30px sans-serif";
-      ctx.fillText(cat.name, 205, y, 330);
-    });
-
-    topAIs.forEach((ai, idx) => {
-      const y = 750 + idx * 66;
-      ctx.fillStyle = "#71717A";
-      ctx.font = "700 24px monospace";
-      ctx.fillText(`${idx + 1}`, 560, y);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "600 30px sans-serif";
-      ctx.fillText(`${ai.display_name} (${ai.share_pct}%)`, 605, y, 315);
-    });
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 38px sans-serif";
+    ctx.fillText(
+      topAI ? `${topAI.display_name} (${topAI.share_pct}%)` : report.top_provider,
+      160,
+      812,
+      360
+    );
+    ctx.fillStyle = "#6EE7B7";
+    ctx.fillText(report.peak_month || "Full Year", 560, 812, 340);
 
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "700 22px monospace";
-    ctx.fillText("PEAK MONTH", 560, 995);
-    ctx.fillStyle = "#6EE7B7";
-    ctx.font = "800 34px sans-serif";
-    ctx.fillText(report.peak_month || "October", 560, 1045, 340);
+    ctx.fillText("MESSAGES SENT", 160, 945);
+    ctx.fillText("THINKING AGE", 560, 945);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 52px monospace";
+    ctx.fillText(report.total_prompts.toLocaleString(), 160, 1012);
+    ctx.fillStyle = theme.accent;
+    ctx.fillText(`${report.thinking_age?.age ?? 25} yrs`, 560, 1012);
 
     ctx.strokeStyle = "rgba(255,255,255,0.14)";
     ctx.beginPath();
-    ctx.moveTo(160, 1145);
-    ctx.lineTo(920, 1145);
+    ctx.moveTo(160, 1095);
+    ctx.lineTo(920, 1095);
     ctx.stroke();
 
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "700 22px monospace";
-    ctx.fillText("MESSAGES SENT", 160, 1215);
-    ctx.fillText("THINKING AGE", 560, 1215);
+    ctx.fillText("GLOBAL RANK", 160, 1165);
+    ctx.fillText("STYLE", 560, 1165);
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "900 44px monospace";
-    ctx.fillText(report.total_prompts.toLocaleString(), 160, 1280);
-    ctx.fillStyle = theme.accent;
-    ctx.fillText(`${report.thinking_age?.age ?? 25} yrs`, 560, 1280);
+    ctx.font = "800 34px sans-serif";
+    ctx.fillText(report.global_rank?.percentile || "Top 5%", 160, 1222, 350);
+    ctx.fillText(report.prompt_style?.title || "Direct", 560, 1222, 340);
+  } else if (slide.kind === "wrapped_party") {
+    drawChallengeInviteBody(ctx, report, theme.accent);
   } else {
     if (slide.setupLine) {
       ctx.fillStyle = "#D4D4D8";
@@ -1226,6 +1242,103 @@ export async function renderActiveSlidePngBlob({
     }
   }
 
+  paintSpotifyFooter(ctx, theme.accent);
+
+  return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
+}
+
+function drawChallengeInviteBody(
+  ctx: CanvasRenderingContext2D,
+  report: WrappedReportPayload,
+  accentHex: string
+) {
+  const challenge = buildFriendChallengeData(report);
+  const cx = 540;
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#6EE7B7";
+  ctx.font = "700 26px monospace";
+  ctx.fillText("2026 AI WRAPPED CHALLENGE", cx, 430);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "900 66px sans-serif";
+  drawWrappedText(ctx, "Compare your 2026 AI year with mine", cx, 520, 840, 76, 2);
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
+  fillRoundRect(ctx, 112, 680, 856, 700, 42);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = accentHex;
+  ctx.font = "700 24px monospace";
+  ctx.fillText("MY 2026 VIBE", cx, 760);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "900 58px sans-serif";
+  ctx.fillText(challenge.archetype, cx, 835, 780);
+
+  ctx.fillStyle = "#D4D4D8";
+  ctx.font = "600 30px sans-serif";
+  ctx.fillText(`${challenge.duo}  ·  ${challenge.rank}`, cx, 895, 780);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.beginPath();
+  ctx.moveTo(164, 945);
+  ctx.lineTo(916, 945);
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#A1A1AA";
+  ctx.font = "700 22px monospace";
+  ctx.fillText("TOP AI USED", 168, 1020);
+  ctx.fillText("THINKING AGE", 560, 1020);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 38px sans-serif";
+  ctx.fillText(`${challenge.topAi} (${challenge.topAiPct}%)`, 168, 1076, 360);
+  ctx.fillStyle = "#A5B4FC";
+  ctx.fillText(`${challenge.thinkingAge} yrs`, 560, 1076, 320);
+
+  ctx.fillStyle = "#A1A1AA";
+  ctx.font = "700 22px monospace";
+  ctx.fillText("MESSAGES", 168, 1190);
+  ctx.fillText("PEAK MONTH", 560, 1190);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 38px sans-serif";
+  ctx.fillText(challenge.messages.toLocaleString(), 168, 1246, 360);
+  ctx.fillStyle = "#6EE7B7";
+  ctx.fillText(challenge.peakMonth, 560, 1246, 320);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 32px sans-serif";
+  ctx.fillText("Tap link to see yours & score our match ->", cx, 1495, 860);
+}
+
+/**
+ * Renders the Spotify-style Friend Challenge Invite Card PNG image.
+ */
+export async function renderChallengeInvitePngBlob({
+  report,
+  shaderCanvas,
+  themeId = "auto",
+}: {
+  report: WrappedReportPayload;
+  shaderCanvas: HTMLCanvasElement | null;
+  themeId?: StoryThemeId;
+}): Promise<Blob | null> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const theme = STORY_THEMES.find((t) => t.id === themeId) ?? STORY_THEMES[0];
+  paintSpotifyChromaBackdrop(ctx, themeId, "sonar", shaderCanvas);
+  drawChallengeInviteBody(ctx, report, theme.accent);
   paintSpotifyFooter(ctx, theme.accent);
 
   return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));

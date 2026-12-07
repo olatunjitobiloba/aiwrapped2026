@@ -2,9 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Sparkles, Trophy, Users } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Share2, Sparkles, Trophy, Users } from "lucide-react";
 import { springFluid } from "@/lib/motion";
 import type { LifeCategoryShowcase, WrappedReportPayload } from "@/lib/types";
+import {
+  buildFriendChallengeUrl,
+  decodeFriendChallengeParam,
+  scoreFriendChemistry,
+} from "@/lib/invite-challenge";
+import {
+  renderChallengeInvitePngBlob,
+  type StoryThemeId,
+} from "@/lib/share-slide-renderer";
 import { AIReceiptCard } from "./ai-receipt-card";
 import { CreatorCredits } from "./creator-credits";
 import { AITimelineChart } from "./wrapped-motion-layers";
@@ -37,16 +46,16 @@ export function GlobePulseSlide({ userTurns }: { userTurns: number }) {
         </svg>
       </motion.div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5 px-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400">
-          Global AI Pulse · 2026
+          Everyone Using AI in 2026
         </p>
         <div className="text-[clamp(1.7rem,6.8vw,2.2rem)] font-black tracking-[-0.03em] tabular-nums text-white">
           {globalCount.toLocaleString()}
         </div>
-        <p className="text-xs text-zinc-300">
-          questions &amp; messages sent worldwide, including your{" "}
-          <span className="font-semibold text-white">{userTurns.toLocaleString()}</span>.
+        <p className="text-xs text-zinc-300 leading-relaxed max-w-[30ch] mx-auto">
+          People asked AI 309M+ questions around the world this year.{" "}
+          <span className="font-semibold text-white">{userTurns.toLocaleString()}</span> of them were yours.
         </p>
       </div>
 
@@ -126,10 +135,10 @@ export function GlobalRankSlide({
       <div className="space-y-1">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 font-mono text-[10px] font-bold tracking-widest text-emerald-300">
           <Trophy className="h-3 w-3" />
-          {badge || "GLOBAL AI RANK"}
+          {badge || "HOW ACTIVE YOU WERE"}
         </span>
         <p className="text-xs font-medium text-zinc-300">
-          Across {totalMessages.toLocaleString()} messages in 2026
+          Based on {totalMessages.toLocaleString()} messages in 2026
         </p>
       </div>
 
@@ -150,7 +159,7 @@ export function GlobalRankSlide({
       <div className="mx-auto max-w-[260px] rounded-2xl border border-white/15 bg-black/45 px-4 py-3 backdrop-blur-md space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-            AI Mastery Score
+            Activity Score
           </span>
           <span className="font-mono text-sm font-black text-white tabular-nums">
             {score} / 100
@@ -231,7 +240,7 @@ export function ThinkingPlaceSlide({
     >
       <div className="space-y-0.5 min-w-0">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          Your Thinking Sanctuary
+          Where You Locked In
         </p>
         <h3 className="text-lg font-bold tracking-tight text-white line-clamp-1">{place}</h3>
       </div>
@@ -410,24 +419,101 @@ export function AITwinGlobeSlide({
 /**
  * Slide 18: Play Wrapped Party (Compare Chemistry % with a Friend).
  */
-export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) {
-  const [copiedInvite, setCopiedInvite] = useState(false);
+export function WrappedPartySlide({
+  report,
+  shaderCanvas,
+  storyTheme = "auto",
+}: {
+  report: WrappedReportPayload;
+  shaderCanvas?: HTMLCanvasElement | null;
+  storyTheme?: StoryThemeId;
+}) {
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [sharingCard, setSharingCard] = useState(false);
   const [friendText, setFriendText] = useState("");
   const [matchPct, setMatchPct] = useState<number | null>(null);
 
-  const inviteSnippet = `My 2026 AIwrapped: ${report.archetype} | Status: ${
-    report.relationship_status?.title || "Open Relationship"
-  } | Top: ${(report.life_categories ?? []).slice(0, 3).map((c) => c.name).join(", ")}`;
+  const challengeUrl = buildFriendChallengeUrl(report);
+
+  async function handleShareInviteCard() {
+    if (sharingCard) return;
+    setSharingCard(true);
+    try {
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
+      }
+      const blob = await renderChallengeInvitePngBlob({
+        report,
+        shaderCanvas: shaderCanvas ?? null,
+        themeId: storyTheme,
+      });
+      if (!blob) return;
+
+      const fileName = "ai-wrapped-2026-challenge.png";
+      const file = new File([blob], fileName, { type: "image/png" });
+      const nav = navigator as Navigator & {
+        canShare?: (data: { files?: File[]; url?: string; text?: string; title?: string }) => boolean;
+      };
+      const shareText = `Compare your 2026 AI-Wrapped with mine & make yours: ${challengeUrl}`;
+
+      if (
+        typeof nav.share === "function" &&
+        nav.canShare?.({ files: [file], url: challengeUrl, text: shareText })
+      ) {
+        await nav.share({
+          title: "Compare our 2026 AI-Wrapped!",
+          text: shareText,
+          url: challengeUrl,
+          files: [file],
+        });
+      } else if (typeof nav.share === "function" && nav.canShare?.({ files: [file] })) {
+        await nav.share({
+          title: "Compare our 2026 AI-Wrapped!",
+          files: [file],
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = fileName;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2600);
+    } catch {
+      // User cancelled share sheet
+    } finally {
+      setSharingCard(false);
+    }
+  }
 
   function handleCompare() {
-    const clean = friendText.trim().toLowerCase();
+    const clean = friendText.trim();
     if (!clean) return;
+
+    // Support pasting either a friend's shared ?friend=... URL or plain summary text
+    try {
+      if (clean.includes("friend=")) {
+        const parsedUrl = new URL(clean.startsWith("http") ? clean : `https://x.com/${clean}`);
+        const decoded = decodeFriendChallengeParam(parsedUrl.searchParams.get("friend"));
+        const score = decoded ? scoreFriendChemistry(decoded, report) : null;
+        if (score !== null) {
+          setMatchPct(score);
+          return;
+        }
+      }
+    } catch {
+      // Fall back to text comparison below
+    }
+
+    const lower = clean.toLowerCase();
     const myCats = (report.life_categories ?? []).map((c) => c.name.toLowerCase());
     let hits = 0;
     for (const c of myCats) {
-      if (clean.includes(c.split(" ")[0])) hits += 1;
+      if (lower.includes(c.split(" ")[0])) hits += 1;
     }
-    const base = 58 + hits * 11 + (clean.length % 17);
+    const base = 58 + hits * 11 + (lower.length % 17);
     setMatchPct(Math.min(98, base));
   }
 
@@ -441,28 +527,40 @@ export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) 
       <div className="space-y-1">
         <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-0.5 font-mono text-[10px] text-emerald-300">
           <Users className="h-3 w-3" />
-          WRAPPED PARTY
+          FRIEND CHALLENGE
         </span>
         <h3 className="text-xl font-bold tracking-tight text-white">
           Compare with a friend
         </h3>
         <p className="text-xs text-zinc-300 line-clamp-2">
-          Copy your code or paste a friend&apos;s summary to score your AI match.
+          Share your invite card &amp; link so a friend can view yours and create their own.
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={async () => {
-          await navigator.clipboard.writeText(inviteSnippet);
-          setCopiedInvite(true);
-          setTimeout(() => setCopiedInvite(false), 2000);
-        }}
-        className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200"
-      >
-        {copiedInvite ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-        {copiedInvite ? "Copied challenge!" : "Copy invite challenge"}
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button
+          type="button"
+          disabled={sharingCard}
+          onClick={() => void handleShareInviteCard()}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 disabled:opacity-60"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+          {sharingCard ? "Saving Card..." : "Share Challenge Card"}
+        </button>
+
+        <button
+          type="button"
+          onClick={async () => {
+            await navigator.clipboard.writeText(challengeUrl);
+            setCopiedLink(true);
+            setTimeout(() => setCopiedLink(false), 2200);
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/15"
+        >
+          {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+          {copiedLink ? "Link copied!" : "Copy link"}
+        </button>
+      </div>
 
       <div className="space-y-2 pt-1">
         <div className="flex gap-1.5">
@@ -470,7 +568,7 @@ export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) 
             type="text"
             value={friendText}
             onChange={(e) => setFriendText(e.target.value)}
-            placeholder="Paste friend's AIwrapped line..."
+            placeholder="Paste friend's challenge link..."
             className="flex-1 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none"
           />
           <button
@@ -489,7 +587,7 @@ export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) 
             className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {matchPct}% AI Chemistry Match
+            {matchPct}% AI Match
           </motion.div>
         )}
       </div>

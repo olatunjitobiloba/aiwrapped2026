@@ -851,8 +851,7 @@ export function SummaryPosterSlide({
   themeIdx: number;
   onThemeChange: (idx: number) => void;
 }) {
-  const topCats = (report.life_categories ?? []).slice(0, 5);
-  const topAIs = report.provider_breakdown.slice(0, 3);
+  const topAI = report.provider_breakdown[0];
   const themes = [
     { name: "Bento", bg: "bg-black/55 border-white/15" },
     {
@@ -870,57 +869,66 @@ export function SummaryPosterSlide({
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
-      <div className={`rounded-2xl border p-4 text-left backdrop-blur-md space-y-2.5 ${activeTheme.bg}`}>
-        <div className="flex items-center justify-between border-b border-white/10 pb-2">
-          <span className="text-xs font-bold tracking-tight text-white">{report.archetype}</span>
-          <span className="font-mono text-[10px] text-indigo-300">
-            {report.relationship_status?.title || "AIwrapped 2026"}
+      <div className={`rounded-2xl border p-4 text-left backdrop-blur-md space-y-3 ${activeTheme.bg}`}>
+        <div className="flex items-center justify-between border-b border-white/10 pb-2.5 gap-2">
+          <div className="min-w-0">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+              2026 Snapshot
+            </p>
+            <span className="text-sm font-black tracking-tight text-white truncate block">
+              {report.archetype}
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-indigo-300 shrink-0">
+            {report.relationship_status?.title || "AI Bestie"}
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-[11px]">
-          <div className="space-y-1 min-w-0">
+          <div className="min-w-0">
             <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
-              Top Categories
+              Top AI Used
             </p>
-            {topCats.map((cat, idx) => (
-              <div key={cat.id} className="flex items-center gap-1.5 min-w-0">
-                <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
-                <span className="truncate font-medium text-white">{cat.name}</span>
-              </div>
-            ))}
+            <p className="font-bold text-white truncate">
+              {topAI ? `${topAI.display_name} (${topAI.share_pct}%)` : report.top_provider}
+            </p>
           </div>
-
-          <div className="space-y-1 min-w-0">
-            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">AI Stack</p>
-            {topAIs.map((ai, idx) => (
-              <div key={`${ai.provider}-${idx}`} className="flex items-center gap-1.5 min-w-0">
-                <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
-                <span className="truncate font-medium text-white">{ai.display_name}</span>
-              </div>
-            ))}
-            <div className="pt-1">
-              <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
-                Peak Month
-              </p>
-              <p className="font-semibold text-emerald-300 truncate">
-                {report.peak_month || "October"}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+              Peak Month
+            </p>
+            <p className="font-bold text-emerald-300 truncate">
+              {report.peak_month || "Full Year"}
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2 text-[11px]">
+        <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5 text-[11px]">
           <div>
             <span className="font-mono text-[9px] uppercase text-zinc-400">Messages Sent</span>
-            <p className="font-mono font-bold text-white tabular-nums">
+            <p className="font-mono text-base font-black text-white tabular-nums">
               {report.total_prompts.toLocaleString()}
             </p>
           </div>
           <div>
             <span className="font-mono text-[9px] uppercase text-zinc-400">Thinking Age</span>
-            <p className="font-mono font-bold text-[#A5B4FC] tabular-nums">
+            <p className="font-mono text-base font-black text-[#A5B4FC] tabular-nums">
               {report.thinking_age?.age ?? 25} yrs
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5 text-[11px]">
+          <div className="min-w-0">
+            <span className="font-mono text-[9px] uppercase text-zinc-400">Global Rank</span>
+            <p className="font-semibold text-white truncate">
+              {report.global_rank?.percentile || "Top 5%"}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <span className="font-mono text-[9px] uppercase text-zinc-400">Chat Style</span>
+            <p className="font-semibold text-white truncate">
+              {report.prompt_style?.title || "Direct"}
             </p>
           </div>
         </div>

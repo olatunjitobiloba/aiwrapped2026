@@ -7,9 +7,16 @@ import {
   Sparkles,
   AlertCircle,
   MessageSquarePlus,
+  Users,
+  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { springFluid } from "@/lib/motion";
+import {
+  decodeFriendChallengeParam,
+  scoreFriendChemistry,
+  type FriendChallengePayload,
+} from "@/lib/invite-challenge";
 import {
   PROVIDERS,
   isPaidOnlyProvider,
@@ -367,7 +374,7 @@ function buildLocalWrappedReport(
       title: "01 · 2026 AI-Wrapped",
       setupLine: "You & your AI, all year long",
       stat: "2026",
-      subtitle: `${lifeCategories.length} eras · ${accounts.length} companion${accounts.length === 1 ? "" : "s"}`,
+      subtitle: `${lifeCategories.length} topics · ${accounts.length} AI${accounts.length === 1 ? "" : "s"}`,
       detail: `Main vibe: ${archetype}`,
       accent: "indigo",
     },
@@ -375,7 +382,7 @@ function buildLocalWrappedReport(
       id: "first_chat_zoom",
       kind: "first_chat_zoom",
       title: "02 · Day One",
-      setupLine: "Remember where we started?",
+      setupLine: "Remember where it all began?",
       stat: seasonalEras[0].highlight,
       subtitle: firstSeenLabel,
       detail: peakMonth,
@@ -386,76 +393,46 @@ function buildLocalWrappedReport(
       kind: "escalating_counter",
       counterTarget: displayTally,
       counterUnit: tallyUnit,
-      title: "03 · We Talked",
+      title: "03 · Total Chats",
       setupLine: "You really told me everything",
       stat: String(displayTally),
-      subtitle: `Around ${displayHours} hours brainstorming together`,
-      detail: peakMonth && peakMonth !== "Full Year" ? `Peak chaos: ${peakMonth}` : "All 2026 long",
+      subtitle: `About ${displayHours} hours chatting together`,
+      detail: peakMonth && peakMonth !== "Full Year" ? `Busiest month: ${peakMonth}` : "All 2026 long",
       accent: "indigo",
     },
     {
       id: "global_rank",
       kind: "global_rank",
-      title: "04 · Bestie Brags",
-      setupLine: "Where you stand globally",
+      title: "04 · Your Rank",
+      setupLine: "How active you were",
       stat: globalRank.percentile,
-      statusBadge: globalRank.badge,
-      subtitle: `${globalRank.score}/100 Mastery Score`,
+      statusBadge: "HOW ACTIVE YOU WERE",
+      subtitle: `${globalRank.score}/100 Activity Score`,
       detail: globalRank.top_category_rank,
       accent: "emerald",
     },
     {
       id: "globe_pulse",
       kind: "globe_pulse",
-      title: "05 · Global Wave",
-      setupLine: "Everyone had AI this year",
+      title: "05 · Everyone on AI",
+      setupLine: "The whole world asked AI this year",
       stat: "2026",
-      subtitle: "Here was our slice of the global wave",
-      detail: `${displayTally.toLocaleString()} messages together`,
+      subtitle: "Here was your share of those chats",
+      detail: `${displayTally.toLocaleString()} messages by you`,
       accent: "indigo",
     },
     {
       id: "category_count",
       kind: "category_count",
-      title: "06 · Rabbit Holes",
-      setupLine: "Look at everything we got into",
+      title: "06 · All Your Topics",
+      setupLine: "Everything you brought up in 2026",
       stat: String(lifeCategories.length),
-      subtitle: "Different sides of your life in 2026",
+      subtitle: "different areas of your life",
       pills: lifeCategories.slice(0, 8).map((c) => c.name),
-      detail: "From serious builds to random 2-second questions",
+      detail: "From big projects to quick everyday questions",
       accent: "emerald",
     },
-    {
-      id: "top_categories",
-      kind: "ranked_list",
-      title: "07 · Greatest Hits",
-      setupLine: "What we couldn't stop talking about",
-      stat: "Our Top 5",
-      subtitle: "Tap any vibe to peek inside",
-      items: lifeCategories.slice(0, 5).map((c) => ({
-        label: c.name,
-        meta: `${c.highlights.length} memories`,
-        pct: c.share_pct,
-        accent: c.accent,
-        highlights: c.highlights.slice(0, 3),
-      })),
-      accent: "indigo",
-    },
   ];
-
-  // (Skipped repetitive middle category spotlights; highlights stay inside Our Top 5, Top 5 Pack cards & All Highlights)
-
-  // 4-Season Evolution (Early to Late 2026)
-  slides.push({
-    id: "seasonal_eras",
-    kind: "seasonal_eras",
-    title: `${String(slides.length + 1).padStart(2, "0")} · Four Seasons`,
-    setupLine: "How your interests shifted",
-    stat: "Full Year 2026",
-    subtitle: "How your year evolved",
-    eras: seasonalEras,
-    accent: "indigo",
-  });
 
   // Clear best-friend AI duo dynamic
   slides.push({
@@ -466,17 +443,41 @@ function buildLocalWrappedReport(
     stat: relationshipStatus.title,
     statusBadge: relationshipStatus.badge,
     subtitle: relationshipStatus.caption,
-    detail: `Main companion: ${topProvider}`,
+    detail: `Top AI: ${topProvider}`,
     accent: "violet",
   });
 
-  // Optional Thinking Sanctuary ONLY when timestamps were verified from real logs/exports
+  // Standalone Spotify-style AI Thinking Age slide (clean big number, no repeated Top 5 list)
+  slides.push({
+    id: "thinking_age",
+    kind: "thinking_age",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Thinking Age`,
+    setupLine: "How old your chat style feels",
+    stat: String(thinkingAge.age),
+    subtitle: thinkingAge.caption,
+    detail: `${lifeCategories.length} topics across 2026`,
+    accent: "indigo",
+  });
+
+  // 4-Season Evolution (Early to Late 2026)
+  slides.push({
+    id: "seasonal_eras",
+    kind: "seasonal_eras",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Four Seasons`,
+    setupLine: "How your focus changed across the year",
+    stat: "Full Year 2026",
+    subtitle: "Your year in 4 seasons",
+    eras: seasonalEras,
+    accent: "indigo",
+  });
+
+  // Optional Lock-In Window ONLY when timestamps were verified from real logs/exports
   if (hasVerifiedTiming) {
     slides.push({
       id: "thinking_place",
       kind: "thinking_place",
       title: `${String(slides.length + 1).padStart(2, "0")} · Peak Window`,
-      setupLine: favoriteDay ? `Most active on ${favoriteDay}s` : "Verified from your timestamps",
+      setupLine: favoriteDay ? `Most active on ${favoriteDay}s` : "Verified from your chat times",
       stat: sanctuary.place,
       subtitle: sanctuary.vibe,
       detail: sanctuary.time,
@@ -488,10 +489,10 @@ function buildLocalWrappedReport(
   slides.push({
     id: "throwbacks",
     kind: "throwbacks",
-    title: `${String(slides.length + 1).padStart(2, "0")} · Remember When`,
-    setupLine: "Straight from your 2026 history",
+    title: `${String(slides.length + 1).padStart(2, "0")} · 2026 Rewind`,
+    setupLine: "Moments straight from your chat history",
     stat: "Remember when...",
-    subtitle: "Moments you might have forgotten",
+    subtitle: "Things you almost forgot asking",
     pills: throwbackMemories.slice(0, 3),
     detail: `Still thinking about: ${abandonedProject}`,
     accent: "indigo",
@@ -502,18 +503,18 @@ function buildLocalWrappedReport(
     id: "prompt_style",
     kind: "standard",
     title: `${String(slides.length + 1).padStart(2, "0")} · Your Line`,
-    setupLine: "Yes, I noticed you literally always say...",
+    setupLine: "You said this phrase nonstop...",
     stat: `"${topPhrases[0]}"`,
     subtitle: promptStyle.caption,
     detail: `Unfinished idea check: ${abandonedProject}`,
     accent: "emerald",
   });
 
-  // Flippable Top 5 Trading Card Pack
+  // Single Dedicated Top 5 Trading Card Pack (kept ONCE so Top 5 never repeats in 3 places)
   slides.push({
     id: "trading_cards",
     kind: "trading_cards",
-    title: `${String(slides.length + 1).padStart(2, "0")} · Top 5 Pack`,
+    title: `${String(slides.length + 1).padStart(2, "0")} · Your Top 5`,
     setupLine: "Tap card to flip",
     stat: "Your Top 5",
     subtitle: "Swipe or tap arrows to browse",
@@ -521,11 +522,11 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
-  // In-Card 2026 AI Timeline & Top AIs
+  // In-Card 2026 AI Timeline & Ranked AI Percentages
   slides.push({
     id: "ai_timeline",
     kind: "ai_timeline",
-    title: `${String(slides.length + 1).padStart(2, "0")} · AI Timeline`,
+    title: `${String(slides.length + 1).padStart(2, "0")} · Timeline & AIs`,
     setupLine: "How 2026 moved month by month",
     stat: peakMonth || "Full Year",
     subtitle: firstSeenLabel,
@@ -533,14 +534,14 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
-  // In-Card All Categories & 7-10 Highlights Explorer
+  // In-Card Full Topics & Highlights Explorer
   slides.push({
     id: "all_categories",
     kind: "all_categories",
-    title: `${String(slides.length + 1).padStart(2, "0")} · All Highlights`,
-    setupLine: `${lifeCategories.length} categories across 2026`,
+    title: `${String(slides.length + 1).padStart(2, "0")} · All Topics`,
+    setupLine: `Every highlight across all ${lifeCategories.length} topics`,
     stat: "All Topics",
-    subtitle: "Browse every highlight inside this card",
+    subtitle: "Tap any topic to inspect details",
     items: lifeCategories.slice(0, 5).map((c) => ({
       label: c.name,
       meta: `${c.highlights.length} highlights`,
@@ -550,7 +551,7 @@ function buildLocalWrappedReport(
     accent: "emerald",
   });
 
-  // In-Card Thermal AI Receipt (Themeable + Downloadable PNG)
+  // In-Card Thermal AI Receipt
   slides.push({
     id: "ai_receipt",
     kind: "ai_receipt",
@@ -566,32 +567,27 @@ function buildLocalWrappedReport(
     accent: "amber",
   });
 
-  // Spotify-Style 3-Theme Summary Poster
+  // Clean Snapshot Summary Poster (NO repeated Top 5 list)
   slides.push({
     id: "summary_poster",
     kind: "summary_poster",
-    title: `${String(slides.length + 1).padStart(2, "0")} · 2026 Summary`,
+    title: `${String(slides.length + 1).padStart(2, "0")} · 2026 Snapshot`,
     setupLine: bookTitle,
     stat: archetype,
     subtitle: relationshipStatus.title,
-    items: lifeCategories.slice(0, 5).map((c) => ({
-      label: c.name,
-      pct: c.share_pct,
-      accent: c.accent,
-    })),
     detail: "aiwrapped2026.vercel.app",
     accent: "amber",
   });
 
-  // Wrapped Party & Friend Chemistry Challenge
+  // Friend Challenge Invite Card + Shareable Link
   slides.push({
     id: "wrapped_party",
     kind: "wrapped_party",
-    title: `${String(slides.length + 1).padStart(2, "0")} · Wrapped Party`,
-    setupLine: "Compare your 2026 AI DNA",
-    stat: "Wrapped Party",
-    subtitle: "Challenge a friend to compare categories & match score",
-    detail: `${accounts.length} AI${accounts.length === 1 ? "" : "s"} · ${lifeCategories.length} categories`,
+    title: `${String(slides.length + 1).padStart(2, "0")} · Invite Friends`,
+    setupLine: "Challenge a friend to compare",
+    stat: "Compare with friends",
+    subtitle: "Share your challenge image & link",
+    detail: `${accounts.length} AI${accounts.length === 1 ? "" : "s"} · ${lifeCategories.length} topics`,
     accent: "violet",
   });
 
@@ -660,6 +656,7 @@ export function SyncWrapWorkspace() {
   const [realInsights, setRealInsights] = useState<Partial<WrappedReportPayload> | null>(null);
   const [wrappedReport, setWrappedReport] = useState<WrappedReportPayload | null>(null);
   const [revealStage, setRevealStage] = useState<0 | 1 | 2 | 3>(0);
+  const [friendChallenge, setFriendChallenge] = useState<FriendChallengePayload | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
 
@@ -994,9 +991,13 @@ export function SyncWrapWorkspace() {
   const loadWorkspace = useCallback(async () => {
     setErrorMsg(null);
     try {
-      const isDemo =
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).get("demo") === "1";
+      const params =
+        typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const isDemo = params?.get("demo") === "1";
+      const friendDecoded = decodeFriendChallengeParam(params?.get("friend"));
+      if (friendDecoded) {
+        setFriendChallenge(friendDecoded);
+      }
 
       if (isDemo) {
         activateDemoStory();
@@ -1300,6 +1301,65 @@ export function SyncWrapWorkspace() {
       </header>
 
       <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 space-y-6">
+        {friendChallenge && (
+          <div className="rounded-2xl border border-indigo-400/30 bg-[linear-gradient(135deg,rgba(49,46,129,0.55),rgba(13,13,15,0.92))] p-5 backdrop-blur-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                  <Users className="h-3 w-3" />
+                  FRIEND&apos;S 2026 AI-WRAPPED
+                </span>
+                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                  {friendChallenge.archetype} · {friendChallenge.duo}
+                </h2>
+                <p className="text-xs text-zinc-300">
+                  Top AI: <strong className="text-white">{friendChallenge.topAi} ({friendChallenge.topAiPct}%)</strong> · Thinking Age:{" "}
+                  <strong className="text-indigo-300">{friendChallenge.thinkingAge} yrs</strong> · Peak:{" "}
+                  <strong className="text-emerald-300">{friendChallenge.peakMonth}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss friend challenge"
+                onClick={() => setFriendChallenge(null)}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/40 text-zinc-300 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {friendChallenge.topTopics.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {friendChallenge.topTopics.map((topic) => (
+                  <span
+                    key={topic}
+                    className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[11px] font-medium text-zinc-200"
+                  >
+                    {topic}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              {wrappedReport ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-bold text-emerald-200">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {scoreFriendChemistry(friendChallenge, wrappedReport)}% AI Match with yours
+                </span>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setActiveTab("accounts")}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {wrappedReport ? "Add another AI & re-check" : "Create your own 2026 AI-Wrapped"}
+              </button>
+            </div>
+          </div>
+        )}
+
         {errorMsg && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
             <div className="flex items-start gap-2.5">
