@@ -17,6 +17,11 @@
 html {
   scroll-behavior: smooth;
   background-color: #0d0d0f;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
 }
 
 .tabular-nums {

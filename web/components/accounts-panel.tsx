@@ -267,7 +267,7 @@ export function AccountsPanel({
               if (returnHighlight) setReturnHighlight(false);
             }}
             placeholder="2. Paste your AI's reply here (you can repeat this for multiple AIs)..."
-            className={`w-full rounded-2xl border bg-[#0D0D0F] p-4 font-mono text-xs text-white placeholder-zinc-500 focus:outline-none transition-colors ${
+            className={`w-full rounded-2xl border bg-[#0D0D0F] p-4 font-mono text-[16px] md:text-xs text-white placeholder-zinc-500 focus:outline-none transition-colors ${
               returnHighlight
                 ? "border-emerald-400/70 ring-2 ring-emerald-400/25"
                 : "border-white/[0.10] focus:border-white/30"
@@ -338,7 +338,7 @@ export function AccountsPanel({
                 value={sidebarText}
                 onChange={(e) => setSidebarText(e.target.value)}
                 placeholder="Paste copied sidebar titles (e.g. January, February, March)..."
-                className="w-full rounded-xl border border-white/[0.10] bg-[#0D0D0F] p-3 font-mono text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.10] bg-[#0D0D0F] p-3 font-mono text-[16px] md:text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:outline-none"
               />
               <button
                 type="button"
@@ -466,7 +466,7 @@ export function AccountsPanel({
                           min={1}
                           value={editSessions}
                           onChange={(e) => setEditSessions(e.target.value)}
-                          className="w-20 rounded-lg border border-white/15 bg-[#0D0D0F] px-2 py-1 font-mono text-xs text-white focus:border-white/40 focus:outline-none"
+                          className="w-20 rounded-lg border border-white/15 bg-[#0D0D0F] px-2 py-1 font-mono text-[16px] md:text-xs text-white focus:border-white/40 focus:outline-none"
                         />
                       </label>
                       <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
@@ -476,7 +476,7 @@ export function AccountsPanel({
                           min={1}
                           value={editPrompts}
                           onChange={(e) => setEditPrompts(e.target.value)}
-                          className="w-24 rounded-lg border border-white/15 bg-[#0D0D0F] px-2 py-1 font-mono text-xs text-white focus:border-white/40 focus:outline-none"
+                          className="w-24 rounded-lg border border-white/15 bg-[#0D0D0F] px-2 py-1 font-mono text-[16px] md:text-xs text-white focus:border-white/40 focus:outline-none"
                         />
                       </label>
                       <button

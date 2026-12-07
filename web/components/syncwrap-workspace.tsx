@@ -648,6 +648,12 @@ export function SyncWrapWorkspace() {
   const mode: ExperienceMode = "everyday";
   const [activeTab, setActiveTab] = useState<TabId>("accounts");
 
+  useEffect(() => {
+    if (activeTab !== "wrapped") return;
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
   const [accounts, setAccounts] = useState<AIAccount[]>([]);
   const [realInsights, setRealInsights] = useState<Partial<WrappedReportPayload> | null>(null);
   const [wrappedReport, setWrappedReport] = useState<WrappedReportPayload | null>(null);

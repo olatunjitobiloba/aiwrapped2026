@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   RotateCw,
@@ -533,12 +533,7 @@ export function SeasonalErasSlide({
   const orbColors = ["#818CF8", "#F472B6", "#34D399", "#38BDF8"];
 
   return (
-    <div
-      className="space-y-3 text-center px-1"
-      onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerUp={(e) => e.stopPropagation()}
-    >
+    <div className="space-y-3 text-center px-1">
       <div className="space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
           Same us, different chapters
@@ -670,15 +665,7 @@ export function RelationshipStatusSlide({
 
   if (!revealed) {
     return (
-      <div
-        className="space-y-4 text-center py-4"
-        onClick={(e) => {
-          e.stopPropagation();
-          setRevealed(true);
-        }}
-        onPointerDown={(e) => e.stopPropagation()}
-        onPointerUp={(e) => e.stopPropagation()}
-      >
+      <div className="space-y-4 text-center py-4" data-interactive="true" onClick={() => setRevealed(true)}>
         <p className="text-xs font-medium text-zinc-300">
           What kind of duo were we in 2026?
         </p>
@@ -699,15 +686,7 @@ export function RelationshipStatusSlide({
   }
 
   return (
-    <div
-      className="space-y-3 text-center py-1"
-      onClick={(e) => {
-        e.stopPropagation();
-        setLocked((l) => !l);
-      }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerUp={(e) => e.stopPropagation()}
-    >
+    <div className="space-y-3 text-center py-1" data-interactive="true" onClick={() => setLocked((l) => !l)}>
       <p className="text-xs font-medium text-zinc-300">
         Your best-friend AI dynamic (tap emblem)
       </p>
@@ -1015,6 +994,7 @@ export function TradingCardPackSlide({
   const [packOpened, setPackOpened] = useState(false);
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const cardPointerStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     onCardChange?.(cardIdx);
@@ -1116,12 +1096,7 @@ export function TradingCardPackSlide({
   }
 
   return (
-    <div
-      className="space-y-2.5 text-center"
-      onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerUp={(e) => e.stopPropagation()}
-    >
+    <div className="space-y-2.5 text-center">
       <div className="space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
           Your Top {cards.length} Pack · #{active.rank}
@@ -1130,7 +1105,25 @@ export function TradingCardPackSlide({
       </div>
 
       {/* 3D Perspective Card + Peeking Adjacent Cards */}
-      <div className="relative mx-auto flex items-center justify-center">
+      <div
+        className="relative mx-auto flex items-center justify-center"
+        onPointerDown={(e) => {
+          cardPointerStart.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const start = cardPointerStart.current;
+          cardPointerStart.current = null;
+          if (!start) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            e.stopPropagation();
+            stepCard(dx < 0 ? 1 : -1);
+          }
+        }}
+        onPointerCancel={() => { cardPointerStart.current = null; }}
+        onPointerLeave={() => { cardPointerStart.current = null; }}
+      >
         {cards.length > 1 && (
           <>
             <span

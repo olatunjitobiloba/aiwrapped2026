@@ -571,7 +571,7 @@ export function WrappedPartySlide({
             value={friendText}
             onChange={(e) => setFriendText(e.target.value)}
             placeholder="Paste friend's challenge link..."
-            className="flex-1 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none"
+            className="flex-1 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-[16px] md:text-xs text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none"
           />
           <button
             type="button"

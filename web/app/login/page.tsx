@@ -164,7 +164,7 @@ export default function LoginPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Maya Lin"
-                className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-[16px] md:text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
               />
             </div>
           )}
@@ -177,7 +177,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@gmail.com"
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-[16px] md:text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
             />
           </div>
 
@@ -189,7 +189,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-[16px] md:text-sm text-white placeholder-white/40 focus:border-[#E25436] focus:outline-none"
             />
           </div>
 

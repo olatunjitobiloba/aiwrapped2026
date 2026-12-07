@@ -171,7 +171,7 @@ export function WrappedDeck({
     if (!isPlaying || slides.length <= 1) return;
     const timer = setTimeout(() => {
       setDirection(1);
-      setSlideIdx((prev) => (prev + 1) % slides.length);
+      setSlideIdx((prev) => Math.min(prev + 1, slides.length - 1));
       if (soundOn) wrappedAudio.chime();
     }, SLIDE_DURATION_MS);
     return () => clearTimeout(timer);
@@ -241,7 +241,7 @@ export function WrappedDeck({
     }
     if (soundOn) wrappedAudio.chime();
     setDirection(dir);
-    setSlideIdx((nextIdx + slides.length) % slides.length);
+    setSlideIdx(Math.max(0, Math.min(nextIdx, slides.length - 1)));
   }
 
   function toggleSound() {
@@ -347,9 +347,6 @@ export function WrappedDeck({
     setIsHolding(false);
 
     if (slides.length <= 1) return;
-    const target = e.target as HTMLElement;
-    if (target.closest("button")) return;
-
     // Vertical swipe gesture (Spotify Wrapped style)
     if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
       if (dy < 0) {
@@ -359,6 +356,9 @@ export function WrappedDeck({
       }
       return;
     }
+
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, textarea, [data-interactive="true"]')) return;
 
     // Quick tap (< 240ms) navigates left 30% -> prev, right 70% -> next
     if (elapsed < 240 && Math.abs(dx) < 18 && Math.abs(dy) < 18) {
@@ -497,8 +497,8 @@ export function WrappedDeck({
               onPointerUp={handlePointerUp}
               onPointerLeave={() => setIsHolding(false)}
               onWheel={handleWheel}
-              style={{ touchAction: "pan-x pinch-zoom" }}
-              className="fixed inset-0 z-[70] flex h-[100dvh] w-full select-none flex-col justify-between overflow-hidden bg-[#141418] px-5 pt-4 pb-6 text-white lg:static lg:z-auto lg:mx-auto lg:h-auto lg:aspect-[9/16] lg:max-w-[420px] lg:rounded-[28px] lg:border lg:border-white/[0.12] lg:p-6 lg:shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
+              style={{ touchAction: "pan-y pinch-zoom" }}
+              className="fixed inset-0 z-[70] flex h-[100dvh] w-full max-w-full select-none flex-col justify-between overflow-x-clip overflow-y-hidden bg-[#141418] px-5 pt-4 pb-6 text-white lg:static lg:z-auto lg:mx-auto lg:h-auto lg:aspect-[9/16] lg:max-w-[420px] lg:rounded-[28px] lg:border lg:border-white/[0.12] lg:p-6 lg:shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
             >
               {/* Custom Story Theme Tint Overlay */}
               {storyTheme !== "auto" && (
@@ -972,6 +972,12 @@ export function WrappedDeck({
             </motion.div>
           </AnimatePresence>
 
+          {activeSlide.kind === "wrapped_party" && (
+            <p className="relative z-10 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+              That&apos;s your 2026 AI-Wrapped
+            </p>
+          )}
+
           {/* Bottom Bar: Left Next ↓ Pill + Center Spotify-style PNG Share Pill + Slide Count */}
           <div className="relative z-10 space-y-2 pt-2">
             <div className="flex items-center justify-between gap-2">
@@ -979,16 +985,30 @@ export function WrappedDeck({
                 type="button"
                 onClick={(ev) => {
                   ev.stopPropagation();
-                  goToSlide(slideIdx + 1, 1);
+                  if (activeSlide.kind === "wrapped_party") {
+                    handleReplayFromStart();
+                  } else {
+                    goToSlide(slideIdx + 1, 1);
+                  }
                 }}
                 whileTap={{ scale: 0.94 }}
                 transition={springSnappy}
-                aria-label="Next slide"
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/65 transition-colors"
+                aria-label={activeSlide.kind === "wrapped_party" ? "Replay story" : "Next slide"}
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/65 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/80 transition-colors"
               >
-                <span>Next</span>
-                <ArrowDown className="h-3 w-3" />
+                <span>{activeSlide.kind === "wrapped_party" ? "Replay" : "Next"}</span>
+                {activeSlide.kind === "wrapped_party" ? <RefreshCw className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
               </motion.button>
+
+              {activeSlide.kind === "wrapped_party" && onBackToImport && (
+                <button
+                  type="button"
+                  onClick={(ev) => { ev.stopPropagation(); onBackToImport(); }}
+                  className="rounded-full border border-white/15 bg-black/65 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md"
+                >
+                  Exit
+                </button>
+              )}
 
               <motion.button
                 type="button"

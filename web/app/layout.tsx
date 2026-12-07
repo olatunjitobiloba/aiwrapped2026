@@ -20,6 +20,8 @@ export const metadata: Metadata = {
     "Tap the AIs you use or drop a local chat export to play your 2026 AIwrapped story across ChatGPT, Claude, Gemini, DeepSeek, and coding agents.",
 };
 
+export const viewport = { width: "device-width", initialScale: 1 };
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -27,7 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark`}>
-      <body className="min-h-[100dvh] bg-[#0A0A0D] font-sans text-white antialiased selection:bg-[#E25436]/35 selection:text-white">
+      <body className="min-h-[100dvh] max-w-full overflow-x-clip bg-[#0A0A0D] font-sans text-white antialiased selection:bg-[#E25436]/35 selection:text-white">
         <Providers>{children}</Providers>
         <Analytics />
       </body>
