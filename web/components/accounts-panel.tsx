@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { motion } from "framer-motion";
 import {
   Sparkles,
@@ -11,6 +11,7 @@ import {
   Loader2,
   ArrowRight,
   Pencil,
+  ExternalLink,
 } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import { parseAIExportFile } from "@/lib/export-parser";
@@ -19,6 +20,7 @@ import {
   parseAIMemoryReply,
   parseSidebarTranscript,
 } from "@/lib/memory-prompt";
+import { AI_LAUNCHERS, buildAILaunchUrl, type AILauncher } from "@/lib/ai-launchers";
 import type { AIAccount, WrappedReportPayload } from "@/lib/types";
 
 interface AccountsPanelProps {
@@ -59,6 +61,41 @@ export function AccountsPanel({
   const [editSessions, setEditSessions] = useState("");
   const [showSidebarBooster, setShowSidebarBooster] = useState(false);
   const [sidebarText, setSidebarText] = useState("");
+  const [lastLaunchedAI, setLastLaunchedAI] = useState<string | null>(null);
+  const [returnHighlight, setReturnHighlight] = useState(false);
+  const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (!lastLaunchedAI) return;
+    const onReturn = () => {
+      if (document.visibilityState === "hidden") return;
+      setReturnHighlight(true);
+      replyTextareaRef.current?.focus();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [lastLaunchedAI]);
+
+  function handleLaunchAI(launcher: AILauncher) {
+    // Synchronous clipboard write + window.open in the same click handler so iOS Safari never blocks the tab
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(AIWRAPPED_MEMORY_PROMPT).catch(() => {});
+    }
+    const url = buildAILaunchUrl(launcher.id);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setLastLaunchedAI(launcher.name);
+    setReturnHighlight(false);
+    setMemoryError(null);
+    setMemoryStatus(
+      launcher.supportsPrefill
+        ? `Opening ${launcher.name} with your prompt ready (also copied to clipboard). Just hit Send!`
+        : `Prompt copied! When ${launcher.name} opens, tap the chat box and hit Paste.`
+    );
+  }
 
   async function handleCopyMemoryPrompt() {
     try {
@@ -157,7 +194,28 @@ export function AccountsPanel({
           </p>
         </div>
 
-        {/* Step 1: Copy Prompt */}
+        {/* Step 1: 1-Tap AI Launchers + Copy Prompt */}
+        <div className="space-y-2.5">
+          <p className="text-xs font-medium text-zinc-300">
+            1. Tap your AI to open it with the prompt ready:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {AI_LAUNCHERS.map((launcher) => (
+              <motion.button
+                key={launcher.id}
+                type="button"
+                onClick={() => handleLaunchAI(launcher)}
+                whileTap={{ scale: 0.97 }}
+                transition={springSnappy}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:bg-white hover:text-[#0D0D0F] transition-colors"
+              >
+                <span>{launcher.name}</span>
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </motion.button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2.5">
           <motion.button
             type="button"
@@ -195,12 +253,25 @@ export function AccountsPanel({
 
         {/* Step 2: Paste Reply */}
         <div className="space-y-3">
+          {returnHighlight && lastLaunchedAI && (
+            <p className="text-xs font-semibold text-emerald-300">
+              Back from {lastLaunchedAI}? Paste the reply here
+            </p>
+          )}
           <textarea
+            ref={replyTextareaRef}
             rows={5}
             value={memoryReply}
-            onChange={(e) => setMemoryReply(e.target.value)}
+            onChange={(e) => {
+              setMemoryReply(e.target.value);
+              if (returnHighlight) setReturnHighlight(false);
+            }}
             placeholder="2. Paste your AI's reply here (you can repeat this for multiple AIs)..."
-            className="w-full rounded-2xl border border-white/[0.10] bg-[#0D0D0F] p-4 font-mono text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:outline-none transition-colors"
+            className={`w-full rounded-2xl border bg-[#0D0D0F] p-4 font-mono text-xs text-white placeholder-zinc-500 focus:outline-none transition-colors ${
+              returnHighlight
+                ? "border-emerald-400/70 ring-2 ring-emerald-400/25"
+                : "border-white/[0.10] focus:border-white/30"
+            }`}
           />
 
           <motion.button
