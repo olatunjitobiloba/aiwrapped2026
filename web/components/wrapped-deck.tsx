@@ -20,16 +20,12 @@ import {
   X,
   Trophy,
   Palette,
-  Film,
-  Image as ImageIcon,
 } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
 import { wrappedAudio } from "@/lib/wrapped-audio";
 import {
-  renderActiveSlideGifBlob,
   renderActiveSlidePngBlob,
-  renderActiveSlideVideoBlob,
   STORY_THEMES,
   type StoryThemeId,
 } from "@/lib/share-slide-renderer";
@@ -96,8 +92,6 @@ export function WrappedDeck({
   const [storyTheme, setStoryTheme] = useState<StoryThemeId>("auto");
   const [activeCardIdx, setActiveCardIdx] = useState(0);
   const [sharing, setSharing] = useState(false);
-  const [shareMenuOpen, setShareMenuOpen] = useState(false);
-  const [sharingLabel, setSharingLabel] = useState("Rendering...");
   const [shareToast, setShareToast] = useState<string | null>(null);
 
   const shaderCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -266,66 +260,34 @@ export function WrappedDeck({
     if (soundOn) wrappedAudio.chime();
   }
 
-  async function handleShareStory(format: "gif" | "video" | "png") {
+  async function handleShareStory() {
     if (!report || !activeSlide) return;
-    setShareMenuOpen(false);
     setSharing(true);
-    setSharingLabel(
-      format === "gif"
-        ? "Making GIF..."
-        : format === "video"
-        ? "Recording Video..."
-        : "Saving PNG..."
-    );
 
-    const shareUrl = "https://aiwrapped2026.vercel.app/dashboard";
+    const shareUrl = "https://aiwrapped2026.vercel.app";
     const slideName = activeSlide.title.replace(/^\d+\s*·\s*/, "");
-    const shareText = `My 2026 AI-Wrapped (${slideName})! Make yours from any AI: ${shareUrl}`;
+    const shareText = `My 2026 AI-Wrapped (${slideName})! Make yours at ${shareUrl}`;
 
     try {
-      const renderArgs = {
+      const blob = await renderActiveSlidePngBlob({
         report,
         slide: activeSlide,
         shaderCanvas: shaderCanvasRef.current,
         themeId: storyTheme,
+        framing,
         activeCardIdx,
         posterTheme,
-      };
-
-      let blob: Blob | null = null;
-      let mime = "image/png";
-      let ext = "png";
-
-      if (format === "video") {
-        const videoRes = await renderActiveSlideVideoBlob(renderArgs);
-        if (videoRes) {
-          blob = videoRes.blob;
-          mime = videoRes.mime;
-          ext = videoRes.ext;
-        } else {
-          blob = await renderActiveSlideGifBlob(renderArgs);
-          mime = "image/gif";
-          ext = "gif";
-        }
-      } else if (format === "gif") {
-        blob = await renderActiveSlideGifBlob(renderArgs);
-        mime = "image/gif";
-        ext = "gif";
-      } else {
-        blob = await renderActiveSlidePngBlob(renderArgs);
-        mime = "image/png";
-        ext = "png";
-      }
+      });
 
       if (!blob) return;
 
-      const fileName = `ai-wrapped-2026-${activeSlide.id}.${ext}`;
-      const file = new File([blob], fileName, { type: mime });
+      const fileName = `ai-wrapped-2026-${activeSlide.id}.png`;
+      const file = new File([blob], fileName, { type: "image/png" });
       const nav = navigator as Navigator & {
         canShare?: (data: { files?: File[]; url?: string; text?: string; title?: string }) => boolean;
       };
 
-      // Copy direct link so IG Story Link stickers paste in 1 tap
+      // Copy direct link so Instagram Story link stickers paste in 1 tap
       if (navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(shareUrl).catch(() => undefined);
       }
@@ -340,13 +302,13 @@ export function WrappedDeck({
           url: shareUrl,
           files: [file],
         });
-        setShareToast(`Shared animated ${ext.toUpperCase()} + website link`);
+        setShareToast("Shared slide image · Link copied");
       } else if (typeof nav.share === "function" && nav.canShare?.({ files: [file] })) {
         await nav.share({
           title: `My 2026 AI-Wrapped: ${slideName}`,
           files: [file],
         });
-        setShareToast(`Shared ${ext.toUpperCase()} · Link copied for Story sticker`);
+        setShareToast("Shared slide image · Link copied for Story sticker");
       } else {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -354,7 +316,7 @@ export function WrappedDeck({
         link.href = url;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setShareToast(`Downloaded ${ext.toUpperCase()} · Website link copied`);
+        setShareToast("Saved image · Website link copied");
       }
       setTimeout(() => setShareToast(null), 3500);
     } catch {
@@ -475,6 +437,19 @@ export function WrappedDeck({
             ))}
           </div>
 
+          {onBackToImport && (
+            <motion.button
+              type="button"
+              onClick={onBackToImport}
+              whileTap={{ scale: 0.98 }}
+              transition={springSnappy}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-[#141418]/90 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/[0.14] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Exit · Add AI
+            </motion.button>
+          )}
+
           <motion.button
             type="button"
             onClick={handleReplayFromStart}
@@ -515,7 +490,7 @@ export function WrappedDeck({
               onPointerLeave={() => setIsHolding(false)}
               onWheel={handleWheel}
               style={{ touchAction: "pan-x pinch-zoom" }}
-              className="fixed inset-0 z-50 flex h-[100dvh] w-full select-none flex-col justify-between overflow-hidden bg-[#141418] px-5 pt-4 pb-6 text-white lg:static lg:mx-auto lg:h-auto lg:aspect-[9/16] lg:max-w-[420px] lg:rounded-[28px] lg:border lg:border-white/[0.12] lg:p-6 lg:shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
+              className="fixed inset-0 z-[70] flex h-[100dvh] w-full select-none flex-col justify-between overflow-hidden bg-[#141418] px-5 pt-4 pb-6 text-white lg:static lg:z-auto lg:mx-auto lg:h-auto lg:aspect-[9/16] lg:max-w-[420px] lg:rounded-[28px] lg:border lg:border-white/[0.12] lg:p-6 lg:shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
             >
               {/* Custom Story Theme Tint Overlay */}
               {storyTheme !== "auto" && (
@@ -604,10 +579,11 @@ export function WrappedDeck({
                       ev.stopPropagation();
                       onBackToImport();
                     }}
-                    aria-label="Back to import"
-                    className="lg:hidden inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm hover:bg-black/70"
+                    aria-label="Exit story to Add AI"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/50 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm hover:bg-black/75 transition-colors"
                   >
-                    <ArrowLeft className="h-3 w-3" />
+                    <X className="h-3 w-3" />
+                    <span>Exit</span>
                   </button>
                 )}
                 <button
@@ -915,48 +891,13 @@ export function WrappedDeck({
             </motion.div>
           </AnimatePresence>
 
-          {/* Bottom Bar: Left Next ↓ Pill + Center White Share Pill + Animated Share Menu + Slide Count */}
+          {/* Bottom Bar: Left Next ↓ Pill + Center Spotify-style PNG Share Pill + Slide Count */}
           <div className="relative z-10 space-y-2 pt-2">
-            {shareMenuOpen && (
-              <div
-                onClick={(ev) => ev.stopPropagation()}
-                onPointerDown={(ev) => ev.stopPropagation()}
-                onPointerUp={(ev) => ev.stopPropagation()}
-                className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-[#0D0D0F]/95 p-2 shadow-2xl backdrop-blur-xl"
-              >
-                <button
-                  type="button"
-                  onClick={() => void handleShareStory("gif")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
-                >
-                  <Film className="h-3.5 w-3.5" />
-                  Animated GIF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleShareStory("video")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/40 bg-indigo-500/20 px-3 py-1.5 text-[11px] font-bold text-indigo-200 hover:bg-indigo-500/35 transition-colors"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  IG Story Video
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleShareStory("png")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/[0.15] transition-colors"
-                >
-                  <ImageIcon className="h-3.5 w-3.5" />
-                  Still Image
-                </button>
-              </div>
-            )}
-
             <div className="flex items-center justify-between gap-2">
               <motion.button
                 type="button"
                 onClick={(ev) => {
                   ev.stopPropagation();
-                  setShareMenuOpen(false);
                   goToSlide(slideIdx + 1, 1);
                 }}
                 whileTap={{ scale: 0.94 }}
@@ -972,7 +913,7 @@ export function WrappedDeck({
                 type="button"
                 onClick={(ev) => {
                   ev.stopPropagation();
-                  if (!sharing) setShareMenuOpen((v) => !v);
+                  void handleShareStory();
                 }}
                 disabled={sharing}
                 whileTap={{ scale: 0.97 }}
@@ -980,7 +921,7 @@ export function WrappedDeck({
                 className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] shadow-sm hover:bg-zinc-200 disabled:opacity-60 transition-colors"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                {sharing ? sharingLabel : "Share GIF / Video"}
+                {sharing ? "Saving image..." : "Share this slide"}
               </motion.button>
 
               <span className="min-w-[38px] text-right font-mono text-[11px] text-white/70">

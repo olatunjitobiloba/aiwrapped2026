@@ -110,16 +110,28 @@ def build_wrapped_report(
     total_tokens = sum(int(a.get("tokens_estimated", 0)) for a in accounts)
     hours_saved = round(total_prompts * 0.08, 1)
 
+    def _account_weight(a: dict) -> int:
+        prompts = int(a.get("prompts_count", 0))
+        if prompts > 0:
+            return prompts
+        sessions = int(a.get("sessions_count", 0))
+        if sessions > 0:
+            return sessions * 6
+        tokens = int(a.get("tokens_estimated", 0))
+        if tokens > 0:
+            return max(10, tokens // 400)
+        return 60
+
     sorted_accounts = sorted(
         accounts,
-        key=lambda a: (int(a.get("prompts_count", 0)), int(a.get("sessions_count", 0))),
+        key=lambda a: (_account_weight(a), int(a.get("sessions_count", 0))),
         reverse=True,
     )
     top_account = sorted_accounts[0] if sorted_accounts else None
     top_provider = PROVIDER_DISPLAY.get(top_account["provider"], "Claude") if top_account else "None yet"
     top_tier = top_account["tier"] if top_account else "free"
 
-    denom = max(1, total_prompts)
+    total_weight = max(1, sum(_account_weight(a) for a in sorted_accounts))
     provider_breakdown = [
         {
             "provider": a["provider"],
@@ -129,7 +141,7 @@ def build_wrapped_report(
             "account_label": a.get("account_label", PROVIDER_DISPLAY.get(a["provider"], a["provider"])),
             "prompts_count": int(a.get("prompts_count", 0)),
             "sessions_count": int(a.get("sessions_count", 0)),
-            "share_pct": round((int(a.get("prompts_count", 0)) / denom) * 100, 1),
+            "share_pct": round((_account_weight(a) / total_weight) * 100, 1),
         }
         for a in sorted_accounts
     ]

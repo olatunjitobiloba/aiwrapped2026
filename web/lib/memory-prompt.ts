@@ -21,25 +21,26 @@ import {
 export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think step by step and do a deep, honest, full-year audit of EVERY conversation, saved memory, custom instruction, and project we shared from January 1 to December 7, 2026 (NOT just the last 2 weeks).
 
 VIBE & VOICE (CRITICAL):
-Write this like two best friends scrolling through 2026 Snapchat Memories together, NOT a stiff coworker performance review! I treated you like a daily companion and confidant, so make "throwback_memories" and highlights sound warm, funny, nostalgic, and ultra-personal ("Remember when we...", "Be honest, did you ever finish...", "Our wildest midnight rabbit hole...").
+Write this like two close friends flipping through a 2026 Time Machine / Rewind together, NOT a stiff coworker performance review! I treated you like a daily companion and confidant, so make "throwback_memories" and highlights sound warm, funny, nostalgic, and ultra-personal ("Remember when we...", "Be honest, did you ever finish...", "Our wildest midnight rabbit hole...").
 
 ACCURACY RULES:
 1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (e.g. "Irukandji"). Never alter spellings.
-2. STRICT CALENDAR SEASONS (DO NOT MIX MONTHS):
+2. ESTIMATE VOLUME HONESTLY: Never leave "estimated_chats" or "estimated_questions" at 0; give your honest integer estimate across all of 2026.
+3. STRICT CALENDAR SEASONS (DO NOT MIX MONTHS):
    - Q1 (Jan-Mar): ONLY topics/courses discussed in Jan-Mar. NEVER move an October project into Q1! If Q1 was quiet, leave "".
    - Q2 (Apr-Jun): ONLY Apr-Jun chats (internships, spring labs, courses).
    - Q3 (Jul-Sep): ONLY Jul-Sep chats.
    - Q4 (Oct-Dec): ONLY Oct-Dec chats (do NOT guess December as peak month unless December genuinely beats every earlier month).
-3. FULL-YEAR SNAPCHAT-STYLE MEMORIES: Pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across totally different topics that will make me laugh and say "Bro, we actually did that!"
-4. COMPLETE THOUGHTS & ZERO GUESSING: Write complete 3-to-8-word highlights (never stop mid-phrase on "and"/"of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
+4. FULL-YEAR REWIND MEMORIES: Pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across totally different topics that will make me laugh and say "Bro, we actually did that!"
+5. COMPLETE THOUGHTS & ZERO GUESSING: Write complete 3-to-8-word highlights (never stop mid-phrase on "and"/"of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
 
 Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unknown" or "N/A":
 
 \`\`\`json
 {
   "ai_name": "Your exact name (ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
-  "estimated_chats": 0,
-  "estimated_questions": 0,
+  "estimated_chats": 60,
+  "estimated_questions": 420,
   "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
   "style_code": "ONE OF: DIRECT | DEEP_SOCRATIC | ITERATIVE_CRITIC | BRAINSTORMER | VOICE_STREAM | FACT_CHECKER",
   "peak_hour_24": null,
@@ -306,9 +307,13 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
 
   const estChats = Number(obj.estimated_chats ?? obj.sessions_count ?? 0);
   const estQuestions = Number(obj.estimated_questions ?? obj.prompts_count ?? 0);
-  const safeChats = Number.isFinite(estChats) && estChats > 0 ? Math.round(estChats) : 0;
-  const safeQuestions =
+  const rawChats = Number.isFinite(estChats) && estChats > 0 ? Math.round(estChats) : 0;
+  const rawQuestions =
     Number.isFinite(estQuestions) && estQuestions > 0 ? Math.round(estQuestions) : 0;
+  const highlightCount = lifeCategories.reduce((s, c) => s + Math.max(1, c.highlights.length), 0);
+  const safeChats = rawChats > 0 ? rawChats : Math.max(12, lifeCategories.length * 4);
+  const safeQuestions =
+    rawQuestions > 0 ? rawQuestions : Math.max(rawChats * 6, highlightCount * 7, 48);
 
   const insights: Partial<WrappedReportPayload> = {
     archetype: persona.title,

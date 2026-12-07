@@ -1,7 +1,7 @@
 "use client";
 
-import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import type { WrappedReportPayload, WrappedSlide } from "./types";
+import type { ChromaFraming } from "@/components/chroma-shader-canvas";
 
 export type StoryThemeId = "auto" | "chroma" | "emerald" | "coral" | "noir";
 
@@ -18,17 +18,17 @@ export const STORY_THEMES: Array<{
     id: "auto",
     label: "Auto",
     swatch: "linear-gradient(135deg,#6366F1,#34D399)",
-    gradA: "rgba(99, 102, 241, 0.85)",
-    gradB: "rgba(52, 211, 153, 0.78)",
-    waveC: "rgba(251, 113, 133, 0.58)",
+    gradA: "rgba(99, 102, 241, 0.88)",
+    gradB: "rgba(52, 211, 153, 0.80)",
+    waveC: "rgba(56, 189, 248, 0.62)",
     accent: "#A5B4FC",
   },
   {
     id: "chroma",
     label: "Indigo Aura",
     swatch: "linear-gradient(135deg,#4F46E5,#38BDF8)",
-    gradA: "rgba(79, 70, 229, 0.90)",
-    gradB: "rgba(56, 189, 248, 0.82)",
+    gradA: "rgba(79, 70, 229, 0.92)",
+    gradB: "rgba(56, 189, 248, 0.84)",
     waveC: "rgba(165, 180, 252, 0.65)",
     accent: "#818CF8",
   },
@@ -36,8 +36,8 @@ export const STORY_THEMES: Array<{
     id: "emerald",
     label: "Neon Mint",
     swatch: "linear-gradient(135deg,#059669,#34D399)",
-    gradA: "rgba(16, 185, 129, 0.88)",
-    gradB: "rgba(56, 189, 248, 0.72)",
+    gradA: "rgba(16, 185, 129, 0.90)",
+    gradB: "rgba(56, 189, 248, 0.74)",
     waveC: "rgba(110, 231, 183, 0.60)",
     accent: "#34D399",
   },
@@ -45,21 +45,34 @@ export const STORY_THEMES: Array<{
     id: "coral",
     label: "Electric Sunset",
     swatch: "linear-gradient(135deg,#E11D48,#FB7185)",
-    gradA: "rgba(244, 63, 94, 0.88)",
-    gradB: "rgba(251, 146, 60, 0.78)",
-    waveC: "rgba(192, 132, 252, 0.58)",
+    gradA: "rgba(244, 63, 94, 0.90)",
+    gradB: "rgba(251, 146, 60, 0.80)",
+    waveC: "rgba(192, 132, 252, 0.60)",
     accent: "#FB7185",
   },
   {
     id: "noir",
     label: "Midnight Silver",
     swatch: "linear-gradient(135deg,#52525B,#E4E4E7)",
-    gradA: "rgba(161, 161, 170, 0.62)",
-    gradB: "rgba(99, 102, 241, 0.45)",
-    waveC: "rgba(228, 228, 231, 0.35)",
+    gradA: "rgba(161, 161, 170, 0.68)",
+    gradB: "rgba(99, 102, 241, 0.48)",
+    waveC: "rgba(228, 228, 231, 0.36)",
     accent: "#E4E4E7",
   },
 ];
+
+function fillRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.closePath();
+}
 
 function drawWrappedText(
   ctx: CanvasRenderingContext2D,
@@ -92,498 +105,144 @@ function drawWrappedText(
 }
 
 /**
- * Draws the vibrant Spotify Wrapped 2026 Chroma Waves, Sonar Rings & Optical Glow directly on the canvas
- * in 1080x1920 coordinate space (scaled cleanly for GIF or Video) so exports ALWAYS look electric.
+ * Draws the organic top/bottom Spotify Wrapped Chroma backdrop with matte dark center so typography
+ * stands out cleanly and shared cards match the live story canvas.
  */
-function paintVibrantBackdrop(
+function paintSpotifyChromaBackdrop(
   ctx: CanvasRenderingContext2D,
   themeId: StoryThemeId,
-  slideKind: WrappedSlide["kind"],
-  tNorm: number,
+  framing: ChromaFraming,
   shaderCanvas: HTMLCanvasElement | null
 ) {
   const theme = STORY_THEMES.find((t) => t.id === themeId) ?? STORY_THEMES[0];
-  const tau = tNorm * Math.PI * 2;
 
-  ctx.fillStyle = themeId === "noir" ? "#0D0D11" : "#111116";
+  ctx.fillStyle = "#111216";
   ctx.fillRect(0, 0, 1080, 1920);
 
-  // Layer WebGL shader lightly if non-black frame exists & theme is auto
+  // Use live WebGL shader frame directly when on Auto theme and non-blank
+  let drewShader = false;
   if (themeId === "auto" && shaderCanvas && shaderCanvas.width > 0 && shaderCanvas.height > 0) {
     try {
-      ctx.globalAlpha = 0.85;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
       ctx.drawImage(shaderCanvas, 0, 0, 1080, 1920);
-      ctx.globalAlpha = 1;
+      ctx.restore();
+      drewShader = true;
     } catch {
-      // Procedural plasma layers below always guarantee full color vibrancy
+      drewShader = false;
     }
   }
 
+  // Always paint crisp Chroma contours so Safari/mobile exports never render dark or flat
   ctx.save();
   ctx.globalCompositeOperation = "screen";
 
-  // Top undulating Colorama crest
-  const topX = 540 + Math.sin(tau) * 190;
-  const topY = 160 + Math.cos(tau) * 90;
-  const gTop = ctx.createRadialGradient(topX, topY, 20, topX, topY + 120, 660);
-  gTop.addColorStop(0, theme.gradA);
-  gTop.addColorStop(0.45, theme.gradB);
+  const gTop = ctx.createRadialGradient(540, 105, 18, 540, 210, 610);
+  gTop.addColorStop(0, drewShader ? "rgba(255,255,255,0.22)" : "#FFFFFF");
+  gTop.addColorStop(0.24, theme.gradA);
+  gTop.addColorStop(0.58, theme.gradB);
   gTop.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = gTop;
-  ctx.fillRect(0, 0, 1080, 920);
+  ctx.fillRect(0, 0, 1080, 880);
 
-  // Bottom undulating Colorama crest
-  const botX = 540 - Math.sin(tau) * 210;
-  const botY = 1760 - Math.cos(tau) * 80;
-  const gBot = ctx.createRadialGradient(botX, botY, 30, botX, botY - 120, 680);
-  gBot.addColorStop(0, theme.gradB);
-  gBot.addColorStop(0.45, theme.waveC);
+  const gBot = ctx.createRadialGradient(540, 1815, 22, 540, 1710, 620);
+  gBot.addColorStop(0, drewShader ? "rgba(255,255,255,0.20)" : "#FFFFFF");
+  gBot.addColorStop(0.24, theme.gradB);
+  gBot.addColorStop(0.58, theme.waveC);
   gBot.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = gBot;
-  ctx.fillRect(0, 1000, 1080, 920);
+  ctx.fillRect(0, 1040, 1080, 880);
 
-  // Framing-specific AE Effects (Sonar rings / Warp streaks / Edge halo)
-  if (
-    slideKind === "global_rank" ||
-    slideKind === "globe_pulse" ||
-    slideKind === "relationship_status" ||
-    slideKind === "category_count" ||
-    slideKind === "wrapped_party"
-  ) {
-    for (let r = 0; r < 4; r++) {
-      const phase = (tNorm + r * 0.25) % 1;
-      const radius = 140 + phase * 580;
-      const alpha = (1 - phase) * 0.32;
+  if (framing === "sonar" || framing === "ring") {
+    ctx.lineWidth = 7;
+    for (let r = 0; r < 3; r++) {
+      ctx.globalAlpha = 0.28 - r * 0.06;
       ctx.strokeStyle = r % 2 === 0 ? theme.accent : "#34D399";
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.ellipse(540, 220, radius, radius * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(540, 150, 220 + r * 145, 95 + r * 58, 0, 0, Math.PI * 2);
       ctx.stroke();
-
       ctx.beginPath();
-      ctx.ellipse(540, 1700, radius, radius * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(540, 1770, 220 + r * 145, 95 + r * 58, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-  } else if (slideKind === "seasonal_eras") {
-    ctx.strokeStyle = theme.accent;
+  } else if (framing === "warp") {
     ctx.lineWidth = 4;
-    for (let ray = 0; ray < 14; ray++) {
-      const ang = (ray / 14) * Math.PI * 2 + tau * 0.25;
-      const r1 = 280 + ((tNorm * 320 + ray * 45) % 180);
-      const r2 = r1 + 260;
-      ctx.globalAlpha = 0.26;
+    ctx.strokeStyle = theme.accent;
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      ctx.globalAlpha = 0.22;
       ctx.beginPath();
-      ctx.moveTo(540 + Math.cos(ang) * r1, 960 + Math.sin(ang) * r1 * 1.4);
-      ctx.lineTo(540 + Math.cos(ang) * r2, 960 + Math.sin(ang) * r2 * 1.4);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  } else {
-    // Luminous undulating contour ribbons along edges
-    ctx.lineWidth = 10;
-    for (let b = 0; b < 3; b++) {
-      ctx.globalAlpha = 0.24 - b * 0.05;
-      ctx.strokeStyle = b === 0 ? theme.accent : b === 1 ? "#34D399" : "#FB7185";
-      ctx.beginPath();
-      for (let x = 0; x <= 1080; x += 54) {
-        const y = 260 + b * 48 + Math.sin(x * 0.008 + tau + b * 1.4) * 55;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
+      ctx.moveTo(540 + Math.cos(ang) * 320, 960 + Math.sin(ang) * 460);
+      ctx.lineTo(540 + Math.cos(ang) * 580, 960 + Math.sin(ang) * 840);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
-
-  // Drifting subtle ambient sparkles
-  for (let p = 0; p < 12; p++) {
-    const px = ((p * 193 + Math.sin(tau + p) * 65) % 980) + 50;
-    const py = ((p * 271 - tNorm * 240 + 1920) % 1680) + 120;
-    const pr = 2.5 + (p % 3) * 1.6;
-    ctx.globalAlpha = 0.35 + 0.35 * Math.sin(tau + p);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.arc(px, py, pr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
   ctx.restore();
 
-  // Gentle CENTER-ONLY contrast cushion so typography pops while keeping edges 100% glowing
-  const centerShade = ctx.createRadialGradient(540, 920, 60, 540, 920, 740);
-  centerShade.addColorStop(0, "rgba(12, 12, 16, 0.56)");
-  centerShade.addColorStop(0.68, "rgba(12, 12, 16, 0.32)");
-  centerShade.addColorStop(1, "rgba(12, 12, 16, 0.0)");
-  ctx.fillStyle = centerShade;
+  // Gentle center vignette matching Spotify Wrapped's matte dark center while keeping edges glowing
+  const centerMask = ctx.createRadialGradient(540, 940, 120, 540, 940, 760);
+  centerMask.addColorStop(0, "rgba(17, 18, 22, 0.72)");
+  centerMask.addColorStop(0.72, "rgba(17, 18, 22, 0.42)");
+  centerMask.addColorStop(1, "rgba(17, 18, 22, 0.0)");
+  ctx.fillStyle = centerMask;
   ctx.fillRect(0, 0, 1080, 1920);
 }
 
 /**
- * Draws a single 1080x1920 frame at normalized loop position tNorm [0..1).
+ * Clean Spotify-style footer: left crisp AW glyph, right crisp AIWRAPPED2026.VERCEL.APP link.
  */
-export function drawSlideFrame(
-  ctx: CanvasRenderingContext2D,
-  {
-    report,
-    slide,
-    shaderCanvas,
-    themeId = "auto",
-    activeCardIdx = 0,
-    posterTheme = 0,
-    tNorm = 0.35,
-  }: {
-    report: WrappedReportPayload;
-    slide: WrappedSlide;
-    shaderCanvas: HTMLCanvasElement | null;
-    themeId?: StoryThemeId;
-    activeCardIdx?: number;
-    posterTheme?: number;
-    tNorm?: number;
-  }
-) {
-  const theme = STORY_THEMES.find((t) => t.id === themeId) ?? STORY_THEMES[0];
-  const tau = tNorm * Math.PI * 2;
+function paintSpotifyFooter(ctx: CanvasRenderingContext2D, accentHex: string) {
+  // Subtle minimalist AW emblem (bottom-left, matching Spotify icon style)
+  ctx.save();
+  ctx.fillStyle = accentHex;
+  ctx.globalAlpha = 0.9;
+  fillRoundRect(ctx, 88, 1784, 72, 72, 20);
+  ctx.fill();
 
-  paintVibrantBackdrop(ctx, themeId, slide.kind, tNorm, shaderCanvas);
-
-  // Outer card frame + animated top progress indicator
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(56, 56, 968, 1808);
-
-  ctx.fillStyle = "rgba(255,255,255,0.22)";
-  ctx.fillRect(104, 88, 872, 6);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(104, 88, Math.round(872 * (0.2 + 0.8 * tNorm)), 6);
-
-  // Top Header
-  const slideLabel = slide.title.replace(/^\d+\s*·\s*/, "").toUpperCase();
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#E4E4E7";
-  ctx.font = "700 26px monospace";
-  ctx.fillText(`AI-WRAPPED 2026  ·  ${slideLabel}`, 104, 152);
-
-  const cx = 540;
+  ctx.fillStyle = "#111216";
+  ctx.font = "900 30px monospace";
   ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("AW", 124, 1821);
+  ctx.restore();
 
-  if (slide.kind === "title_2026") {
-    ctx.fillStyle = "#E4E4E7";
-    ctx.font = "600 32px monospace";
-    ctx.fillText((slide.setupLine || "YOU & YOUR AI, ALL YEAR LONG").toUpperCase(), cx, 620);
-
-    const shift = Math.sin(tau) * 140;
-    const txtGrad = ctx.createLinearGradient(200 + shift, 720, 880 + shift, 900);
-    txtGrad.addColorStop(0, "#A5B4FC");
-    txtGrad.addColorStop(0.5, "#4ADE80");
-    txtGrad.addColorStop(1, "#FB7185");
-    ctx.fillStyle = txtGrad;
-    ctx.font = "900 italic 192px sans-serif";
-    ctx.fillText("2026", cx, 855);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "300 italic 54px sans-serif";
-    ctx.fillText("WRAPPED", cx, 940);
-
-    ctx.fillStyle = theme.accent;
-    ctx.font = "600 34px sans-serif";
-    ctx.fillText(slide.subtitle, cx, 1055, 840);
-    if (slide.detail) {
-      ctx.fillStyle = "#F4F4F5";
-      ctx.font = "500 28px monospace";
-      ctx.fillText(slide.detail, cx, 1115, 840);
-    }
-  } else if (slide.kind === "global_rank") {
-    const pulseScale = 1 + 0.04 * Math.sin(tau);
-    ctx.fillStyle = "#34D399";
-    ctx.font = "700 28px monospace";
-    ctx.fillText(report.global_rank?.badge || "GLOBAL AI RANK", cx, 550);
-
-    ctx.save();
-    ctx.translate(cx, 740);
-    ctx.scale(pulseScale, pulseScale);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "900 134px sans-serif";
-    ctx.fillText(slide.stat || report.global_rank?.percentile || "Top 2.1%", 0, 0, 860);
-    ctx.restore();
-
-    ctx.fillStyle = "#E4E4E7";
-    ctx.font = "600 32px sans-serif";
-    ctx.fillText("OF AI USERS WORLDWIDE", cx, 825);
-
-    ctx.fillStyle = "rgba(18,18,22,0.72)";
-    ctx.fillRect(160, 910, 760, 230);
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
-    ctx.strokeRect(160, 910, 760, 230);
-
-    ctx.fillStyle = "#A1A1AA";
-    ctx.font = "600 24px monospace";
-    ctx.fillText("AI MASTERY SCORE", cx, 980);
-    ctx.fillStyle = theme.accent;
-    ctx.font = "900 64px monospace";
-    ctx.fillText(`${report.global_rank?.score ?? 89} / 100`, cx, 1065);
-    ctx.fillStyle = "#F4F4F5";
-    ctx.font = "500 28px sans-serif";
-    ctx.fillText(slide.detail || report.global_rank?.top_category_rank || "", cx, 1210, 840);
-  } else if (
-    slide.kind === "ranked_list" ||
-    slide.kind === "category_spotlight" ||
-    slide.kind === "summary_poster" ||
-    slide.kind === "all_categories" ||
-    slide.kind === "ai_receipt"
-  ) {
-    ctx.textAlign = "left";
-    ctx.fillStyle = theme.accent;
-    ctx.font = "700 28px monospace";
-    ctx.fillText((slide.setupLine || "2026 HIGHLIGHTS").toUpperCase(), 104, 280, 870);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 66px sans-serif";
-    ctx.fillText(slide.stat, 104, 370, 870);
-
-    if (slide.kind === "summary_poster") {
-      ctx.fillStyle = "#E4E4E7";
-      ctx.font = "500 30px sans-serif";
-      ctx.fillText(
-        `${report.relationship_status?.title || slide.subtitle}  ·  Theme ${posterTheme + 1}`,
-        104,
-        435,
-        870
-      );
-    }
-
-    const listRows =
-      slide.items && slide.items.length > 0
-        ? slide.items.slice(0, 5).map((item, i) => ({
-            num: `0${i + 1}`,
-            label: item.label,
-            right: typeof item.pct === "number" ? `${item.pct}%` : item.meta || "",
-          }))
-        : (slide.pills ?? []).slice(0, 5).map((pill, i) => ({
-            num: `0${i + 1}`,
-            label: pill,
-            right: "",
-          }));
-
-    listRows.forEach((row, idx) => {
-      const y = 560 + idx * 145;
-      const barReveal = Math.min(1, Math.max(0.2, tNorm * 1.45 - idx * 0.12));
-
-      ctx.fillStyle = "rgba(18, 18, 24, 0.72)";
-      ctx.fillRect(104, y - 68, 872, 112);
-      ctx.strokeStyle = "rgba(255,255,255,0.14)";
-      ctx.strokeRect(104, y - 68, 872, 112);
-
-      // Animated subtle accent highlight bar on bottom of row
-      ctx.fillStyle = theme.accent;
-      ctx.globalAlpha = 0.55;
-      ctx.fillRect(104, y + 40, Math.round(872 * barReveal), 4);
-      ctx.globalAlpha = 1;
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = theme.accent;
-      ctx.font = "700 34px monospace";
-      ctx.fillText(row.num, 136, y);
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "600 35px sans-serif";
-      ctx.fillText(row.label, 224, y, 540);
-
-      if (row.right) {
-        ctx.textAlign = "right";
-        ctx.fillStyle = "#F4F4F5";
-        ctx.font = "700 32px monospace";
-        ctx.fillText(row.right, 940, y);
-      }
-    });
-  } else if (slide.kind === "trading_cards") {
-    const cats = report.life_categories ?? [];
-    const targetCat = cats[Math.min(activeCardIdx, Math.max(0, cats.length - 1))];
-    const rankNum = targetCat ? activeCardIdx + 1 : 1;
-    const cardTitle = targetCat ? targetCat.name : report.top_provider;
-    const cardShare = targetCat ? `${targetCat.share_pct}% share` : "100% focus";
-    const cardBack = targetCat?.highlights.slice(0, 2).join(" · ") || report.archetype;
-
-    ctx.fillStyle = theme.accent;
-    ctx.font = "700 28px monospace";
-    ctx.fillText(`TRADING CARD #${rankNum}`, cx, 360);
-
-    // Card frame + sweeping holographic light glint
-    const cardGrad = ctx.createLinearGradient(180, 440, 900, 1260);
-    cardGrad.addColorStop(0, "rgba(49, 46, 129, 0.85)");
-    cardGrad.addColorStop(0.5, "rgba(79, 70, 229, 0.65)");
-    cardGrad.addColorStop(1, "rgba(16, 185, 129, 0.72)");
-    ctx.fillStyle = cardGrad;
-    ctx.fillRect(180, 440, 720, 820);
-
-    const glintPos = (tNorm * 1100) % 900;
-    const glint = ctx.createLinearGradient(glintPos, 440, glintPos + 220, 1260);
-    glint.addColorStop(0, "rgba(255,255,255,0)");
-    glint.addColorStop(0.5, "rgba(255,255,255,0.22)");
-    glint.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = glint;
-    ctx.fillRect(180, 440, 720, 820);
-
-    ctx.strokeStyle = "rgba(255,255,255,0.45)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(180, 440, 720, 820);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 44px monospace";
-    ctx.fillText(`#${rankNum}`, 240, 540);
-
-    ctx.fillStyle = "#D4D4D8";
-    ctx.font = "600 26px monospace";
-    ctx.fillText("OUR GREATEST HITS", 240, 700);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 58px sans-serif";
-    const nextY = drawWrappedText(ctx, cardTitle, 240, 780, 600, 70, 2);
-
-    ctx.fillStyle = "#6EE7B7";
-    ctx.font = "700 36px monospace";
-    ctx.fillText(cardShare, 240, nextY + 55);
-
-    ctx.fillStyle = "#F4F4F5";
-    ctx.font = "500 28px sans-serif";
-    drawWrappedText(ctx, cardBack, 240, nextY + 135, 600, 40, 3);
-  } else if (slide.kind === "seasonal_eras") {
-    ctx.textAlign = "left";
-    ctx.fillStyle = theme.accent;
-    ctx.font = "700 28px monospace";
-    ctx.fillText("2026 FOUR SEASONS", 104, 290);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 62px sans-serif";
-    ctx.fillText(slide.subtitle || "How your year evolved", 104, 375, 870);
-
-    const names = ["Early 2026", "Spring 2026", "Summer 2026", "Late 2026"];
-    (slide.eras ?? []).slice(0, 4).forEach((era, idx) => {
-      const y = 510 + idx * 215;
-      ctx.fillStyle = "rgba(18,18,24,0.72)";
-      ctx.fillRect(104, y, 872, 175);
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
-      ctx.strokeRect(104, y, 872, 175);
-      ctx.fillStyle = theme.accent;
-      ctx.font = "700 24px monospace";
-      ctx.fillText(`${names[idx]}  ·  ${era.months}`, 140, y + 52);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 36px sans-serif";
-      ctx.fillText(era.headline_category, 140, y + 104, 800);
-      ctx.fillStyle = "#E4E4E7";
-      ctx.font = "500 26px sans-serif";
-      ctx.fillText(era.highlight, 140, y + 148, 800);
-    });
-  } else if (slide.kind === "throwbacks") {
-    ctx.textAlign = "center";
-    ctx.fillStyle = theme.accent;
-    ctx.font = "700 28px monospace";
-    ctx.fillText("SNAPCHAT MEMORIES · BESTIE REWIND", cx, 320);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "900 72px sans-serif";
-    ctx.fillText("Wait, remember THIS?", cx, 415);
-
-    (slide.pills ?? []).slice(0, 3).forEach((mem, idx) => {
-      const y = 520 + idx * 255;
-      ctx.fillStyle = "rgba(18,18,24,0.74)";
-      ctx.fillRect(104, y, 872, 210);
-      ctx.strokeStyle = "rgba(255,255,255,0.18)";
-      ctx.strokeRect(104, y, 872, 210);
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#F4F4F5";
-      ctx.font = "600 32px sans-serif";
-      drawWrappedText(ctx, `"${mem}"`, 144, y + 72, 792, 46, 3);
-    });
-
-    if (slide.detail) {
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#FBBF24";
-      ctx.font = "700 30px monospace";
-      ctx.fillText(slide.detail, cx, 1340, 860);
-    }
-  } else {
-    ctx.textAlign = "center";
-    if (slide.setupLine) {
-      ctx.fillStyle = "#E4E4E7";
-      ctx.font = "600 32px sans-serif";
-      drawWrappedText(ctx, slide.setupLine, cx, 560, 820, 42, 2);
-    }
-
-    // Animated counting readout for escalating_counter
-    let displayStat = slide.stat;
-    let statColor = theme.accent;
-    if (slide.counterTarget) {
-      const p = 0.2 + 0.8 * Math.min(1, tNorm * 1.25);
-      displayStat = Math.round(slide.counterTarget * p).toLocaleString();
-      statColor = p < 0.45 ? "#34D399" : p < 0.72 ? "#A5B4FC" : p < 0.9 ? "#FDE68A" : "#FB7185";
-    }
-
-    ctx.fillStyle = statColor;
-    ctx.font = "900 106px sans-serif";
-    const statBottom = drawWrappedText(ctx, displayStat, cx, 770, 860, 118, 2);
-
-    if (slide.counterUnit) {
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 40px sans-serif";
-      ctx.fillText(slide.counterUnit, cx, statBottom + 24);
-    }
-
-    ctx.fillStyle = "#F4F4F5";
-    ctx.font = "500 36px sans-serif";
-    const subBottom = drawWrappedText(ctx, slide.subtitle, cx, statBottom + 115, 820, 48, 3);
-
-    if (slide.detail) {
-      ctx.fillStyle = theme.accent;
-      ctx.font = "600 28px monospace";
-      ctx.fillText(slide.detail, cx, subBottom + 65, 820);
-    }
-  }
-
-  // Bottom CTA Bar with AI-Wrapped emblem right beside clickable URL + shimmer sweep
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-  ctx.fillRect(104, 1620, 872, 2);
-
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(104, 1665, 872, 118);
-
-  // Geometric A+W Emblem next to URL
-  ctx.fillStyle = "#121216";
-  ctx.fillRect(130, 1689, 70, 70);
-  ctx.strokeStyle = "#6366F1";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(130, 1689, 70, 70);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "800 28px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText("AW", 165, 1734);
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#0D0D0F";
-  ctx.font = "800 27px monospace";
-  ctx.fillText("aiwrapped2026.vercel.app/dashboard", 220, 1718, 520);
-
+  // Uppercase site link bottom-right (matching SPOTIFY.COM/WRAPPED)
+  ctx.save();
   ctx.textAlign = "right";
-  ctx.fillStyle = "#4F46E5";
-  ctx.font = "800 26px sans-serif";
-  ctx.fillText("Try yours ->", 944, 1718);
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#52525B";
-  ctx.font = "600 21px sans-serif";
-  ctx.fillText("Tap link to generate your own 2026 AI-Wrapped", 220, 1760, 720);
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = accentHex;
+  ctx.globalAlpha = 0.92;
+  ctx.font = "800 30px sans-serif";
+  ctx.fillText("AIWRAPPED2026.VERCEL.APP", 992, 1821);
+  ctx.restore();
 }
 
+const SEASON_LABELS: Record<string, { title: string; months: string; color: string }> = {
+  Q1: { title: "Early 2026", months: "January to March", color: "#818CF8" },
+  Q2: { title: "Spring 2026", months: "April to June", color: "#F472B6" },
+  Q3: { title: "Summer 2026", months: "July to September", color: "#34D399" },
+  Q4: { title: "Late 2026", months: "October to December", color: "#38BDF8" },
+};
+
 /**
- * Renders the active slide to a crisp static 1080x1920 PNG.
+ * Renders the exact active slide visual at 1080x1920 as a clean Spotify-style shareable PNG.
  */
-export async function renderActiveSlidePngBlob(opts: {
+export async function renderActiveSlidePngBlob({
+  report,
+  slide,
+  shaderCanvas,
+  themeId = "auto",
+  framing = "edges",
+  activeCardIdx = 0,
+  posterTheme = 0,
+}: {
   report: WrappedReportPayload;
   slide: WrappedSlide;
   shaderCanvas: HTMLCanvasElement | null;
   themeId?: StoryThemeId;
+  framing?: ChromaFraming;
   activeCardIdx?: number;
   posterTheme?: number;
 }): Promise<Blob | null> {
@@ -593,132 +252,981 @@ export async function renderActiveSlidePngBlob(opts: {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  drawSlideFrame(ctx, { ...opts, tNorm: 0.72 });
-  return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
-}
+  const theme = STORY_THEMES.find((t) => t.id === themeId) ?? STORY_THEMES[0];
+  const cx = 540;
 
-/**
- * Renders a real looping 2.4s animated GIF (450x800, 10fps) via pure-JS gifenc.
- */
-export async function renderActiveSlideGifBlob(opts: {
-  report: WrappedReportPayload;
-  slide: WrappedSlide;
-  shaderCanvas: HTMLCanvasElement | null;
-  themeId?: StoryThemeId;
-  activeCardIdx?: number;
-  posterTheme?: number;
-}): Promise<Blob | null> {
-  const width = 450;
-  const height = 800;
-  const frames = 22;
-  const delayMs = 95;
+  paintSpotifyChromaBackdrop(ctx, themeId, framing, shaderCanvas);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
+  if (slide.kind === "title_2026") {
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "600 30px monospace";
+    ctx.fillText((slide.setupLine || "YOU & YOUR AI, ALL YEAR LONG").toUpperCase(), cx, 710);
 
-  const gif = GIFEncoder();
+    const gText = ctx.createLinearGradient(240, 790, 840, 960);
+    gText.addColorStop(0, "#A5B4FC");
+    gText.addColorStop(0.4, "#4ADE80");
+    gText.addColorStop(0.75, "#38BDF8");
+    gText.addColorStop(1, "#FB7185");
+    ctx.fillStyle = gText;
+    ctx.font = "900 italic 198px sans-serif";
+    ctx.fillText("2026", cx, 920);
 
-  for (let i = 0; i < frames; i++) {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "300 italic 58px sans-serif";
+    ctx.fillText("WRAPPED", cx, 1005);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 30px monospace";
+    ctx.fillText("EVERY AI  ·  ONE STORY", cx, 1110);
+
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 34px sans-serif";
+    ctx.fillText(slide.subtitle, cx, 1175, 860);
+
+    if (slide.detail) {
+      ctx.fillStyle = theme.accent;
+      ctx.font = "600 28px monospace";
+      ctx.fillText(slide.detail, cx, 1235, 860);
+    }
+  } else if (slide.kind === "first_chat_zoom") {
+    const sqGrad = ctx.createLinearGradient(350, 490, 730, 870);
+    sqGrad.addColorStop(0, "#6366F1");
+    sqGrad.addColorStop(0.45, "#4ADE80");
+    sqGrad.addColorStop(1, "#FB7185");
+    ctx.fillStyle = sqGrad;
+    fillRoundRect(ctx, 350, 490, 380, 380, 48);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "700 24px monospace";
+    ctx.fillText("CHAPTER 01", 392, 558);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 44px sans-serif";
+    drawWrappedText(ctx, slide.subtitle || "Early 2026", 392, 760, 296, 52, 2);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 32px sans-serif";
+    ctx.fillText("Remember our very first chat of the year?", cx, 980);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 58px sans-serif";
+    const endY = drawWrappedText(ctx, slide.stat, cx, 1070, 860, 68, 2);
+    ctx.fillStyle = theme.accent;
+    ctx.font = "600 28px monospace";
+    const peakText =
+      slide.detail && slide.detail !== "Full Year"
+        ? `That sparked a whole year ending in ${slide.detail}`
+        : "You & your AI before 2026 got chaotic";
+    ctx.fillText(peakText, cx, endY + 46, 860);
+  } else if (slide.kind === "escalating_counter") {
+    ctx.fillStyle = "#FB7185";
+    ctx.font = "700 40px sans-serif";
+    ctx.fillText("Wait, how?", cx, 670);
+
+    ctx.fillStyle = "#FB7185";
+    ctx.font = "900 176px sans-serif";
+    ctx.fillText(slide.stat, cx, 885, 900);
+
+    ctx.fillStyle = "#FB7185";
+    ctx.font = "700 42px sans-serif";
+    ctx.fillText(slide.counterUnit || "questions & messages", cx, 965);
+
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 36px sans-serif";
+    ctx.fillText(slide.subtitle, cx, 1075, 860);
+
+    if (slide.detail) {
+      ctx.fillStyle = "#A1A1AA";
+      ctx.font = "600 28px monospace";
+      ctx.fillText(slide.detail, cx, 1140, 860);
+    }
+  } else if (slide.kind === "global_rank") {
+    ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
+    fillRoundRect(ctx, 320, 470, 440, 64, 32);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#6EE7B7";
+    ctx.font = "700 26px monospace";
+    ctx.fillText(report.global_rank?.badge || "GLOBAL AI RANK", cx, 512);
+
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 30px sans-serif";
+    ctx.fillText(
+      `Across ${report.total_prompts.toLocaleString()} messages in 2026`,
+      cx,
+      595
+    );
+
+    const gRank = ctx.createLinearGradient(220, 690, 860, 820);
+    gRank.addColorStop(0, "#34D399");
+    gRank.addColorStop(0.55, "#A5B4FC");
+    gRank.addColorStop(1, "#38BDF8");
+    ctx.fillStyle = gRank;
+    ctx.font = "900 156px sans-serif";
+    ctx.fillText(slide.stat || report.global_rank?.percentile || "Top 2.1%", cx, 785, 900);
+
+    ctx.fillStyle = "#F4F4F5";
+    ctx.font = "700 32px sans-serif";
+    ctx.fillText("OF AI USERS WORLDWIDE", cx, 865);
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+    fillRoundRect(ctx, 180, 955, 720, 260, 36);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.stroke();
+
+    const score = report.global_rank?.score ?? 89;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "600 24px monospace";
+    ctx.fillText("AI MASTERY SCORE", 232, 1025);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 36px monospace";
+    ctx.fillText(`${score} / 100`, 848, 1028);
+
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    fillRoundRect(ctx, 232, 1068, 616, 18, 9);
+    ctx.fill();
+    const gBar = ctx.createLinearGradient(232, 0, 848, 0);
+    gBar.addColorStop(0, "#34D399");
+    gBar.addColorStop(1, "#6366F1");
+    ctx.fillStyle = gBar;
+    fillRoundRect(ctx, 232, 1068, Math.round(616 * Math.min(1, Math.max(0.2, score / 100))), 18, 9);
+    ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#C7D2FE";
+    ctx.font = "600 28px sans-serif";
+    ctx.fillText(slide.detail || report.global_rank?.top_category_rank || "", cx, 1160, 640);
+  } else if (slide.kind === "globe_pulse") {
+    const gGlobe = ctx.createRadialGradient(485, 575, 20, cx, 640, 170);
+    gGlobe.addColorStop(0, "#4ADE80");
+    gGlobe.addColorStop(0.5, "#3B82F6");
+    gGlobe.addColorStop(1, "#312E81");
+    ctx.fillStyle = gGlobe;
+    ctx.beginPath();
+    ctx.arc(cx, 640, 155, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.ellipse(cx, 640, 74, 155, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, 640, 155, 58, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 26px monospace";
+    ctx.fillText("GLOBAL AI PULSE  ·  2026", cx, 905);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 108px sans-serif";
+    ctx.fillText("309,928,412", cx, 1030, 880);
+
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 34px sans-serif";
+    drawWrappedText(
+      ctx,
+      `questions & messages sent worldwide, including your ${report.total_prompts.toLocaleString()}.`,
+      cx,
+      1115,
+      820,
+      48,
+      2
+    );
+  } else if (slide.kind === "category_count") {
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "600 34px sans-serif";
+    ctx.fillText(slide.setupLine || "Look at everything we got into", cx, 560);
+
+    ctx.fillStyle = "#6EE7B7";
+    ctx.font = "900 205px sans-serif";
+    ctx.fillText(slide.stat, cx, 770);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 40px sans-serif";
+    ctx.fillText(slide.subtitle, cx, 855);
+
+    const pills = (slide.pills ?? []).slice(0, 8);
+    pills.forEach((pill, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = col === 0 ? 110 : 556;
+      const y = 945 + row * 108;
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      fillRoundRect(ctx, x, y, 414, 84, 42);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#E4E4E7";
+      ctx.font = "600 27px sans-serif";
+      ctx.fillText(pill, x + 207, y + 52, 360);
+    });
+
+    if (slide.detail) {
+      ctx.fillStyle = "#A1A1AA";
+      ctx.font = "600 26px monospace";
+      ctx.fillText(slide.detail, cx, 1435, 860);
+    }
+  } else if (slide.kind === "ranked_list") {
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 26px monospace";
+    ctx.fillText("TAP ANY VIBE TO PEEK INSIDE", cx, 430);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 72px sans-serif";
+    ctx.fillText(slide.stat || "Our Top 5", cx, 520);
+
+    const items = (slide.items ?? []).slice(0, 5);
+    let yCursor = 620;
+    items.forEach((item, idx) => {
+      const isTop = idx === 0;
+      const rowH = isTop && item.highlights?.length ? 210 : 140;
+      ctx.fillStyle = isTop ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.34)";
+      fillRoundRect(ctx, 96, yCursor, 888, rowH, 24);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#71717A";
+      ctx.font = "700 30px monospace";
+      ctx.fillText(`${idx + 1}`, 132, yCursor + 58);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 34px sans-serif";
+      ctx.fillText(item.label, 194, yCursor + 58, 560);
+
+      if (typeof item.pct === "number") {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#D4D4D8";
+        ctx.font = "700 30px monospace";
+        ctx.fillText(`${item.pct}%`, 948, yCursor + 58);
+
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        fillRoundRect(ctx, 194, yCursor + 84, 754, 12, 6);
+        ctx.fill();
+        ctx.fillStyle = item.accent || theme.accent;
+        fillRoundRect(
+          ctx,
+          194,
+          yCursor + 84,
+          Math.max(44, Math.round(754 * (item.pct / 100))),
+          12,
+          6
+        );
+        ctx.fill();
+      }
+
+      if (isTop && item.highlights?.length) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#C7D2FE";
+        ctx.font = "500 25px sans-serif";
+        item.highlights.slice(0, 2).forEach((hl, hIdx) => {
+          ctx.fillText(`• ${hl}`, 206, yCursor + 138 + hIdx * 38, 720);
+        });
+      }
+
+      yCursor += rowH + 22;
+    });
+  } else if (slide.kind === "category_spotlight") {
+    const rankNum = slide.subtitle || "#1";
+    const sqG = ctx.createLinearGradient(448, 430, 632, 614);
+    sqG.addColorStop(0, "#4F46E5");
+    sqG.addColorStop(0.55, "#10B981");
+    sqG.addColorStop(1, "#38BDF8");
+    ctx.fillStyle = sqG;
+    fillRoundRect(ctx, 448, 430, 184, 184, 40);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 54px monospace";
+    ctx.fillText(rankNum, cx, 540);
+
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "600 28px monospace";
+    ctx.fillText(slide.setupLine || "", cx, 690, 860);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 72px sans-serif";
+    ctx.fillText(slide.stat, cx, 785, 880);
+
+    (slide.pills ?? []).slice(0, 5).forEach((hl, idx) => {
+      const y = 860 + idx * 126;
+      ctx.fillStyle = "rgba(0,0,0,0.44)";
+      fillRoundRect(ctx, 96, y, 888, 102, 28);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#A1A1AA";
+      ctx.font = "700 26px monospace";
+      ctx.fillText(`0${idx + 1}`, 136, y + 60);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 32px sans-serif";
+      ctx.fillText(hl, 212, y + 60, 730);
+    });
+
+    if (slide.detail) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = theme.accent;
+      ctx.font = "600 26px monospace";
+      ctx.fillText(slide.detail, cx, 1550, 860);
+    }
+  } else if (slide.kind === "seasonal_eras") {
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 26px monospace";
+    ctx.fillText("SAME US, DIFFERENT CHAPTERS", cx, 390);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 58px sans-serif";
+    ctx.fillText(slide.subtitle || "How your year evolved", cx, 470, 880);
+
+    const orbColors = ["#818CF8", "#F472B6", "#34D399", "#38BDF8"];
+    const labels = ["Early", "Spring", "Summer", "Late"];
+    orbColors.forEach((col, idx) => {
+      const ox = 330 + idx * 140;
+      const oy = 610;
+      const gOrb = ctx.createRadialGradient(ox - 18, oy - 18, 6, ox, oy, 64);
+      gOrb.addColorStop(0, col);
+      gOrb.addColorStop(1, "rgba(22,22,26,0.92)");
+      ctx.fillStyle = gOrb;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = idx === 3 ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 24px monospace";
+      ctx.fillText(labels[idx], ox, oy + 8);
+    });
+
+    (slide.eras ?? []).slice(0, 4).forEach((era, idx) => {
+      const meta = SEASON_LABELS[era.quarter] ?? {
+        title: era.quarter,
+        months: era.months,
+        color: theme.accent,
+      };
+      const y = 740 + idx * 220;
+      ctx.fillStyle = "rgba(0,0,0,0.48)";
+      fillRoundRect(ctx, 96, y, 888, 188, 30);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = meta.color;
+      ctx.font = "700 26px monospace";
+      ctx.fillText(`${meta.title}  ·  ${meta.months}`, 140, y + 58, 520);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#A1A1AA";
+      ctx.font = "600 24px monospace";
+      ctx.fillText(era.headline_category, 940, y + 58, 280);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 34px sans-serif";
+      drawWrappedText(ctx, era.highlight, 140, y + 118, 800, 42, 2);
+    });
+  } else if (slide.kind === "relationship_status") {
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "600 32px sans-serif";
+    ctx.fillText("Your best-friend AI dynamic", cx, 540);
+
+    const orb = ctx.createLinearGradient(420, 620, 660, 860);
+    orb.addColorStop(0, "#4F46E5");
+    orb.addColorStop(0.55, "#2DD4BF");
+    orb.addColorStop(1, "#F472B6");
+    ctx.fillStyle = orb;
+    ctx.beginPath();
+    ctx.arc(cx, 735, 118, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Minimalist lock silhouette inside circle
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(cx, 712, 26, Math.PI, 0);
+    ctx.stroke();
+    fillRoundRect(ctx, cx - 36, 718, 72, 54, 12);
+    ctx.stroke();
+
+    if (slide.statusBadge) {
+      ctx.fillStyle = "rgba(255,255,255,0.10)";
+      fillRoundRect(ctx, 320, 910, 440, 56, 28);
+      ctx.fill();
+      ctx.fillStyle = "#C7D2FE";
+      ctx.font = "700 24px monospace";
+      ctx.fillText(slide.statusBadge, cx, 947, 410);
+    }
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 72px sans-serif";
+    ctx.fillText(slide.stat, cx, 1065, 880);
+
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 34px sans-serif";
+    const bot = drawWrappedText(ctx, slide.subtitle, cx, 1145, 760, 46, 2);
+
+    if (slide.detail) {
+      ctx.fillStyle = "#A1A1AA";
+      ctx.font = "600 26px monospace";
+      ctx.fillText(slide.detail, cx, bot + 42, 820);
+    }
+  } else if (slide.kind === "thinking_place") {
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 26px monospace";
+    ctx.fillText("YOUR THINKING SANCTUARY", cx, 470);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 66px sans-serif";
+    ctx.fillText(slide.stat, cx, 555, 880);
+
+    const gRoom = ctx.createLinearGradient(120, 640, 120, 1180);
+    gRoom.addColorStop(0, "#161938");
+    gRoom.addColorStop(0.7, "#0B1020");
+    gRoom.addColorStop(1, "#08090C");
+    ctx.fillStyle = gRoom;
+    fillRoundRect(ctx, 120, 640, 840, 520, 38);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(253, 230, 138, 0.85)";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("FOCUS DESK", 168, 704);
+    ctx.textAlign = "right";
+    ctx.fillText("DEEP WORK", 912, 704);
+
+    // Warm lamp aura
+    const lamp = ctx.createRadialGradient(cx, 845, 10, cx, 845, 95);
+    lamp.addColorStop(0, "rgba(252, 211, 77, 0.65)");
+    lamp.addColorStop(1, "rgba(252, 211, 77, 0)");
+    ctx.fillStyle = lamp;
+    ctx.beginPath();
+    ctx.arc(cx, 845, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Monitor mockup
+    ctx.fillStyle = "#121629";
+    fillRoundRect(ctx, 370, 885, 340, 175, 22);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(165, 180, 252, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#818CF8";
+    fillRoundRect(ctx, 405, 922, 165, 16, 8);
+    ctx.fill();
+    ctx.fillStyle = "#34D399";
+    fillRoundRect(ctx, 405, 958, 240, 16, 8);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    fillRoundRect(ctx, 405, 994, 120, 16, 8);
+    ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "500 32px sans-serif";
+    ctx.fillText(`${slide.detail || report.peak_window || "Active year-round"} · ${slide.subtitle}`, cx, 1265, 860);
+  } else if (slide.kind === "throwbacks") {
+    ctx.fillStyle = theme.accent;
+    ctx.font = "700 26px monospace";
+    ctx.fillText("2026 REWIND  ·  TIME MACHINE", cx, 420);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 72px sans-serif";
+    ctx.fillText("Wait, remember THIS?", cx, 515);
+
+    (slide.pills ?? report.throwback_memories ?? []).slice(0, 3).forEach((mem, idx) => {
+      const y = 605 + idx * 245;
+      ctx.fillStyle = "rgba(0,0,0,0.48)";
+      fillRoundRect(ctx, 96, y, 888, 210, 34);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#F4F4F5";
+      ctx.font = "600 32px sans-serif";
+      drawWrappedText(ctx, `"${mem}"`, 144, y + 72, 792, 46, 3);
+    });
+
+    if (slide.detail) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#FBBF24";
+      ctx.font = "700 28px monospace";
+      ctx.fillText(slide.detail, cx, 1410, 860);
+    }
+  } else if (slide.kind === "trading_cards") {
+    const cats = report.life_categories ?? [];
+    const targetCat = cats[Math.min(activeCardIdx, Math.max(0, cats.length - 1))];
+    const rankNum = targetCat ? activeCardIdx + 1 : 1;
+    const cardTitle = targetCat ? targetCat.name : report.top_provider;
+    const cardShare = targetCat ? `${targetCat.share_pct}% share` : "100% focus";
+    const cardDepth = targetCat ? `${targetCat.highlights.length} ITEMS` : "100% LOGS";
+
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 26px monospace";
+    ctx.fillText(`YOUR TOP ${Math.max(1, Math.min(5, cats.length))} PACK  ·  #${rankNum}`, cx, 445);
+
+    // Peeking side card silhouettes matching UI
     ctx.save();
-    ctx.setTransform(width / 1080, 0, 0, height / 1920, 0, 0);
-    drawSlideFrame(ctx, { ...opts, tNorm: i / frames });
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 2;
+    fillRoundRect(ctx, 145, 595, 110, 620, 32);
+    ctx.fill();
+    ctx.stroke();
+    fillRoundRect(ctx, 825, 595, 110, 620, 32);
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
 
-    const imageData = ctx.getImageData(0, 0, width, height);
-    const palette = quantize(imageData.data, 128, { format: "rgb565" });
-    const index = applyPalette(imageData.data, palette, "rgb565");
-    gif.writeFrame(index, width, height, { palette, delay: delayMs, repeat: 0 });
+    // Main Holo Trading Card
+    const cardX = 240;
+    const cardY = 530;
+    const cardW = 600;
+    const cardH = 740;
+    const cardG = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    cardG.addColorStop(0, "#1E3A8A");
+    cardG.addColorStop(0.5, "#2563EB");
+    cardG.addColorStop(1, "#38BDF8");
+    ctx.fillStyle = cardG;
+    fillRoundRect(ctx, cardX, cardY, cardW, cardH, 42);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.34)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
 
-    // Yield periodically so UI spinner never freezes
-    if (i % 4 === 3) {
-      await new Promise((r) => setTimeout(r, 0));
+    // Vertical right strip matching `2026 WRAPPED` spine on card
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cardX + cardW - 86, cardY + 34);
+    ctx.lineTo(cardX + cardW - 86, cardY + cardH - 34);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cardX + cardW - 44, cardY + cardH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "700 24px monospace";
+    ctx.fillText("2026 WRAPPED", 0, 8);
+    ctx.restore();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    fillRoundRect(ctx, cardX + 42, cardY + 42, 86, 48, 24);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 26px monospace";
+    ctx.fillText(`#${rankNum}`, cardX + 64, cardY + 75);
+
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.font = "600 24px monospace";
+    ctx.fillText("TOP CATEGORY", cardX + 42, cardY + 320);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 54px sans-serif";
+    drawWrappedText(ctx, cardTitle, cardX + 42, cardY + 392, 430, 64, 2);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath();
+    ctx.moveTo(cardX + 42, cardY + 565);
+    ctx.lineTo(cardX + cardW - 115, cardY + 565);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.font = "600 20px monospace";
+    ctx.fillText("STAT", cardX + 42, cardY + 615);
+    ctx.fillText("DEPTH", cardX + 275, cardY + 615);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 28px monospace";
+    ctx.fillText(cardShare, cardX + 42, cardY + 662, 215);
+    ctx.fillText(cardDepth, cardX + 275, cardY + 662, 190);
+  } else if (slide.kind === "ai_timeline") {
+    ctx.fillStyle = theme.accent;
+    ctx.font = "700 26px monospace";
+    ctx.fillText("2026 AI TIMELINE", cx, 360);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 62px sans-serif";
+    ctx.fillText("How the year moved", cx, 440);
+
+    // Top 2-col card: Started With | Peak Era
+    ctx.fillStyle = "rgba(0,0,0,0.44)";
+    fillRoundRect(ctx, 96, 495, 888, 170, 32);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "600 22px monospace";
+    ctx.fillText("STARTED WITH", 140, 550);
+    ctx.fillText("PEAK ERA", 560, 550);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 34px sans-serif";
+    ctx.fillText(report.first_seen_label || "Early 2026", 140, 610, 390);
+    ctx.fillStyle = "#6EE7B7";
+    ctx.fillText(report.peak_month || "Full Year", 560, 610, 380);
+
+    // Monthly Curve Box
+    ctx.fillStyle = "rgba(0,0,0,0.44)";
+    fillRoundRect(ctx, 96, 705, 888, 390, 32);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.stroke();
+
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "500 26px sans-serif";
+    ctx.fillText("2026 Usage Momentum", 140, 765);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#6EE7B7";
+    ctx.font = "700 26px monospace";
+    ctx.fillText(`Peak: ${report.peak_month || "October"}`, 940, 765);
+
+    const counts = report.monthly_activity?.length === 12
+      ? report.monthly_activity
+      : [1, 2, 3, 2, 4, 3, 5, 4, 6, 8, 7, 5];
+    const maxV = Math.max(1, ...counts);
+    let peakI = 0;
+    counts.forEach((v, idx) => {
+      if (v > counts[peakI]) peakI = idx;
+    });
+
+    const pts = counts.map((v, idx) => ({
+      x: 150 + (idx / 11) * 780,
+      y: 1005 - (v / maxV) * 165,
+    }));
+
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const midX = (pts[i].x + pts[i + 1].x) / 2;
+      ctx.bezierCurveTo(midX, pts[i].y, midX, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
+    }
+    const lineStroke = ctx.createLinearGradient(150, 0, 930, 0);
+    lineStroke.addColorStop(0, "#6366F1");
+    lineStroke.addColorStop(0.55, "#34D399");
+    lineStroke.addColorStop(1, "#38BDF8");
+    ctx.strokeStyle = lineStroke;
+    ctx.lineWidth = 7;
+    ctx.stroke();
+
+    pts.forEach((p, idx) => {
+      ctx.fillStyle = idx === peakI ? "#34D399" : "#E4E4E7";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, idx === peakI ? 11 : 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    const labels = ["Jan", "Mar", "May", "Jul", "Sep", "Dec"];
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "600 22px monospace";
+    labels.forEach((m, i) => {
+      ctx.fillText(m, 150 + (i / 5) * 780, 1058);
+    });
+
+    // YOUR TOP AIS Card
+    const topAIs = report.provider_breakdown.slice(0, 3);
+    if (topAIs.length > 0) {
+      const boxH = 110 + topAIs.length * 88;
+      ctx.fillStyle = "rgba(0,0,0,0.44)";
+      fillRoundRect(ctx, 96, 1135, 888, boxH, 32);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#A1A1AA";
+      ctx.font = "700 24px monospace";
+      ctx.fillText("YOUR TOP AIS  ·  RANKED", 140, 1192);
+
+      topAIs.forEach((ai, i) => {
+        const y = 1265 + i * 86;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 32px sans-serif";
+        ctx.fillText(`${i + 1}. ${ai.display_name}`, 140, y, 580);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = theme.accent;
+        ctx.font = "700 32px monospace";
+        ctx.fillText(`${ai.share_pct}%`, 940, y);
+
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        fillRoundRect(ctx, 140, y + 18, 800, 10, 5);
+        ctx.fill();
+        const barG = ctx.createLinearGradient(140, 0, 940, 0);
+        barG.addColorStop(0, "#6366F1");
+        barG.addColorStop(1, "#34D399");
+        ctx.fillStyle = barG;
+        fillRoundRect(
+          ctx,
+          140,
+          y + 18,
+          Math.max(48, Math.round(800 * (Math.min(100, ai.share_pct) / 100))),
+          10,
+          5
+        );
+        ctx.fill();
+      });
+    }
+  } else if (slide.kind === "all_categories") {
+    const cats = (report.life_categories ?? []).slice(0, 15);
+    const active = cats[0];
+    ctx.fillStyle = "#6EE7B7";
+    ctx.font = "700 26px monospace";
+    ctx.fillText(`FULL ARCHIVE  ·  ${cats.length} CATEGORIES`, cx, 405);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 58px sans-serif";
+    ctx.fillText(active?.name || "All Topics", cx, 485, 860);
+
+    if (active) {
+      ctx.fillStyle = "rgba(0,0,0,0.48)";
+      fillRoundRect(ctx, 96, 560, 888, 920, 34);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 36px sans-serif";
+      ctx.fillText(active.name, 144, 635, 620);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#6EE7B7";
+      ctx.font = "700 34px monospace";
+      ctx.fillText(`${active.share_pct}%`, 936, 635);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.beginPath();
+      ctx.moveTo(144, 675);
+      ctx.lineTo(936, 675);
+      ctx.stroke();
+
+      active.highlights.slice(0, 7).forEach((hl, i) => {
+        const y = 745 + i * 100;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#71717A";
+        ctx.font = "700 24px monospace";
+        ctx.fillText(String(i + 1).padStart(2, "0"), 144, y);
+        ctx.fillStyle = "#E4E4E7";
+        ctx.font = "500 31px sans-serif";
+        drawWrappedText(ctx, hl, 210, y, 710, 38, 2);
+      });
+    }
+  } else if (slide.kind === "ai_receipt") {
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 24px monospace";
+    ctx.fillText("PRINT THE RECEIPT", cx, 355);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 54px sans-serif";
+    ctx.fillText("Your 2026 AI Receipt", cx, 425);
+
+    ctx.fillStyle = "#F4F1EA";
+    fillRoundRect(ctx, 136, 485, 808, 1140, 34);
+    ctx.fill();
+    ctx.strokeStyle = "#D6D3CB";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#18181B";
+    ctx.font = "800 44px monospace";
+    ctx.fillText("AI-WRAPPED RECEIPT", cx, 575);
+    ctx.fillStyle = "#52525B";
+    ctx.font = "600 22px monospace";
+    ctx.fillText("ORDER #2026  ·  FULL-YEAR LOG", cx, 622);
+
+    ctx.strokeStyle = "rgba(24,24,27,0.28)";
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(186, 665);
+    ctx.lineTo(894, 665);
+    ctx.stroke();
+
+    const rItems = (report.life_categories ?? []).slice(0, 5);
+    rItems.forEach((cat, idx) => {
+      const y = 740 + idx * 78;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#18181B";
+      ctx.font = "700 28px monospace";
+      ctx.fillText(`0${idx + 1}  ${cat.name.toUpperCase()}`, 186, y, 560);
+      ctx.textAlign = "right";
+      ctx.fillText(`${cat.share_pct}%`, 894, y);
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(186, 1135);
+    ctx.lineTo(894, 1135);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const meta: Array<[string, string]> = [
+      ["TOTAL MESSAGES", report.total_prompts.toLocaleString()],
+      ["GLOBAL RANK", report.global_rank?.percentile || "Top 3.8%"],
+      ["AI SCORE", `${report.global_rank?.score ?? 88}/100`],
+      ["BUSIEST MONTH", (report.peak_month || "October").toUpperCase()],
+    ];
+    meta.forEach(([k, v], i) => {
+      const y = 1210 + i * 68;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#52525B";
+      ctx.font = "600 24px monospace";
+      ctx.fillText(k, 186, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#18181B";
+      ctx.font = "800 26px monospace";
+      ctx.fillText(v, 894, y, 420);
+    });
+
+    ctx.fillStyle = "#18181B";
+    for (let b = 0; b < 44; b++) {
+      const bw = b % 3 === 0 ? 8 : b % 2 === 0 ? 4 : 3;
+      ctx.fillRect(210 + b * 15, 1485, bw, 76);
+    }
+  } else if (slide.kind === "summary_poster") {
+    const topCats = (report.life_categories ?? []).slice(0, 5);
+    const topAIs = report.provider_breakdown.slice(0, 3);
+    const cardFill =
+      posterTheme === 1
+        ? "rgba(49, 46, 129, 0.72)"
+        : posterTheme === 2
+        ? "rgba(17, 17, 20, 0.92)"
+        : "rgba(0, 0, 0, 0.62)";
+
+    ctx.fillStyle = cardFill;
+    fillRoundRect(ctx, 108, 490, 864, 880, 42);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 38px sans-serif";
+    ctx.fillText(report.archetype, 160, 575, 450);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.accent;
+    ctx.font = "600 26px monospace";
+    ctx.fillText(report.relationship_status?.title || "AIwrapped 2026", 920, 575, 320);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.beginPath();
+    ctx.moveTo(160, 615);
+    ctx.lineTo(920, 615);
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("TOP CATEGORIES", 160, 685);
+    ctx.fillText("AI STACK", 560, 685);
+
+    topCats.forEach((cat, idx) => {
+      const y = 750 + idx * 66;
+      ctx.fillStyle = "#71717A";
+      ctx.font = "700 24px monospace";
+      ctx.fillText(`${idx + 1}`, 160, y);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 30px sans-serif";
+      ctx.fillText(cat.name, 205, y, 330);
+    });
+
+    topAIs.forEach((ai, idx) => {
+      const y = 750 + idx * 66;
+      ctx.fillStyle = "#71717A";
+      ctx.font = "700 24px monospace";
+      ctx.fillText(`${idx + 1}`, 560, y);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 30px sans-serif";
+      ctx.fillText(`${ai.display_name} (${ai.share_pct}%)`, 605, y, 315);
+    });
+
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("PEAK MONTH", 560, 995);
+    ctx.fillStyle = "#6EE7B7";
+    ctx.font = "800 34px sans-serif";
+    ctx.fillText(report.peak_month || "October", 560, 1045, 340);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.beginPath();
+    ctx.moveTo(160, 1145);
+    ctx.lineTo(920, 1145);
+    ctx.stroke();
+
+    ctx.fillStyle = "#A1A1AA";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("MESSAGES SENT", 160, 1215);
+    ctx.fillText("THINKING AGE", 560, 1215);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 44px monospace";
+    ctx.fillText(report.total_prompts.toLocaleString(), 160, 1280);
+    ctx.fillStyle = theme.accent;
+    ctx.fillText(`${report.thinking_age?.age ?? 25} yrs`, 560, 1280);
+  } else {
+    if (slide.setupLine) {
+      ctx.fillStyle = "#D4D4D8";
+      ctx.font = "600 34px sans-serif";
+      drawWrappedText(ctx, slide.setupLine, cx, 640, 840, 44, 2);
+    }
+
+    ctx.fillStyle = theme.accent;
+    ctx.font = "900 108px sans-serif";
+    const statBottom = drawWrappedText(ctx, slide.stat, cx, 840, 860, 118, 2);
+
+    ctx.fillStyle = "#F4F4F5";
+    ctx.font = "500 38px sans-serif";
+    const subBottom = drawWrappedText(ctx, slide.subtitle, cx, statBottom + 85, 820, 50, 3);
+
+    if (slide.detail) {
+      ctx.fillStyle = theme.accent;
+      ctx.font = "600 28px monospace";
+      ctx.fillText(slide.detail, cx, subBottom + 65, 820);
     }
   }
 
-  gif.finish();
-  const bytes = gif.bytes();
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return new Blob([copy.buffer], { type: "image/gif" });
-}
+  paintSpotifyFooter(ctx, theme.accent);
 
-/**
- * Records a smooth 2.6s 720x1280 animated video (.mp4 on Safari/iOS for Instagram Stories, .webm on Chrome).
- */
-export async function renderActiveSlideVideoBlob(opts: {
-  report: WrappedReportPayload;
-  slide: WrappedSlide;
-  shaderCanvas: HTMLCanvasElement | null;
-  themeId?: StoryThemeId;
-  activeCardIdx?: number;
-  posterTheme?: number;
-}): Promise<{ blob: Blob; ext: "mp4" | "webm"; mime: string } | null> {
-  if (typeof MediaRecorder === "undefined") return null;
-
-  const candidates = [
-    { mime: "video/mp4;codecs=avc1", ext: "mp4" as const },
-    { mime: "video/mp4", ext: "mp4" as const },
-    { mime: "video/webm;codecs=vp9", ext: "webm" as const },
-    { mime: "video/webm", ext: "webm" as const },
-  ];
-  const picked = candidates.find((c) => MediaRecorder.isTypeSupported(c.mime));
-  if (!picked) return null;
-
-  const width = 720;
-  const height = 1280;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx || typeof canvas.captureStream !== "function") return null;
-
-  const stream = canvas.captureStream(24);
-  const recorder = new MediaRecorder(stream, {
-    mimeType: picked.mime,
-    videoBitsPerSecond: 2_800_000,
-  });
-  const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-  };
-
-  return await new Promise((resolve) => {
-    recorder.onstop = () => {
-      if (chunks.length === 0) {
-        resolve(null);
-        return;
-      }
-      resolve({
-        blob: new Blob(chunks, { type: picked.mime }),
-        ext: picked.ext,
-        mime: picked.mime,
-      });
-    };
-
-    const durationMs = 2600;
-    const start = performance.now();
-    recorder.start(120);
-
-    function step(now: number) {
-      const elapsed = now - start;
-      const tNorm = Math.min(1, elapsed / durationMs);
-      ctx!.save();
-      ctx!.setTransform(width / 1080, 0, 0, height / 1920, 0, 0);
-      drawSlideFrame(ctx!, { ...opts, tNorm });
-      ctx!.restore();
-
-      if (elapsed < durationMs) {
-        requestAnimationFrame(step);
-      } else {
-        setTimeout(() => {
-          if (recorder.state !== "inactive") recorder.stop();
-        }, 80);
-      }
-    }
-
-    requestAnimationFrame(step);
-  });
+  return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 }

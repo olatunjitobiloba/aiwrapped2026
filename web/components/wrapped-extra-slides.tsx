@@ -536,16 +536,26 @@ export function TimelineCardSlide({ report }: { report: WrappedReportPayload }) 
       <AITimelineChart counts={counts} peakMonth={report.peak_month} />
 
       {topAIs.length > 0 && (
-        <div className="rounded-2xl border border-white/15 bg-black/40 p-3 space-y-1.5">
+        <div className="rounded-2xl border border-white/15 bg-black/40 p-3 space-y-2">
           <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
-            Your Top AIs
+            Your Top AIs · Ranked
           </p>
           {topAIs.map((ai, i) => (
-            <div key={`${ai.provider}-${i}`} className="flex items-center justify-between text-xs gap-2">
-              <span className="font-medium text-white truncate">
-                {i + 1}. {ai.display_name}
-              </span>
-              <span className="font-mono text-zinc-300 shrink-0">{ai.share_pct}%</span>
+            <div key={`${ai.provider}-${i}`} className="space-y-1 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-white truncate">
+                  {i + 1}. {ai.display_name}
+                </span>
+                <span className="font-mono font-semibold text-indigo-300 shrink-0">
+                  {ai.share_pct}%
+                </span>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  style={{ width: `${Math.max(8, Math.min(100, ai.share_pct))}%` }}
+                  className="h-full rounded-full bg-[linear-gradient(90deg,#6366F1,#34D399)]"
+                />
+              </div>
             </div>
           ))}
         </div>
@@ -669,7 +679,7 @@ export function ThrowbacksSlide({
     <div className="space-y-3 text-left px-1">
       <div className="text-center space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-300">
-          SNAPCHAT MEMORIES · YOU &amp; YOUR BESTIE
+          2026 REWIND · TIME MACHINE
         </p>
         <h3 className="text-xl font-black tracking-tight text-white">
           Wait, remember THIS?

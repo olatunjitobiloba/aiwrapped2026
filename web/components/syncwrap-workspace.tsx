@@ -51,22 +51,36 @@ function buildLocalWrappedReport(
   const totalTokens = accounts.reduce((sum, a) => sum + a.tokens_estimated, 0);
   const hoursSaved = Number((totalPrompts * 0.08).toFixed(1));
 
-  const sorted = [...accounts].sort((a, b) => b.prompts_count - a.prompts_count);
+  const getAccountWeight = (a: AIAccount) =>
+    a.prompts_count > 0
+      ? a.prompts_count
+      : a.sessions_count > 0
+      ? a.sessions_count * 6
+      : a.tokens_estimated > 0
+      ? Math.max(10, Math.round(a.tokens_estimated / 400))
+      : a.monthly_activity?.some((v) => v > 0)
+      ? a.monthly_activity.reduce((s, v) => s + v, 0) * 6
+      : 60;
+
+  const sorted = [...accounts].sort((a, b) => getAccountWeight(b) - getAccountWeight(a));
   const top = sorted[0];
   const topProvider =
-    PROVIDERS.find((p) => p.id === top?.provider)?.name ?? "None yet";
+    PROVIDERS.find((p) => p.id === top?.provider)?.name ?? top?.account_label ?? "None yet";
   const topTier = top?.tier ?? "free";
 
-  const denom = Math.max(1, totalPrompts);
+  const denom = Math.max(
+    1,
+    sorted.reduce((sum, a) => sum + getAccountWeight(a), 0)
+  );
   const providerBreakdown = sorted.map((a) => ({
     provider: a.provider,
-    display_name: PROVIDERS.find((p) => p.id === a.provider)?.name ?? a.provider,
+    display_name: PROVIDERS.find((p) => p.id === a.provider)?.name ?? a.account_label ?? a.provider,
     surface: a.surface,
     tier: a.tier,
     account_label: a.account_label,
     prompts_count: a.prompts_count,
     sessions_count: a.sessions_count,
-    share_pct: Number(((a.prompts_count / denom) * 100).toFixed(1)),
+    share_pct: Number(((getAccountWeight(a) / denom) * 100).toFixed(1)),
   }));
 
   const totalPaidMonths = accounts.reduce(
@@ -429,20 +443,7 @@ function buildLocalWrappedReport(
     },
   ];
 
-  // Category spotlights for top 1..3 life categories (never empty)
-  lifeCategories.slice(0, 3).forEach((cat, idx) => {
-    slides.push({
-      id: `spotlight_${idx + 1}`,
-      kind: "category_spotlight",
-      title: `${String(slides.length + 1).padStart(2, "0")} · #${idx + 1} World`,
-      setupLine: `${cat.share_pct}% of your 2026 conversations`,
-      stat: cat.name,
-      subtitle: `#${idx + 1}`,
-      pills: cat.highlights.slice(0, 5),
-      detail: `${cat.highlights.length} highlights saved below`,
-      accent: idx === 0 ? "violet" : idx === 1 ? "emerald" : "amber",
-    });
-  });
+  // (Skipped repetitive middle category spotlights; highlights stay inside Our Top 5, Top 5 Pack cards & All Highlights)
 
   // 4-Season Evolution (Early to Late 2026)
   slides.push({
@@ -1263,6 +1264,9 @@ export function SyncWrapWorkspace() {
 
   const ambientProvider = wrappedReport?.top_provider || accounts[0]?.provider || "default";
 
+  const isFullscreenStory =
+    activeTab === "wrapped" && Boolean(wrappedReport) && revealStage === 0;
+
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#0D0D0F] text-white">
       {/* Subtle Edge-Hugging Chroma Backdrop */}
@@ -1274,7 +1278,11 @@ export function SyncWrapWorkspace() {
         />
       </div>
 
-      <header className="border-b border-white/[0.08] bg-[#0D0D0F]/80 backdrop-blur-xl sticky top-0 z-30">
+      <header
+        className={`${
+          isFullscreenStory ? "hidden lg:block" : ""
+        } border-b border-white/[0.08] bg-[#0D0D0F]/80 backdrop-blur-xl sticky top-0 z-30`}
+      >
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
           <Link href="/" className="flex items-center">
             <BrandLogo />
@@ -1291,7 +1299,7 @@ export function SyncWrapWorkspace() {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 py-6 sm:px-8 space-y-6">
+      <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 space-y-6">
         {errorMsg && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
             <div className="flex items-start gap-2.5">
@@ -1310,7 +1318,11 @@ export function SyncWrapWorkspace() {
           </div>
         )}
 
-        <div className="relative inline-flex flex-wrap gap-1 rounded-full border border-white/[0.10] bg-white/[0.04] p-1 backdrop-blur-md">
+        <div
+          className={`${
+            isFullscreenStory ? "hidden lg:inline-flex" : "inline-flex"
+          } relative flex-wrap gap-1 rounded-full border border-white/[0.10] bg-white/[0.04] p-1 backdrop-blur-md`}
+        >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             const Icon = tab.icon;
