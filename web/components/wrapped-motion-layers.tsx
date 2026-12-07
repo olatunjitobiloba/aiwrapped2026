@@ -2,9 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { RotateCw, ChevronLeft, ChevronRight, Lock } from "lucide-react";
-import { springFluid } from "@/lib/motion";
+import {
+  RotateCw,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Heart,
+  Sparkles,
+  KeyRound,
+  Play,
+} from "lucide-react";
+import { springFluid, springSnappy } from "@/lib/motion";
 import type { SeasonalEra, WrappedReportPayload, WrappedSlide } from "@/lib/types";
+import { LottieVectorPlayer } from "./lottie-vector-player";
 
 /**
  * Animates a numeric string (e.g. "95", "7.6", "14") from 0 to target on mount.
@@ -63,7 +73,7 @@ export function KineticStat({
 }
 
 /**
- * Adaptive After Effects Range-Selector style letter-by-letter reveal (zero horizontal clipping).
+ * Adaptive After Effects Range-Selector style letter-by-letter reveal.
  */
 export function KineticChars({
   text,
@@ -76,10 +86,10 @@ export function KineticChars({
   let charIndex = 0;
   const sizeClass =
     text.length <= 12
-      ? "text-[clamp(2rem,8.5vw,2.85rem)]"
+      ? "text-[clamp(1.9rem,8vw,2.75rem)]"
       : text.length <= 22
-      ? "text-[clamp(1.6rem,6.6vw,2.2rem)]"
-      : "text-[clamp(1.35rem,5.4vw,1.8rem)]";
+      ? "text-[clamp(1.5rem,6.2vw,2.1rem)]"
+      : "text-[clamp(1.3rem,5.2vw,1.7rem)]";
 
   return (
     <span className={`block break-words ${sizeClass} ${className}`}>
@@ -107,31 +117,8 @@ export function KineticChars({
 }
 
 /**
- * Vector concentric sonar ring badge paired with /animations/sonar-pulse.json.
- */
-export function SonarVectorBadge() {
-  return (
-    <div
-      aria-hidden="true"
-      className="relative mx-auto flex h-11 w-11 items-center justify-center"
-    >
-      <motion.span
-        animate={{ scale: [0.45, 1.2], opacity: [0.85, 0] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
-        className="absolute inset-0 rounded-full border-2 border-indigo-300/80"
-      />
-      <motion.span
-        animate={{ scale: [0.35, 1.0], opacity: [0.9, 0.1] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut", delay: 0.7 }}
-        className="absolute inset-1.5 rounded-full border-2 border-emerald-400/80"
-      />
-      <span className="h-2.5 w-2.5 rounded-full bg-white" />
-    </div>
-  );
-}
-
-/**
- * Spotify Wrapped 2026 Giant Chroma-Filled "2026" Title Reveal with Gooey Liquid Morph entrance.
+ * AE Tutorial HsRGiC1eVk8: Round emblem pops in, glides left, and 2026 + WRAPPED unmerge
+ * through active SVG #ae-gooey-morph Gaussian Blur + Alpha Choke filter.
  */
 export function ChromaTitle2026({
   setupLine,
@@ -145,16 +132,16 @@ export function ChromaTitle2026({
   const [settled, setSettled] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setSettled(true), 520);
+    const t = setTimeout(() => setSettled(true), 680);
     return () => clearTimeout(t);
   }, []);
 
   return (
-    <div className="space-y-3.5 text-center">
+    <div className="space-y-4 text-center">
       <svg aria-hidden="true" className="absolute h-0 w-0">
         <defs>
           <filter id="ae-gooey-morph">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="blur" />
             <feColorMatrix
               in="blur"
               mode="matrix"
@@ -165,8 +152,6 @@ export function ChromaTitle2026({
         </defs>
       </svg>
 
-      <SonarVectorBadge />
-
       <motion.p
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -176,25 +161,47 @@ export function ChromaTitle2026({
         {setupLine || "Your full year with AI"}
       </motion.p>
 
-      <motion.div
-        initial={{ opacity: 0, letterSpacing: "-0.22em", scale: 0.86 }}
-        animate={{ opacity: 1, letterSpacing: "-0.06em", scale: 1 }}
-        transition={springFluid}
+      {/* Horizontal [Emblem] 2026WRAPPED Gooey Unmerge Lockup */}
+      <div
         style={!settled ? { filter: "url(#ae-gooey-morph)" } : undefined}
-        className="select-none py-0.5"
+        className="flex items-center justify-center gap-2 py-2 select-none"
       >
-        <motion.span
-          animate={{ backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-          className="inline-block bg-[linear-gradient(120deg,#A5B4FC_0%,#4ADE80_34%,#38BDF8_66%,#FB7185_100%)] bg-[length:220%_220%] bg-clip-text text-[clamp(4.2rem,15vw,5.8rem)] font-black italic leading-[0.88] text-transparent"
+        <motion.div
+          initial={{ scale: 0.4, x: 46, opacity: 0 }}
+          animate={{ scale: 1, x: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 20, mass: 0.9 }}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/50"
         >
-          2026
-        </motion.span>
-      </motion.div>
+          <LottieVectorPlayer src="/animations/sonar-pulse.json" className="h-11 w-11" />
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, x: -24, letterSpacing: "-0.16em" }}
+          animate={{ opacity: 1, x: 0, letterSpacing: "-0.05em" }}
+          transition={{ ...springFluid, delay: 0.16 }}
+          className="flex items-baseline overflow-hidden"
+        >
+          <motion.span
+            animate={{ backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
+            transition={{ duration: 5.5, repeat: Infinity, ease: "linear" }}
+            className="bg-[linear-gradient(120deg,#A5B4FC_0%,#4ADE80_34%,#38BDF8_66%,#FB7185_100%)] bg-[length:220%_220%] bg-clip-text text-[clamp(2.8rem,11.5vw,3.5rem)] font-black italic leading-none text-transparent"
+          >
+            2026
+          </motion.span>
+          <motion.span
+            initial={{ opacity: 0, x: -18 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ ...springFluid, delay: 0.28 }}
+            className="ml-0.5 text-[clamp(1.25rem,5vw,1.6rem)] font-light italic tracking-tight text-white/95"
+          >
+            WRAPPED
+          </motion.span>
+        </motion.div>
+      </div>
 
       <div className="space-y-1">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.24em] text-white">
-          AIWRAPPED
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-white">
+          EVERY AI · ONE STORY
         </p>
         <p className="text-sm text-zinc-300 line-clamp-2">{subtitle}</p>
         {detail && <p className="font-mono text-xs text-indigo-300 line-clamp-1">{detail}</p>}
@@ -284,7 +291,7 @@ export function EscalatingCounterSlide({
 }
 
 /**
- * Slide 04: Total Life Categories Explored ("You jumped between N worlds").
+ * Total Life Categories Explored ("You jumped between N worlds").
  */
 export function CategoryCountSlide({
   count,
@@ -303,7 +310,7 @@ export function CategoryCountSlide({
     <div className="space-y-4 text-center py-1">
       <div className="space-y-1">
         <p className="text-xs font-medium text-zinc-300">{setupLine || "You jumped across"}</p>
-        <div className="text-[clamp(3.2rem,13vw,4.6rem)] font-black tracking-[-0.04em] leading-none tabular-nums text-emerald-300">
+        <div className="text-[clamp(3.2rem,13vw,4.5rem)] font-black tracking-[-0.04em] leading-none tabular-nums text-emerald-300">
           <KineticStat value={count} />
         </div>
         <p className="text-sm font-semibold text-white">{subtitle}</p>
@@ -331,7 +338,7 @@ export function CategoryCountSlide({
 }
 
 /**
- * Slide 05: Spotify-style numbered "Your Top 5 Categories" list inside the 9:16 frame.
+ * Interactive Spotify "Your top genres"-style 1..5 ranked list with animated equalizer bars.
  */
 export function RankedListSlide({
   heading,
@@ -340,66 +347,124 @@ export function RankedListSlide({
   heading: string;
   items?: WrappedSlide["items"];
 }) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const safeItems = items.slice(0, 5);
+  const activeItem = safeItems[activeIdx];
+
   return (
-    <div className="space-y-3.5 text-left px-1">
+    <div
+      className="space-y-3 text-left px-1"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
       <div className="text-center space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          Full-Year Focus
+          Tap row to inspect
         </p>
         <h3 className="text-xl font-bold tracking-tight text-white">{heading}</h3>
       </div>
 
       <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
-        {items.slice(0, 5).map((item, idx) => (
-          <div key={item.label} className="py-2.5 space-y-1">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="font-mono text-[11px] text-zinc-500 w-3.5 shrink-0">
-                  {idx + 1}
-                </span>
-                <span className="font-semibold text-white truncate">{item.label}</span>
+        {safeItems.map((item, idx) => {
+          const isSelected = idx === activeIdx;
+          return (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => setActiveIdx(idx)}
+              className={`block w-full py-2 px-1.5 text-left transition-colors ${
+                isSelected ? "bg-white/[0.06]" : "hover:bg-white/[0.03]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="font-mono text-[11px] text-zinc-500 w-3.5 shrink-0">
+                    {idx + 1}
+                  </span>
+                  <span className="font-semibold text-white truncate">{item.label}</span>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {typeof item.pct === "number" && (
+                    <span className="font-mono text-[11px] tabular-nums text-zinc-300">
+                      {item.pct}%
+                    </span>
+                  )}
+                  {isSelected ? (
+                    <span aria-hidden="true" className="flex items-end gap-[2px] h-3">
+                      {[45, 95, 60].map((h, bIdx) => (
+                        <motion.span
+                          key={bIdx}
+                          animate={{ height: [`${h * 0.4}%`, `${h}%`, `${h * 0.5}%`] }}
+                          transition={{
+                            duration: 0.75 + bIdx * 0.15,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                          className="w-[2px] rounded-full bg-white"
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <Play className="h-3 w-3 text-zinc-500" />
+                  )}
+                </div>
               </div>
               {typeof item.pct === "number" && (
-                <span className="font-mono text-[11px] tabular-nums text-zinc-300 shrink-0">
-                  {item.pct}%
-                </span>
+                <div className="ml-6 mt-1 h-1 overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(6, item.pct)}%` }}
+                    transition={{ ...springFluid, delay: idx * 0.05 }}
+                    style={{ backgroundColor: item.accent || "#FFFFFF" }}
+                    className="h-full rounded-full"
+                  />
+                </div>
               )}
-            </div>
-            {typeof item.pct === "number" && (
-              <div className="ml-6 h-1 overflow-hidden rounded-full bg-white/10">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.max(6, item.pct)}%` }}
-                  transition={{ ...springFluid, delay: idx * 0.06 }}
-                  style={{ backgroundColor: item.accent || "#FFFFFF" }}
-                  className="h-full rounded-full"
-                />
-              </div>
-            )}
-          </div>
-        ))}
+            </button>
+          );
+        })}
       </div>
+
+      {activeItem?.meta && (
+        <p className="text-center font-mono text-[11px] text-indigo-300 truncate">
+          #{activeIdx + 1}: {activeItem.meta}
+        </p>
+      )}
     </div>
   );
 }
 
 /**
- * Slides 06-08: Individual Category Spotlight showing crisp top 5 highlights (zero overflow).
+ * Framed square visual cover + rank stamp + top 4 highlights (fits cleanly inside 9:16).
  */
 export function CategorySpotlightSlide({
   setupLine,
   categoryName,
   highlights = [],
   detail,
+  rankLabel = "#1",
 }: {
   setupLine?: string;
   categoryName: string;
   highlights?: string[];
   detail?: string;
+  rankLabel?: string;
 }) {
   return (
-    <div className="space-y-3.5 text-center px-1">
-      <div className="space-y-1">
+    <div className="space-y-3 text-center px-1">
+      {/* Compact Framed Cover Card matching contact_sheet_3 */}
+      <motion.div
+        initial={{ scale: 0.88, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={springFluid}
+        className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-[linear-gradient(135deg,#4F46E5_0%,#10B981_55%,#38BDF8_100%)] shadow-[0_12px_32px_rgba(79,70,229,0.35)]"
+      >
+        <span className="font-mono text-lg font-black text-white">{rankLabel}</span>
+      </motion.div>
+
+      <div className="space-y-0.5">
         {setupLine && (
           <p className="font-mono text-[11px] text-zinc-300 line-clamp-1">{setupLine}</p>
         )}
@@ -407,13 +472,13 @@ export function CategorySpotlightSlide({
       </div>
 
       <div className="space-y-1.5 text-left">
-        {highlights.slice(0, 5).map((item, idx) => (
+        {highlights.slice(0, 4).map((item, idx) => (
           <motion.div
             key={`${item}-${idx}`}
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ ...springFluid, delay: 0.08 + idx * 0.05 }}
-            className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-black/35 px-3 py-2 text-xs backdrop-blur-sm"
+            className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-black/35 px-3 py-1.5 text-xs backdrop-blur-sm"
           >
             <span className="font-mono text-[10px] text-zinc-400 shrink-0">0{idx + 1}</span>
             <span className="font-medium text-white truncate">{item}</span>
@@ -427,7 +492,7 @@ export function CategorySpotlightSlide({
 }
 
 /**
- * Slide 09: 4-Season Quarter Evolution (Q1 Jan-Mar -> Q4 Oct-Dec).
+ * Interactive Q1..Q4 Quarter Switcher with overlapping colored orbital bubbles (contact_sheet_4).
  */
 export function SeasonalErasSlide({
   subtitle,
@@ -436,42 +501,98 @@ export function SeasonalErasSlide({
   subtitle: string;
   eras?: SeasonalEra[];
 }) {
+  const [selectedQ, setSelectedQ] = useState(0);
+  const safeEras = eras.slice(0, 4);
+  const active = safeEras[selectedQ];
+  const orbColors = ["#818CF8", "#F472B6", "#34D399", "#38BDF8"];
+
   return (
-    <div className="space-y-3.5 text-left px-1">
-      <div className="text-center space-y-0.5">
+    <div
+      className="space-y-3 text-center px-1"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
+      <div className="space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          Jan to Dec Arc
+          2026 Timeline · Tap quarter
         </p>
-        <h3 className="text-xl font-bold tracking-tight text-white">{subtitle}</h3>
+        <h3 className="text-lg font-bold tracking-tight text-white">{subtitle}</h3>
       </div>
 
-      <div className="space-y-2">
-        {eras.slice(0, 4).map((era, idx) => (
-          <motion.div
-            key={era.quarter}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...springFluid, delay: idx * 0.06 }}
-            className="rounded-xl border border-white/[0.10] bg-black/35 px-3.5 py-2.5 backdrop-blur-sm"
-          >
-            <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-              <span className="font-bold text-indigo-300">
-                {era.quarter} · {era.months}
-              </span>
-              <span className="text-zinc-300 truncate max-w-[155px]">
-                {era.headline_category}
-              </span>
-            </div>
-            <p className="mt-1 text-xs font-medium text-white line-clamp-1">{era.highlight}</p>
-          </motion.div>
-        ))}
+      {/* Overlapping Circular Era Bubbles */}
+      <div className="relative mx-auto flex h-20 items-center justify-center">
+        {safeEras.map((era, idx) => {
+          const isCurrent = idx === selectedQ;
+          return (
+            <motion.button
+              key={era.quarter}
+              type="button"
+              onClick={() => setSelectedQ(idx)}
+              animate={{
+                scale: isCurrent ? 1.18 : 0.86,
+                opacity: isCurrent ? 1 : 0.45,
+                y: isCurrent ? -2 : 4,
+              }}
+              transition={springFluid}
+              style={{
+                background: `radial-gradient(circle at 30% 30%, ${orbColors[idx]}, rgba(22,22,24,0.9))`,
+              }}
+              className={`-mx-1.5 flex h-14 w-14 items-center justify-center rounded-full border font-mono text-xs font-bold text-white shadow-lg ${
+                isCurrent ? "z-20 border-white/60" : "z-10 border-white/20"
+              }`}
+            >
+              {era.quarter}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {active && (
+        <div className="rounded-xl border border-white/[0.12] bg-black/45 px-4 py-3 text-left backdrop-blur-sm space-y-1">
+          <div className="flex items-center justify-between font-mono text-[11px]">
+            <span style={{ color: orbColors[selectedQ] }} className="font-bold">
+              {active.quarter} · {active.months}
+            </span>
+            <span className="text-zinc-400 truncate max-w-[140px]">
+              {active.headline_category}
+            </span>
+          </div>
+          <p className="text-sm font-semibold text-white line-clamp-1">{active.highlight}</p>
+        </div>
+      )}
+
+      {/* Quarter Pill Selector Bar */}
+      <div className="inline-flex rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-sm">
+        {safeEras.map((era, idx) => {
+          const isCurrent = idx === selectedQ;
+          return (
+            <button
+              key={era.quarter}
+              type="button"
+              onClick={() => setSelectedQ(idx)}
+              className={`relative rounded-full px-3 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                isCurrent ? "text-[#0D0D0F]" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              {isCurrent && (
+                <motion.span
+                  layoutId="era-pill-active"
+                  transition={springFluid}
+                  className="absolute inset-0 -z-10 rounded-full bg-white"
+                />
+              )}
+              {era.quarter}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 /**
- * Slide 10: Deterministic Spotify-Style Relationship Status ("Open Relationship", "Happily Married", etc.).
+ * Chemistry Orbiting 3D Tokens + Layered Chrome Heart-to-Padlock Status Flip (contact_sheet_2 rows 3-4).
  */
 export function RelationshipStatusSlide({
   statusTitle,
@@ -484,20 +605,64 @@ export function RelationshipStatusSlide({
   caption: string;
   detail?: string;
 }) {
+  const [locked, setLocked] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLocked(true), 650);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
-    <div className="space-y-4 text-center py-2">
-      <p className="text-xs font-medium text-zinc-300">Your 2026 AI status</p>
+    <div
+      className="space-y-3 text-center py-1"
+      onClick={(e) => {
+        e.stopPropagation();
+        setLocked((l) => !l);
+      }}
+    >
+      <p className="text-xs font-medium text-zinc-300">
+        You and your AI had chemistry (tap emblem)
+      </p>
 
-      <motion.div
-        initial={{ scale: 0.72, rotate: -10, opacity: 0 }}
-        animate={{ scale: 1, rotate: 0, opacity: 1 }}
-        transition={springFluid}
-        className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-white/25 bg-[linear-gradient(135deg,rgba(99,102,241,0.45),rgba(74,222,128,0.35),rgba(251,113,133,0.4))] shadow-[0_0_40px_rgba(99,102,241,0.35)]"
-      >
-        <Lock className="h-8 w-8 text-white" />
-      </motion.div>
+      {/* Orbiting Tokens + 3D Heart <-> Padlock Centerpiece */}
+      <div className="relative mx-auto flex h-28 w-44 items-center justify-center [perspective:900px]">
+        {/* Orbiting Chemistry Tokens */}
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+          className="pointer-events-none absolute inset-0"
+        >
+          <span className="absolute left-2 top-3 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-white/10 text-rose-300">
+            <Heart className="h-3.5 w-3.5" />
+          </span>
+          <span className="absolute right-2 top-3 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-white/10 text-emerald-300">
+            <Sparkles className="h-3.5 w-3.5" />
+          </span>
+          <span className="absolute left-3 bottom-3 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-white/10 text-indigo-300">
+            <KeyRound className="h-3.5 w-3.5" />
+          </span>
+        </motion.div>
 
-      <div className="space-y-2">
+        <motion.div
+          animate={{ rotateY: locked ? 180 : 0, scale: locked ? 1 : 0.92 }}
+          transition={{ type: "spring", stiffness: 210, damping: 18 }}
+          className="relative h-20 w-20 cursor-pointer [transform-style:preserve-3d]"
+        >
+          {/* Front: Layered Iridescent Heart */}
+          <div className="absolute inset-0 flex items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#34D399_0%,#6366F1_50%,#FB7185_100%)] shadow-[0_0_36px_rgba(251,113,133,0.45)] [backface-visibility:hidden]">
+            <Heart className="h-8 w-8 text-white fill-white/25" />
+          </div>
+          {/* Back: Metallic Iridescent Padlock */}
+          <div
+            style={{ transform: "rotateY(180deg)" }}
+            className="absolute inset-0 flex items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#4F46E5_0%,#2DD4BF_55%,#F472B6_100%)] shadow-[0_0_40px_rgba(99,102,241,0.5)] [backface-visibility:hidden]"
+          >
+            <Lock className="h-8 w-8 text-white" />
+          </div>
+        </motion.div>
+      </div>
+
+      <div className="space-y-1.5">
         {badge && (
           <span className="inline-block rounded-full border border-white/15 bg-white/[0.08] px-3 py-0.5 font-mono text-[10px] font-semibold tracking-widest text-indigo-200">
             {badge}
@@ -515,7 +680,7 @@ export function RelationshipStatusSlide({
 }
 
 /**
- * Slide 11: Deterministic AI Thinking Age.
+ * Rolling AI Thinking Age counter (13 -> target age animation matching contact_sheet_2 row 2).
  */
 export function ThinkingAgeSlide({
   age,
@@ -528,13 +693,32 @@ export function ThinkingAgeSlide({
   caption: string;
   detail?: string;
 }) {
+  const targetNum = Math.max(18, parseInt(age, 10) || 26);
+  const [displayAge, setDisplayAge] = useState(13);
+
+  useEffect(() => {
+    let raf = 0;
+    const duration = 950;
+    const start = performance.now();
+
+    function frame(now: number) {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 2.5);
+      setDisplayAge(Math.round(13 + (targetNum - 13) * eased));
+      if (p < 1) raf = requestAnimationFrame(frame);
+    }
+
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [targetNum]);
+
   return (
     <div className="space-y-3 text-center py-2">
       <p className="text-xs font-medium text-zinc-300">
         {setupLine || "Your 2026 AI thinking age"}
       </p>
       <div className="text-[clamp(4.2rem,16vw,5.6rem)] font-black tracking-[-0.04em] leading-none tabular-nums text-[#A5B4FC]">
-        <KineticStat value={age} />
+        {displayAge}
       </div>
       <p className="mx-auto max-w-[26ch] text-sm text-zinc-200 leading-snug line-clamp-2">
         {caption}
@@ -545,66 +729,108 @@ export function ThinkingAgeSlide({
 }
 
 /**
- * Slide 15: Spotify-style 2-Column Bento Summary Poster inside the 9:16 card.
+ * 3-Theme Switchable Summary Poster inside the 9:16 card (contact_sheet_4 row 4).
  */
-export function SummaryPosterSlide({ report }: { report: WrappedReportPayload }) {
+export function SummaryPosterSlide({
+  report,
+  themeIdx,
+  onThemeChange,
+}: {
+  report: WrappedReportPayload;
+  themeIdx: number;
+  onThemeChange: (idx: number) => void;
+}) {
   const topCats = (report.life_categories ?? []).slice(0, 5);
   const topAIs = report.provider_breakdown.slice(0, 3);
+  const themes = [
+    { name: "Bento", bg: "bg-black/55 border-white/15" },
+    {
+      name: "Chroma",
+      bg: "bg-[linear-gradient(135deg,rgba(49,46,129,0.72),rgba(16,185,129,0.35),rgba(13,13,15,0.85))] border-indigo-300/30",
+    },
+    { name: "Receipt", bg: "bg-[#111114]/90 border-emerald-400/25" },
+  ];
+  const activeTheme = themes[themeIdx % themes.length];
 
   return (
-    <div className="rounded-2xl border border-white/15 bg-black/50 p-4 text-left backdrop-blur-md space-y-3">
-      <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <span className="text-xs font-bold tracking-tight text-white">{report.archetype}</span>
-        <span className="font-mono text-[10px] text-indigo-300">
-          {report.relationship_status?.title || "AIwrapped 2026"}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 text-[11px]">
-        <div className="space-y-1.5 min-w-0">
-          <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
-            Top Categories
-          </p>
-          {topCats.map((cat, idx) => (
-            <div key={cat.id} className="flex items-center gap-1.5 min-w-0">
-              <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
-              <span className="truncate font-medium text-white">{cat.name}</span>
-            </div>
-          ))}
+    <div
+      className="space-y-2.5"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
+      <div className={`rounded-2xl border p-4 text-left backdrop-blur-md space-y-2.5 ${activeTheme.bg}`}>
+        <div className="flex items-center justify-between border-b border-white/10 pb-2">
+          <span className="text-xs font-bold tracking-tight text-white">{report.archetype}</span>
+          <span className="font-mono text-[10px] text-indigo-300">
+            {report.relationship_status?.title || "AIwrapped 2026"}
+          </span>
         </div>
 
-        <div className="space-y-1.5 min-w-0">
-          <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
-            AI Stack
-          </p>
-          {topAIs.map((ai, idx) => (
-            <div key={`${ai.provider}-${idx}`} className="flex items-center gap-1.5 min-w-0">
-              <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
-              <span className="truncate font-medium text-white">{ai.display_name}</span>
+        <div className="grid grid-cols-2 gap-3 text-[11px]">
+          <div className="space-y-1 min-w-0">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+              Top Categories
+            </p>
+            {topCats.map((cat, idx) => (
+              <div key={cat.id} className="flex items-center gap-1.5 min-w-0">
+                <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
+                <span className="truncate font-medium text-white">{cat.name}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-1 min-w-0">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">AI Stack</p>
+            {topAIs.map((ai, idx) => (
+              <div key={`${ai.provider}-${idx}`} className="flex items-center gap-1.5 min-w-0">
+                <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
+                <span className="truncate font-medium text-white">{ai.display_name}</span>
+              </div>
+            ))}
+            <div className="pt-1">
+              <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+                Peak Month
+              </p>
+              <p className="font-semibold text-emerald-300 truncate">
+                {report.peak_month || "October"}
+              </p>
             </div>
-          ))}
-          <div className="pt-1">
-            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">Peak Month</p>
-            <p className="font-semibold text-emerald-300 truncate">
-              {report.peak_month || "October"}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2 text-[11px]">
+          <div>
+            <span className="font-mono text-[9px] uppercase text-zinc-400">Total Tally</span>
+            <p className="font-mono font-bold text-white tabular-nums">
+              {report.total_prompts.toLocaleString()}
+            </p>
+          </div>
+          <div>
+            <span className="font-mono text-[9px] uppercase text-zinc-400">Thinking Age</span>
+            <p className="font-mono font-bold text-[#A5B4FC] tabular-nums">
+              {report.thinking_age?.age ?? 25} yrs
             </p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5 text-[11px]">
-        <div>
-          <span className="font-mono text-[9px] uppercase text-zinc-400">Total Tally</span>
-          <p className="font-mono font-bold text-white tabular-nums">
-            {report.total_prompts.toLocaleString()}
-          </p>
-        </div>
-        <div>
-          <span className="font-mono text-[9px] uppercase text-zinc-400">Thinking Age</span>
-          <p className="font-mono font-bold text-[#A5B4FC] tabular-nums">
-            {report.thinking_age?.age ?? 25} yrs
-          </p>
-        </div>
+      {/* 3-Theme Card Switcher */}
+      <div className="flex items-center justify-center gap-1.5">
+        {themes.map((t, idx) => (
+          <button
+            key={t.name}
+            type="button"
+            onClick={() => onThemeChange(idx)}
+            className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] transition-colors ${
+              idx === themeIdx
+                ? "bg-white text-[#0D0D0F] font-semibold"
+                : "border border-white/15 bg-black/40 text-zinc-300 hover:text-white"
+            }`}
+          >
+            {t.name}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -629,7 +855,7 @@ const CARD_GRADIENTS = [
 ];
 
 /**
- * Interactive Flippable Top-5 Holographic Trading Card Pack with vertical "2026 WRAPPED" stamp.
+ * Interactive Foil Pack Tear-Open -> Top-5 Holographic Trading Cards with peeking edges & #1 sparkle.
  */
 export function TradingCardPackSlide({
   report,
@@ -638,8 +864,14 @@ export function TradingCardPackSlide({
   report: WrappedReportPayload;
   onInteract?: () => void;
 }) {
+  const [packOpened, setPackOpened] = useState(false);
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setPackOpened(true), 850);
+    return () => clearTimeout(t);
+  }, []);
 
   const cards: TradingCardItem[] = [];
   const cats = report.life_categories ?? [];
@@ -690,9 +922,50 @@ export function TradingCardPackSlide({
     setCardIdx((prev) => (prev + delta + cards.length) % cards.length);
   }
 
+  if (!packOpened) {
+    return (
+      <div
+        className="space-y-3 text-center"
+        onClick={(e) => {
+          e.stopPropagation();
+          onInteract?.();
+          setPackOpened(true);
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+      >
+        <motion.button
+          type="button"
+          onClick={() => setPackOpened(true)}
+          initial={{ scale: 0.9, rotate: -3 }}
+          animate={{ scale: 1, rotate: [0, -1.5, 1.5, 0] }}
+          transition={{ duration: 0.7 }}
+          className="relative mx-auto flex h-[285px] w-[225px] flex-col justify-between overflow-hidden rounded-[22px] border border-white/35 bg-[linear-gradient(135deg,#27272A_0%,#52525B_40%,#A5B4FC_75%,#18181B_100%)] p-5 text-left shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
+        >
+          {/* Tear-off foil seam */}
+          <div className="border-b-2 border-dashed border-white/40 pb-2 font-mono text-[10px] tracking-[0.2em] text-white/80">
+            OPENING TOP 5 PACK
+          </div>
+          <div className="space-y-1">
+            <p className="text-3xl font-black leading-[0.95] tracking-tight text-white">
+              Your Top {cards.length}
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/85">
+              2026 AIWRAPPED
+            </p>
+          </div>
+          <div className="flex items-center justify-between font-mono text-[10px] text-white/75">
+            <span>TRADING CARD PACK</span>
+            <span>#1-{cards.length}</span>
+          </div>
+        </motion.button>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="space-y-3 text-center"
+      className="space-y-2.5 text-center"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
@@ -704,97 +977,122 @@ export function TradingCardPackSlide({
         <p className="text-xs text-zinc-300">Tap card to flip</p>
       </div>
 
-      {/* 3D Perspective Card */}
-      <div className="mx-auto w-[230px] [perspective:1100px]">
-        <motion.button
-          type="button"
-          onClick={() => {
-            onInteract?.();
-            setFlipped((f) => !f);
-          }}
-          animate={{ rotateY: flipped ? 180 : 0 }}
-          transition={springFluid}
-          className="relative h-[272px] w-full text-left [transform-style:preserve-3d] focus:outline-none"
-          aria-label={`Flip trading card for ${active.name}`}
-        >
-          {/* Front Face */}
-          <div
-            style={{ backgroundImage: active.gradient }}
-            className="absolute inset-0 flex overflow-hidden rounded-[20px] border border-white/25 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
-          >
-            <div
+      {/* 3D Perspective Card + Peeking Adjacent Cards */}
+      <div className="relative mx-auto flex items-center justify-center">
+        {cards.length > 1 && (
+          <>
+            <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.22)_0%,transparent_42%,rgba(255,255,255,0.12)_100%)]"
+              className="pointer-events-none absolute left-4 h-[230px] w-8 rounded-l-2xl border border-white/15 bg-white/[0.06] -rotate-3"
             />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-4 h-[230px] w-8 rounded-r-2xl border border-white/15 bg-white/[0.06] rotate-3"
+            />
+          </>
+        )}
 
-            <div className="relative z-10 flex flex-1 flex-col justify-between pr-5 min-w-0">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-black/35 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
-                  #{active.rank}
-                </span>
-                <RotateCw className="h-3.5 w-3.5 text-white/75" />
-              </div>
-
-              <div className="space-y-1 min-w-0">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-white/80">
-                  {active.role}
-                </p>
-                <h3 className="text-xl font-black tracking-[-0.03em] leading-tight text-white line-clamp-2">
-                  {active.name}
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 border-t border-white/20 pt-2.5 font-mono text-[10px]">
-                <div>
-                  <span className="block text-white/65">STAT</span>
-                  <span className="font-bold text-white">{active.share}</span>
-                </div>
-                <div>
-                  <span className="block text-white/65">DEPTH</span>
-                  <span className="font-bold text-white">{active.tier}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Vertical "2026 WRAPPED" Edge Stamp */}
-            <div className="relative z-10 flex items-center justify-center border-l border-white/20 pl-2">
-              <span
-                style={{ writingMode: "vertical-rl" }}
-                className="rotate-180 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-white/85"
-              >
-                2026 WRAPPED
-              </span>
-            </div>
-          </div>
-
-          {/* Back Face */}
-          <div
-            style={{
-              backgroundImage: active.gradient,
-              transform: "rotateY(180deg)",
-            }}
-            className="absolute inset-0 flex flex-col justify-between rounded-[20px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+        {/* 4-Point Sparkle Accent on #1 Card */}
+        {active.rank === 1 && (
+          <motion.span
+            animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.7, 1, 0.7] }}
+            transition={{ duration: 2, repeat: Infinity }}
+            className="pointer-events-none absolute -top-2 right-12 z-20 text-white"
           >
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-white/80">
-              <span>CARD #{active.rank}</span>
-              <span>HIGHLIGHT</span>
+            <Sparkles className="h-4 w-4" />
+          </motion.span>
+        )}
+
+        <div className="relative z-10 w-[228px] [perspective:1100px]">
+          <motion.button
+            type="button"
+            onClick={() => {
+              onInteract?.();
+              setFlipped((f) => !f);
+            }}
+            animate={{ rotateY: flipped ? 180 : 0 }}
+            transition={springFluid}
+            className="relative h-[266px] w-full text-left [transform-style:preserve-3d] focus:outline-none"
+            aria-label={`Flip trading card for ${active.name}`}
+          >
+            {/* Front Face */}
+            <div
+              style={{ backgroundImage: active.gradient }}
+              className="absolute inset-0 flex overflow-hidden rounded-[20px] border border-white/25 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.22)_0%,transparent_42%,rgba(255,255,255,0.12)_100%)]"
+              />
+
+              <div className="relative z-10 flex flex-1 flex-col justify-between pr-5 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-black/35 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                    #{active.rank}
+                  </span>
+                  <RotateCw className="h-3.5 w-3.5 text-white/75" />
+                </div>
+
+                <div className="space-y-1 min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-white/80">
+                    {active.role}
+                  </p>
+                  <h3 className="text-xl font-black tracking-[-0.03em] leading-tight text-white line-clamp-2">
+                    {active.name}
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 border-t border-white/20 pt-2.5 font-mono text-[10px]">
+                  <div>
+                    <span className="block text-white/65">STAT</span>
+                    <span className="font-bold text-white">{active.share}</span>
+                  </div>
+                  <div>
+                    <span className="block text-white/65">DEPTH</span>
+                    <span className="font-bold text-white">{active.tier}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative z-10 flex items-center justify-center border-l border-white/20 pl-2">
+                <span
+                  style={{ writingMode: "vertical-rl" }}
+                  className="rotate-180 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-white/85"
+                >
+                  2026 WRAPPED
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-base font-bold tracking-tight text-white leading-snug line-clamp-3">
-                {active.backLine}
-              </p>
-              <p className="font-mono text-[11px] text-white/80">
-                Status: {report.relationship_status?.title || report.archetype}
-              </p>
-            </div>
+            {/* Back Face */}
+            <div
+              style={{
+                backgroundImage: active.gradient,
+                transform: "rotateY(180deg)",
+              }}
+              className="absolute inset-0 flex flex-col justify-between rounded-[20px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+            >
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-white/80">
+                <span>CARD #{active.rank}</span>
+                <span>HIGHLIGHT</span>
+              </div>
 
-            <div className="flex items-center justify-between border-t border-white/20 pt-3 font-mono text-[10px] text-white/80">
-              <span>{report.archetype}</span>
-              <span>AIWRAPPED</span>
+              <div className="space-y-2">
+                <p className="text-base font-bold tracking-tight text-white leading-snug line-clamp-3">
+                  {active.backLine}
+                </p>
+                <p className="font-mono text-[11px] text-white/80">
+                  Status: {report.relationship_status?.title || report.archetype}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/20 pt-3 font-mono text-[10px] text-white/80">
+                <span>{report.archetype}</span>
+                <span>AIWRAPPED</span>
+              </div>
             </div>
-          </div>
-        </motion.button>
+          </motion.button>
+        </div>
       </div>
 
       {/* Card Switcher Dots + Arrows */}
@@ -875,3 +1173,5 @@ export function MonthlyReceiptBars({ counts }: { counts: number[] }) {
     </div>
   );
 }
+
+export { springSnappy };

@@ -274,7 +274,39 @@ function buildLocalWrappedReport(
   const displayHours = totalPrompts > 0 ? hoursSaved : Number((displayTally * 0.08).toFixed(1));
   const tallyUnit = totalPrompts > 0 ? "questions & turns" : "estimated turns";
 
-  // Build dynamic 15-slide full-year deck with strictly bounded copy
+  const sanctuary = realInsights?.sanctuary ?? {
+    place: isLateNight
+      ? "Midnight Desk Lamp"
+      : codingAgents.length > 0
+      ? "Quiet Terminal Glow"
+      : "Sunday Morning Coffee",
+    time: peakWindow || latestBedtime || "10:15 PM",
+    vibe: `${favoriteDay}s around ${latestBedtime}, ${longestStreakDays}-day peak flow`,
+  };
+
+  const twin = realInsights?.twin ?? (() => {
+    const topId = lifeCategories[0]?.id || "";
+    const geo =
+      topId.includes("code") || topId.includes("tech") || topId.includes("career")
+        ? { city: "Zurich", country: "Switzerland" }
+        : topId.includes("creative") || topId.includes("writing") || topId.includes("design")
+        ? { city: "Kyoto", country: "Japan" }
+        : topId.includes("finance") || topId.includes("business")
+        ? { city: "Singapore", country: "Singapore" }
+        : { city: "Stockholm", country: "Sweden" };
+    return {
+      city: geo.city,
+      country: geo.country,
+      trait: `${archetype} jumping from ${lifeCategories[0]?.name || "Learning"} to ${lifeCategories[1]?.name || "Projects"}`,
+      shared: [
+        lifeCategories[0]?.name || "Learning",
+        lifeCategories[1]?.name || "Technology",
+        topProvider,
+      ],
+    };
+  })();
+
+  // Build dynamic 18-slide full-year deck matching the full Spotify Wrapped 2026 arc
   const slides: WrappedSlide[] = [
     {
       id: "intro_2026",
@@ -287,13 +319,23 @@ function buildLocalWrappedReport(
       accent: "indigo",
     },
     {
-      id: "chapter_one",
-      kind: "standard",
-      title: "02 · How It Started",
-      setupLine: "Early this year (Q1)",
-      stat: firstSeenLabel,
-      subtitle: `First season led by ${seasonalEras[0].headline_category}.`,
-      detail: seasonalEras[0].highlight,
+      id: "globe_pulse",
+      kind: "globe_pulse",
+      title: "02 · Global Pulse",
+      setupLine: "309M+ thinkers worldwide",
+      stat: "2026",
+      subtitle: "You added your voice to the global wave",
+      detail: `${displayTally.toLocaleString()} turns from you`,
+      accent: "indigo",
+    },
+    {
+      id: "first_chat_zoom",
+      kind: "first_chat_zoom",
+      title: "03 · First Chat",
+      setupLine: "Remember how it started?",
+      stat: seasonalEras[0].highlight,
+      subtitle: firstSeenLabel,
+      detail: peakMonth,
       accent: "violet",
     },
     {
@@ -301,7 +343,7 @@ function buildLocalWrappedReport(
       kind: "escalating_counter",
       counterTarget: displayTally,
       counterUnit: tallyUnit,
-      title: "03 · Year Tally",
+      title: "04 · Year Tally",
       setupLine: "You showed up consistently",
       stat: String(displayTally),
       subtitle: `About ${displayHours} hours saved all year`,
@@ -311,7 +353,7 @@ function buildLocalWrappedReport(
     {
       id: "category_count",
       kind: "category_count",
-      title: "04 · Worlds Explored",
+      title: "05 · Worlds Explored",
       setupLine: "You jumped across",
       stat: String(lifeCategories.length),
       subtitle: "Distinct life categories in 2026",
@@ -322,7 +364,7 @@ function buildLocalWrappedReport(
     {
       id: "top_categories",
       kind: "ranked_list",
-      title: "05 · Top 5 Categories",
+      title: "06 · Top 5 Categories",
       setupLine: "Where your curiosity lived",
       stat: "Your Top 5",
       subtitle: "Ranked by full-year focus",
@@ -341,17 +383,17 @@ function buildLocalWrappedReport(
     slides.push({
       id: `spotlight_${idx + 1}`,
       kind: "category_spotlight",
-      title: `0${slides.length + 1} · #${idx + 1} World`,
+      title: `${String(slides.length + 1).padStart(2, "0")} · #${idx + 1} World`,
       setupLine: `${cat.share_pct}% of your 2026 conversations`,
       stat: cat.name,
-      subtitle: "Top moments from this category",
+      subtitle: `#${idx + 1} Category`,
       pills: cat.highlights.slice(0, 5),
       detail: `${cat.highlights.length} highlights saved below`,
       accent: idx === 0 ? "violet" : idx === 1 ? "emerald" : "amber",
     });
   });
 
-  // Slide 09: 4-Season Evolution (Q1..Q4)
+  // 4-Season Evolution (Q1..Q4)
   slides.push({
     id: "seasonal_eras",
     kind: "seasonal_eras",
@@ -363,7 +405,7 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
-  // Slide 10: Deterministic Spotify-Style Relationship Status
+  // Deterministic Spotify-Style Relationship Status
   slides.push({
     id: "relationship_status",
     kind: "relationship_status",
@@ -376,7 +418,7 @@ function buildLocalWrappedReport(
     accent: "violet",
   });
 
-  // Slide 11: Deterministic AI Thinking Age
+  // Deterministic AI Thinking Age
   slides.push({
     id: "thinking_age",
     kind: "thinking_age",
@@ -388,19 +430,19 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
-  // Slide 12: After Hours & Peak Rhythm
+  // Thinking Sanctuary / Place
   slides.push({
-    id: "after_hours",
-    kind: "standard",
-    title: `${String(slides.length + 1).padStart(2, "0")} · After Hours`,
+    id: "thinking_place",
+    kind: "thinking_place",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Thinking Place`,
     setupLine: `Most active on ${favoriteDay}s`,
-    stat: peakWindow,
-    subtitle: `Latest session logged around ${latestBedtime}.`,
-    detail: `${longestStreakDays}-day peak streak`,
+    stat: sanctuary.place,
+    subtitle: sanctuary.vibe,
+    detail: sanctuary.time,
     accent: "violet",
   });
 
-  // Slide 13: Prompting Style
+  // Prompting Style & Side Quest
   slides.push({
     id: "prompt_style",
     kind: "standard",
@@ -412,7 +454,7 @@ function buildLocalWrappedReport(
     accent: "emerald",
   });
 
-  // Slide 14: Flippable Top 5 Trading Card Pack
+  // Flippable Top 5 Trading Card Pack
   slides.push({
     id: "trading_cards",
     kind: "trading_cards",
@@ -424,7 +466,20 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
-  // Slide 15: Spotify-Style Summary Poster
+  // AI Twin Global Match
+  slides.push({
+    id: "ai_twin",
+    kind: "ai_twin",
+    title: `${String(slides.length + 1).padStart(2, "0")} · AI Twin`,
+    setupLine: "Somewhere in the world...",
+    stat: twin.city,
+    subtitle: twin.trait,
+    pills: twin.shared,
+    detail: twin.country,
+    accent: "indigo",
+  });
+
+  // Spotify-Style 3-Theme Summary Poster
   slides.push({
     id: "summary_poster",
     kind: "summary_poster",
@@ -439,6 +494,18 @@ function buildLocalWrappedReport(
     })),
     detail: "aiwrapped2026.vercel.app",
     accent: "amber",
+  });
+
+  // Wrapped Party & Friend Chemistry Challenge
+  slides.push({
+    id: "wrapped_party",
+    kind: "wrapped_party",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Wrapped Party`,
+    setupLine: "Compare your 2026 AI DNA",
+    stat: "Wrapped Party",
+    subtitle: "Challenge a friend to compare categories & match score",
+    detail: `${accounts.length} AI${accounts.length === 1 ? "" : "s"} · ${lifeCategories.length} categories`,
+    accent: "violet",
   });
 
   return {
@@ -474,6 +541,8 @@ function buildLocalWrappedReport(
     relationship_status: relationshipStatus,
     thinking_age: thinkingAge,
     prompt_style: promptStyle,
+    twin,
+    sanctuary,
     total_spend_usd: totalSpendUsd,
     verified_accounts_count: verifiedAccountsCount,
     monthly_activity: finalMonthly,
@@ -483,7 +552,7 @@ function buildLocalWrappedReport(
     provider_breakdown: providerBreakdown,
     coding_agents: codingAgents,
     slides,
-    share_card_text: `My 2026 AIwrapped\nStatus: ${relationshipStatus.title}\nPersona: ${archetype} (${thinkingAge.age} yrs)\nCategories: ${lifeCategories.slice(0, 5).map((c) => c.name).join(", ")}\nPeak Month: ${peakMonth}`,
+    share_card_text: `My 2026 AIwrapped\nStatus: ${relationshipStatus.title}\nPersona: ${archetype} (${thinkingAge.age} yrs)\nAI Twin: ${twin.city}, ${twin.country}\nCategories: ${lifeCategories.slice(0, 5).map((c) => c.name).join(", ")}\nPeak Month: ${peakMonth}`,
   };
 }
 

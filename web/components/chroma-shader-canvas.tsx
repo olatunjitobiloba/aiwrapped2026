@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-export type ChromaFraming = "edges" | "ring" | "sonar" | "ambient";
+export type ChromaFraming = "edges" | "ring" | "sonar" | "warp" | "aura" | "ambient";
 
 interface ChromaShaderCanvasProps {
   provider: string;
@@ -80,7 +80,7 @@ precision mediump float;
 varying vec2 v_uv;
 uniform float u_time;
 uniform vec2 u_res;
-uniform float u_mode; // 0.0 = edges, 1.0 = ring, 2.0 = ambient, 3.0 = sonar
+uniform float u_mode; // 0.0 = edges, 1.0 = ring, 2.0 = ambient, 3.0 = sonar, 4.0 = warp, 5.0 = aura
 uniform vec3 u_c0;
 uniform vec3 u_c1;
 uniform vec3 u_c2;
@@ -155,13 +155,29 @@ void main() {
     float topGlow = exp(-dot(v_uv - vec2(0.15 + 0.08 * sin(u_time * 0.2), 0.95), v_uv - vec2(0.15 + 0.08 * sin(u_time * 0.2), 0.95)) * 4.5);
     float botGlow = exp(-dot(v_uv - vec2(0.85 + 0.08 * cos(u_time * 0.18), 0.05), v_uv - vec2(0.85 + 0.08 * cos(u_time * 0.18), 0.05)) * 4.5);
     mask = clamp((topGlow + botGlow) * (0.45 + 0.55 * waveField), 0.0, 0.85);
-  } else {
+  } else if (u_mode < 3.5) {
     // Mode 3: Concentric Top/Bottom Sonar Arcs (replicated from AE Motion tutorial d4aMDPr24KM)
     vec2 sonarPos = vec2((v_uv.x - 0.5) * aspect * 1.15, (v_uv.y - 0.5) * 0.85);
     float arcField = 0.5 + 0.5 * sin(length(sonarPos) * 26.0 - u_time * 2.4 + n1 * 1.1);
     float yBand = smoothstep(0.18, 0.55, abs(v_uv.y - 0.5));
     float coneX = smoothstep(0.55, 0.10, abs(v_uv.x - 0.5) * (1.15 - abs(v_uv.y - 0.5)));
     mask = clamp(yBand * coneX * pow(arcField, 1.35) * 1.15, 0.0, 1.0);
+  } else if (u_mode < 4.5) {
+    // Mode 4: Radial Warp-Speed Streaks (from ScreenRecording contact_sheet_4)
+    float radius = length(centered);
+    float angle = atan(centered.y, centered.x);
+    float rays = pow(0.5 + 0.5 * sin(angle * 18.0 + n1 * 1.6), 3.2);
+    float speedBands = pow(0.5 + 0.5 * sin(radius * 18.0 - u_time * 3.8 + sin(angle * 7.0) * 1.2), 1.6);
+    float centerHole = smoothstep(0.18, 0.56, radius);
+    mask = clamp(rays * speedBands * centerHole * 1.3, 0.0, 1.0);
+  } else {
+    // Mode 5: Horizontally Stretched Elliptical Halo Aura (from AE Logo Intro HsRGiC1eVk8)
+    vec2 stretch = vec2(centered.x * 0.72, centered.y * 2.35);
+    float nStretch = snoise(stretch * 1.9 + vec2(u_time * 0.18, -u_time * 0.12));
+    float ringDist = length(vec2(centered.x * 0.9, centered.y * 1.35));
+    float halo = smoothstep(0.16, 0.44, ringDist + nStretch * 0.09) * smoothstep(0.95, 0.42, ringDist);
+    float wavePulse = 0.45 + 0.55 * sin(nStretch * 4.5 - u_time * 1.2);
+    mask = clamp(halo * wavePulse * 1.25, 0.0, 1.0);
   }
 
   vec3 baseDark = vec3(0.086, 0.086, 0.094); // #161618 matte charcoal
@@ -265,7 +281,11 @@ export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanv
       });
 
       const modeVal =
-        framing === "sonar"
+        framing === "aura"
+          ? 5.0
+          : framing === "warp"
+          ? 4.0
+          : framing === "sonar"
           ? 3.0
           : framing === "ambient"
           ? 2.0

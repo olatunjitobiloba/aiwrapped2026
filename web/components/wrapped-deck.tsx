@@ -14,9 +14,14 @@ import {
   Play,
   Receipt,
   ArrowDown,
+  Volume2,
+  VolumeX,
+  LayoutGrid,
+  X,
 } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
+import { wrappedAudio } from "@/lib/wrapped-audio";
 import { ChromaShaderCanvas, type ChromaFraming } from "./chroma-shader-canvas";
 import {
   CategoryCountSlide,
@@ -33,6 +38,13 @@ import {
   ThinkingAgeSlide,
   TradingCardPackSlide,
 } from "./wrapped-motion-layers";
+import {
+  AITwinGlobeSlide,
+  FirstChatZoomSlide,
+  GlobePulseSlide,
+  ThinkingPlaceSlide,
+  WrappedPartySlide,
+} from "./wrapped-extra-slides";
 import { CategoryVault } from "./category-vault";
 
 interface WrappedDeckProps {
@@ -47,7 +59,8 @@ const SLIDE_DURATION_MS = 7500;
 
 async function captureStoryPngBlob(
   report: WrappedReportPayload,
-  shaderCanvas: HTMLCanvasElement | null
+  shaderCanvas: HTMLCanvasElement | null,
+  themeIdx = 0
 ): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -55,10 +68,9 @@ async function captureStoryPngBlob(
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  ctx.fillStyle = "#141416";
+  ctx.fillStyle = themeIdx === 2 ? "#111114" : "#141416";
   ctx.fillRect(0, 0, 1080, 1920);
 
-  // Composite live WebGL shader frame if available
   if (shaderCanvas && shaderCanvas.width > 0 && shaderCanvas.height > 0) {
     try {
       ctx.drawImage(shaderCanvas, 0, 0, 1080, 1920);
@@ -67,18 +79,19 @@ async function captureStoryPngBlob(
     }
   } else {
     const grad = ctx.createRadialGradient(280, 380, 40, 540, 760, 880);
-    grad.addColorStop(0, "rgba(226, 84, 54, 0.55)");
-    grad.addColorStop(0.4, "rgba(245, 158, 11, 0.28)");
-    grad.addColorStop(0.75, "rgba(16, 185, 129, 0.2)");
+    grad.addColorStop(0, "rgba(99, 102, 241, 0.55)");
+    grad.addColorStop(0.5, "rgba(16, 185, 129, 0.25)");
     grad.addColorStop(1, "rgba(20, 20, 22, 0.95)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1080, 1920);
   }
 
-  // Contrast vignette scrim matching the live 9:16 story player
   const scrim = ctx.createRadialGradient(540, 960, 120, 540, 960, 1100);
-  scrim.addColorStop(0, "rgba(10, 10, 12, 0.45)");
-  scrim.addColorStop(1, "rgba(10, 10, 12, 0.85)");
+  scrim.addColorStop(
+    0,
+    themeIdx === 1 ? "rgba(30, 27, 75, 0.42)" : "rgba(10, 10, 12, 0.45)"
+  );
+  scrim.addColorStop(1, "rgba(10, 10, 12, 0.88)");
   ctx.fillStyle = scrim;
   ctx.fillRect(0, 0, 1080, 1920);
 
@@ -193,6 +206,11 @@ export function WrappedDeck({
   const [direction, setDirection] = useState(1);
   const [autoPlay, setAutoPlay] = useState(true);
   const [isHolding, setIsHolding] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
+  const [viewedSlides, setViewedSlides] = useState<Set<string>>(() => new Set(["intro_2026"]));
+  const [isMelting, setIsMelting] = useState(false);
+  const [posterTheme, setPosterTheme] = useState(0);
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
 
@@ -203,21 +221,46 @@ export function WrappedDeck({
 
   const slides = report?.slides ?? [];
   const activeKind = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))]?.kind;
-  const isPlaying = autoPlay && !isHolding && activeKind !== "trading_cards";
+  const interactiveLocked =
+    activeKind === "trading_cards" ||
+    activeKind === "wrapped_party" ||
+    activeKind === "summary_poster";
+  const isPlaying = autoPlay && !isHolding && !hubOpen && !interactiveLocked;
 
   useEffect(() => {
     setSlideIdx(0);
     setDirection(1);
+    setHubOpen(false);
+    setViewedSlides(new Set(["intro_2026"]));
   }, [report?.headline]);
+
+  useEffect(() => {
+    const active = slides[slideIdx];
+    if (active) {
+      setViewedSlides((prev) => {
+        if (prev.has(active.id)) return prev;
+        const next = new Set(prev);
+        next.add(active.id);
+        return next;
+      });
+    }
+  }, [slideIdx, slides]);
+
+  useEffect(() => {
+    return () => {
+      wrappedAudio.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPlaying || slides.length <= 1) return;
     const timer = setTimeout(() => {
       setDirection(1);
       setSlideIdx((prev) => (prev + 1) % slides.length);
+      if (soundOn) wrappedAudio.chime();
     }, SLIDE_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [slideIdx, isPlaying, slides.length]);
+  }, [slideIdx, isPlaying, slides.length, soundOn]);
 
   if (loading) {
     return (
@@ -274,8 +317,26 @@ export function WrappedDeck({
 
   function goToSlide(nextIdx: number, dir = 1) {
     if (slides.length <= 1) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) {
+      setIsMelting(true);
+      setTimeout(() => setIsMelting(false), 190);
+    }
+    if (soundOn) wrappedAudio.chime();
     setDirection(dir);
     setSlideIdx((nextIdx + slides.length) % slides.length);
+  }
+
+  function toggleSound() {
+    if (soundOn) {
+      wrappedAudio.stop();
+      setSoundOn(false);
+    } else {
+      wrappedAudio.start();
+      setSoundOn(true);
+    }
   }
 
   async function handleCopyCard() {
@@ -289,7 +350,7 @@ export function WrappedDeck({
     if (!report) return;
     setSharing(true);
     try {
-      const blob = await captureStoryPngBlob(report, shaderCanvasRef.current);
+      const blob = await captureStoryPngBlob(report, shaderCanvasRef.current, posterTheme);
       if (!blob) return;
 
       const file = new File([blob], "aiwrapped-2026-story.png", { type: "image/png" });
@@ -368,12 +429,18 @@ export function WrappedDeck({
   }
 
   const framing: ChromaFraming =
-    activeSlide?.kind === "title_2026" ||
-    activeSlide?.kind === "category_count" ||
-    activeSlide?.kind === "thinking_age"
-      ? "sonar"
-      : activeSlide?.kind === "seasonal_eras" || activeSlide?.kind === "summary_poster"
+    activeSlide?.kind === "title_2026"
+      ? "aura"
+      : activeSlide?.kind === "seasonal_eras"
+      ? "warp"
+      : activeSlide?.kind === "thinking_place" || activeSlide?.kind === "summary_poster"
       ? "ring"
+      : activeSlide?.kind === "globe_pulse" ||
+        activeSlide?.kind === "category_count" ||
+        activeSlide?.kind === "thinking_age" ||
+        activeSlide?.kind === "relationship_status" ||
+        activeSlide?.kind === "wrapped_party"
+      ? "sonar"
       : "edges";
 
   const monthlyCounts = report.monthly_activity ?? [2, 3, 4, 3, 5, 4, 6, 5, 7, 9, 8, 6];
@@ -506,41 +573,136 @@ export function WrappedDeck({
               })}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-mono text-white/80">
-              <span>{activeSlide.title}</span>
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-white/80">
               <button
                 type="button"
                 onClick={(ev) => {
                   ev.stopPropagation();
-                  setAutoPlay((p) => !p);
+                  setHubOpen((v) => !v);
                 }}
-                aria-label={autoPlay ? "Pause story" : "Play story"}
-                className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm hover:bg-black/60"
+                aria-label="Open Revisit your Wrapped chapters"
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm hover:bg-black/65 transition-colors truncate"
               >
-                {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                <span>{isHolding ? "Paused" : autoPlay ? "Live" : "Paused"}</span>
+                <LayoutGrid className="h-3 w-3 shrink-0" />
+                <span className="truncate">{activeSlide.title}</span>
               </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    toggleSound();
+                  }}
+                  aria-label={soundOn ? "Mute ambient audio" : "Play ambient audio"}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/65 transition-colors"
+                >
+                  {soundOn ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setAutoPlay((p) => !p);
+                  }}
+                  aria-label={autoPlay ? "Pause story" : "Play story"}
+                  className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm hover:bg-black/65"
+                >
+                  {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  <span>{isHolding ? "Paused" : autoPlay ? "Live" : "Paused"}</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Centered Spotify Wrapped 2026 Choreographed Slide Content (Hard Overflow Lock) */}
+          {/* "Revisit your Wrapped" Chapter Hub Overlay (contact_sheet_1 frame 1) */}
+          {hubOpen && (
+            <div
+              onClick={(ev) => ev.stopPropagation()}
+              onPointerDown={(ev) => ev.stopPropagation()}
+              onPointerUp={(ev) => ev.stopPropagation()}
+              className="absolute inset-0 z-30 flex flex-col justify-between bg-[#0D0D0F]/95 p-5 backdrop-blur-xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+                    Revisit your Wrapped
+                  </p>
+                  <h4 className="text-sm font-bold text-white">All {slides.length} Chapters</h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHubOpen(false)}
+                  aria-label="Close chapters"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="my-3 grid grid-cols-2 gap-2 overflow-y-auto pr-1">
+                {slides.map((s, idx) => {
+                  const isViewed = viewedSlides.has(s.id);
+                  const isCurrent = idx === slideIdx;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setHubOpen(false);
+                        goToSlide(idx, idx >= slideIdx ? 1 : -1);
+                      }}
+                      className={`flex flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
+                        isCurrent
+                          ? "border-white/50 bg-white/[0.12]"
+                          : "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]"
+                      }`}
+                    >
+                      <span className="text-[11px] font-semibold text-white line-clamp-1">
+                        {s.title}
+                      </span>
+                      <span className="mt-1 inline-flex items-center gap-1 font-mono text-[9px] text-emerald-300">
+                        {isViewed && <Check className="h-2.5 w-2.5" />}
+                        {isViewed ? "Viewed" : "Unopened"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setHubOpen(false);
+                  goToSlide(0, -1);
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Replay from start
+              </button>
+            </div>
+          )}
+
+          {/* Centered Spotify Wrapped 2026 Choreographed Slide Content (Hard Overflow Lock + Liquid Melt) */}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
               initial={{
                 opacity: 0,
-                y: direction >= 0 ? 32 : -32,
+                y: direction >= 0 ? 30 : -30,
                 filter: "blur(5px)",
               }}
               animate={{
                 opacity: 1,
                 y: 0,
-                filter: "blur(0px)",
+                filter: isMelting ? "url(#ae-liquid-melt)" : "blur(0px)",
               }}
               exit={{
                 opacity: 0,
-                y: direction >= 0 ? -32 : 32,
-                filter: "blur(5px)",
+                y: direction >= 0 ? -30 : 30,
+                filter: "url(#ae-liquid-melt)",
               }}
               transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="relative z-10 min-h-0 flex-1 overflow-hidden flex flex-col justify-center py-2"
@@ -550,6 +712,14 @@ export function WrappedDeck({
                   setupLine={activeSlide.setupLine}
                   subtitle={activeSlide.subtitle}
                   detail={activeSlide.detail}
+                />
+              ) : activeSlide.kind === "globe_pulse" ? (
+                <GlobePulseSlide userTurns={report.total_prompts} />
+              ) : activeSlide.kind === "first_chat_zoom" ? (
+                <FirstChatZoomSlide
+                  firstTopic={activeSlide.stat}
+                  firstCategory={activeSlide.subtitle}
+                  peakMonth={activeSlide.detail || report.peak_month || "October"}
                 />
               ) : activeSlide.kind === "escalating_counter" ? (
                 <EscalatingCounterSlide
@@ -577,6 +747,7 @@ export function WrappedDeck({
                   categoryName={activeSlide.stat}
                   highlights={activeSlide.pills}
                   detail={activeSlide.detail}
+                  rankLabel={activeSlide.subtitle}
                 />
               ) : activeSlide.kind === "seasonal_eras" ? (
                 <SeasonalErasSlide
@@ -597,13 +768,35 @@ export function WrappedDeck({
                   caption={activeSlide.subtitle}
                   detail={activeSlide.detail}
                 />
+              ) : activeSlide.kind === "thinking_place" ? (
+                <ThinkingPlaceSlide
+                  place={activeSlide.stat}
+                  time={activeSlide.detail || report.peak_window || "11:15 PM"}
+                  vibe={activeSlide.subtitle}
+                />
               ) : activeSlide.kind === "trading_cards" ? (
                 <TradingCardPackSlide
                   report={report}
                   onInteract={() => setAutoPlay(false)}
                 />
+              ) : activeSlide.kind === "ai_twin" ? (
+                <AITwinGlobeSlide
+                  city={report.twin?.city || "Zurich"}
+                  country={report.twin?.country || "Switzerland"}
+                  trait={report.twin?.trait || "Curious multi-domain thinker"}
+                  shared={activeSlide.pills || report.twin?.shared || []}
+                />
               ) : activeSlide.kind === "summary_poster" ? (
-                <SummaryPosterSlide report={report} />
+                <SummaryPosterSlide
+                  report={report}
+                  themeIdx={posterTheme}
+                  onThemeChange={(idx) => {
+                    setAutoPlay(false);
+                    setPosterTheme(idx);
+                  }}
+                />
+              ) : activeSlide.kind === "wrapped_party" ? (
+                <WrappedPartySlide report={report} />
               ) : (
                 <div className="space-y-3 text-center py-2">
                   <motion.p
@@ -650,41 +843,51 @@ export function WrappedDeck({
             </motion.div>
           </AnimatePresence>
 
-          {/* Bottom Bar: Left Next ↓ Pill + Center White Share Pill + Slide Count */}
-          <div className="relative z-10 flex items-center justify-between gap-2 pt-2">
-            <motion.button
-              type="button"
-              onClick={(ev) => {
-                ev.stopPropagation();
-                goToSlide(slideIdx + 1, 1);
-              }}
-              whileTap={{ scale: 0.94 }}
-              transition={springSnappy}
-              aria-label="Next slide"
-              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/65 transition-colors"
-            >
-              <span>Next</span>
-              <ArrowDown className="h-3 w-3" />
-            </motion.button>
+          {/* Bottom Bar: Left Next ↓ Pill + Center White Share Pill + Slide Count + Bottom Progress Line */}
+          <div className="relative z-10 space-y-2 pt-2">
+            <div className="flex items-center justify-between gap-2">
+              <motion.button
+                type="button"
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  goToSlide(slideIdx + 1, 1);
+                }}
+                whileTap={{ scale: 0.94 }}
+                transition={springSnappy}
+                aria-label="Next slide"
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/65 transition-colors"
+              >
+                <span>Next</span>
+                <ArrowDown className="h-3 w-3" />
+              </motion.button>
 
-            <motion.button
-              type="button"
-              onClick={(ev) => {
-                ev.stopPropagation();
-                void handleShareStory();
-              }}
-              disabled={sharing}
-              whileTap={{ scale: 0.97 }}
-              transition={springSnappy}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] shadow-sm hover:bg-zinc-200 disabled:opacity-60 transition-colors"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              {sharing ? "Saving PNG..." : "Share this story"}
-            </motion.button>
+              <motion.button
+                type="button"
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  void handleShareStory();
+                }}
+                disabled={sharing}
+                whileTap={{ scale: 0.97 }}
+                transition={springSnappy}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] shadow-sm hover:bg-zinc-200 disabled:opacity-60 transition-colors"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                {sharing ? "Saving PNG..." : "Share this story"}
+              </motion.button>
 
-            <span className="min-w-[34px] text-right font-mono text-[11px] text-white/70">
-              {slideIdx + 1}/{slides.length}
-            </span>
+              <span className="min-w-[38px] text-right font-mono text-[11px] text-white/70">
+                {slideIdx + 1}/{slides.length}
+              </span>
+            </div>
+
+            <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/15">
+              <motion.div
+                animate={{ width: `${Math.round(((slideIdx + 1) / Math.max(1, slides.length)) * 100)}%` }}
+                transition={springFluid}
+                className="h-full bg-white/80"
+              />
+            </div>
           </div>
         </div>
       )}
