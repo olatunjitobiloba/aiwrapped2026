@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { RotateCw, ChevronLeft, ChevronRight } from "lucide-react";
-import { springFluid, springSnappy } from "@/lib/motion";
-import type { WrappedReportPayload } from "@/lib/types";
+import { RotateCw, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { springFluid } from "@/lib/motion";
+import type { SeasonalEra, WrappedReportPayload, WrappedSlide } from "@/lib/types";
 
 /**
  * Animates a numeric string (e.g. "95", "7.6", "14") from 0 to target on mount.
@@ -63,59 +63,37 @@ export function KineticStat({
 }
 
 /**
- * Staggered kinetic word reveal.
- */
-export function KineticHeadline({
-  text,
-  className,
-}: {
-  text: string;
-  className?: string;
-}) {
-  const words = text.split(" ");
-  return (
-    <span className={className}>
-      {words.map((word, idx) => (
-        <motion.span
-          key={`${word}-${idx}`}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...springFluid, delay: idx * 0.045 }}
-          className="inline-block mr-[0.26em]"
-        >
-          {word}
-        </motion.span>
-      ))}
-    </span>
-  );
-}
-
-/**
- * After Effects Range-Selector style letter-by-letter reveal (keeps words unbroken).
+ * Adaptive After Effects Range-Selector style letter-by-letter reveal (zero horizontal clipping).
  */
 export function KineticChars({
   text,
-  className,
+  className = "",
 }: {
   text: string;
   className?: string;
 }) {
   const words = text.split(" ");
   let charIndex = 0;
+  const sizeClass =
+    text.length <= 12
+      ? "text-[clamp(2rem,8.5vw,2.85rem)]"
+      : text.length <= 22
+      ? "text-[clamp(1.6rem,6.6vw,2.2rem)]"
+      : "text-[clamp(1.35rem,5.4vw,1.8rem)]";
 
   return (
-    <span className={className}>
+    <span className={`block break-words ${sizeClass} ${className}`}>
       {words.map((word, wIdx) => (
-        <span key={`${word}-${wIdx}`} className="inline-block whitespace-nowrap mr-[0.24em]">
+        <span key={`${word}-${wIdx}`} className="inline-block max-w-full mr-[0.24em]">
           {word.split("").map((ch, cIdx) => {
-            const delay = 0.06 + charIndex * 0.015;
+            const delay = 0.05 + charIndex * 0.014;
             charIndex += 1;
             return (
               <motion.span
                 key={`${wIdx}-${cIdx}`}
-                initial={{ opacity: 0, y: "50%", scale: 0.88 }}
+                initial={{ opacity: 0, y: "45%", scale: 0.9 }}
                 animate={{ opacity: 1, y: "0%", scale: 1 }}
-                transition={{ ...springFluid, delay: Math.min(delay, 0.45) }}
+                transition={{ ...springFluid, delay: Math.min(delay, 0.4) }}
                 className="inline-block"
               >
                 {ch}
@@ -135,7 +113,7 @@ export function SonarVectorBadge() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto flex h-12 w-12 items-center justify-center"
+      className="relative mx-auto flex h-11 w-11 items-center justify-center"
     >
       <motion.span
         animate={{ scale: [0.45, 1.2], opacity: [0.85, 0] }}
@@ -154,7 +132,6 @@ export function SonarVectorBadge() {
 
 /**
  * Spotify Wrapped 2026 Giant Chroma-Filled "2026" Title Reveal with Gooey Liquid Morph entrance.
- * Replicated from After Effects tutorial HsRGiC1eVk8.
  */
 export function ChromaTitle2026({
   setupLine,
@@ -168,13 +145,12 @@ export function ChromaTitle2026({
   const [settled, setSettled] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setSettled(true), 550);
+    const t = setTimeout(() => setSettled(true), 520);
     return () => clearTimeout(t);
   }, []);
 
   return (
-    <div className="space-y-4 text-center">
-      {/* Inline SVG Gooey Liquid Alpha-Choke Filter for AE Logo Morph */}
+    <div className="space-y-3.5 text-center">
       <svg aria-hidden="true" className="absolute h-0 w-0">
         <defs>
           <filter id="ae-gooey-morph">
@@ -194,10 +170,10 @@ export function ChromaTitle2026({
       <motion.p
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-300"
+        transition={{ duration: 0.25 }}
+        className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-300"
       >
-        {setupLine || "Your year with AI"}
+        {setupLine || "Your full year with AI"}
       </motion.p>
 
       <motion.div
@@ -205,31 +181,31 @@ export function ChromaTitle2026({
         animate={{ opacity: 1, letterSpacing: "-0.06em", scale: 1 }}
         transition={springFluid}
         style={!settled ? { filter: "url(#ae-gooey-morph)" } : undefined}
-        className="select-none py-1"
+        className="select-none py-0.5"
       >
         <motion.span
           animate={{ backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
           transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-          className="inline-block bg-[linear-gradient(120deg,#A5B4FC_0%,#4ADE80_34%,#38BDF8_66%,#FB7185_100%)] bg-[length:220%_220%] bg-clip-text text-[clamp(4.4rem,16vw,6.2rem)] font-black italic leading-[0.88] text-transparent drop-shadow-[0_12px_32px_rgba(99,102,241,0.28)]"
+          className="inline-block bg-[linear-gradient(120deg,#A5B4FC_0%,#4ADE80_34%,#38BDF8_66%,#FB7185_100%)] bg-[length:220%_220%] bg-clip-text text-[clamp(4.2rem,15vw,5.8rem)] font-black italic leading-[0.88] text-transparent"
         >
           2026
         </motion.span>
       </motion.div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.24em] text-white">
           AIWRAPPED
         </p>
-        <p className="text-sm text-zinc-300">{subtitle}</p>
-        {detail && <p className="font-mono text-xs text-indigo-300">{detail}</p>}
+        <p className="text-sm text-zinc-300 line-clamp-2">{subtitle}</p>
+        {detail && <p className="font-mono text-xs text-indigo-300 line-clamp-1">{detail}</p>}
       </div>
     </div>
   );
 }
 
 /**
- * Escalating 4-Stage Color-Shifting Counter replicated from Spotify Wrapped 2026 screen recording:
- * Teal ("Good job") -> Periwinkle ("Bravo") -> Gold ("Wow wow wow") -> Coral ("Wait, how?")
+ * Escalating 4-Stage Color-Shifting Counter replicated from Spotify Wrapped 2026:
+ * Teal ("Good job") -> Periwinkle ("Bravo") -> Soft Gold ("Wow wow wow") -> Coral ("Wait, how?")
  */
 export function EscalatingCounterSlide({
   target,
@@ -252,7 +228,6 @@ export function EscalatingCounterSlide({
 
     function frame(now: number) {
       const p = Math.min(1, (now - start) / duration);
-      // Fast dramatic escalation with smooth landing
       const eased = 1 - Math.pow(1 - p, 2.4);
       setCurrent(Math.round(safeTarget * eased));
       if (p < 1) {
@@ -277,7 +252,7 @@ export function EscalatingCounterSlide({
       : { reaction: "Wait, how?", color: "#FB7185" };
 
   return (
-    <div className="space-y-3 text-center py-4">
+    <div className="space-y-2.5 text-center py-2">
       <motion.p
         key={stage.reaction}
         initial={{ opacity: 0, y: 6 }}
@@ -290,7 +265,7 @@ export function EscalatingCounterSlide({
       </motion.p>
 
       <div
-        className="text-[clamp(3.1rem,13vw,4.5rem)] font-black tracking-[-0.04em] leading-none tabular-nums transition-colors duration-200"
+        className="text-[clamp(3rem,12vw,4.3rem)] font-black tracking-[-0.04em] leading-none tabular-nums transition-colors duration-200"
         style={{ color: stage.color }}
       >
         {current.toLocaleString()}
@@ -300,9 +275,336 @@ export function EscalatingCounterSlide({
         {unit}
       </p>
 
-      <div className="pt-2 space-y-1">
-        <p className="text-sm text-zinc-300">{subtitle}</p>
-        {detail && <p className="font-mono text-xs text-zinc-400">{detail}</p>}
+      <div className="pt-1.5 space-y-1">
+        <p className="text-sm text-zinc-300 line-clamp-2">{subtitle}</p>
+        {detail && <p className="font-mono text-xs text-zinc-400 line-clamp-1">{detail}</p>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Slide 04: Total Life Categories Explored ("You jumped between N worlds").
+ */
+export function CategoryCountSlide({
+  count,
+  setupLine,
+  subtitle,
+  pills = [],
+  detail,
+}: {
+  count: string;
+  setupLine?: string;
+  subtitle: string;
+  pills?: string[];
+  detail?: string;
+}) {
+  return (
+    <div className="space-y-4 text-center py-1">
+      <div className="space-y-1">
+        <p className="text-xs font-medium text-zinc-300">{setupLine || "You jumped across"}</p>
+        <div className="text-[clamp(3.2rem,13vw,4.6rem)] font-black tracking-[-0.04em] leading-none tabular-nums text-emerald-300">
+          <KineticStat value={count} />
+        </div>
+        <p className="text-sm font-semibold text-white">{subtitle}</p>
+      </div>
+
+      {pills.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 px-1">
+          {pills.slice(0, 8).map((pill, idx) => (
+            <motion.span
+              key={pill}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ ...springFluid, delay: 0.08 + idx * 0.04 }}
+              className="max-w-[152px] truncate rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-medium text-zinc-200 backdrop-blur-sm"
+            >
+              {pill}
+            </motion.span>
+          ))}
+        </div>
+      )}
+
+      {detail && <p className="font-mono text-[11px] text-zinc-400 line-clamp-1">{detail}</p>}
+    </div>
+  );
+}
+
+/**
+ * Slide 05: Spotify-style numbered "Your Top 5 Categories" list inside the 9:16 frame.
+ */
+export function RankedListSlide({
+  heading,
+  items = [],
+}: {
+  heading: string;
+  items?: WrappedSlide["items"];
+}) {
+  return (
+    <div className="space-y-3.5 text-left px-1">
+      <div className="text-center space-y-0.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+          Full-Year Focus
+        </p>
+        <h3 className="text-xl font-bold tracking-tight text-white">{heading}</h3>
+      </div>
+
+      <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
+        {items.slice(0, 5).map((item, idx) => (
+          <div key={item.label} className="py-2.5 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="font-mono text-[11px] text-zinc-500 w-3.5 shrink-0">
+                  {idx + 1}
+                </span>
+                <span className="font-semibold text-white truncate">{item.label}</span>
+              </div>
+              {typeof item.pct === "number" && (
+                <span className="font-mono text-[11px] tabular-nums text-zinc-300 shrink-0">
+                  {item.pct}%
+                </span>
+              )}
+            </div>
+            {typeof item.pct === "number" && (
+              <div className="ml-6 h-1 overflow-hidden rounded-full bg-white/10">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.max(6, item.pct)}%` }}
+                  transition={{ ...springFluid, delay: idx * 0.06 }}
+                  style={{ backgroundColor: item.accent || "#FFFFFF" }}
+                  className="h-full rounded-full"
+                />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Slides 06-08: Individual Category Spotlight showing crisp top 5 highlights (zero overflow).
+ */
+export function CategorySpotlightSlide({
+  setupLine,
+  categoryName,
+  highlights = [],
+  detail,
+}: {
+  setupLine?: string;
+  categoryName: string;
+  highlights?: string[];
+  detail?: string;
+}) {
+  return (
+    <div className="space-y-3.5 text-center px-1">
+      <div className="space-y-1">
+        {setupLine && (
+          <p className="font-mono text-[11px] text-zinc-300 line-clamp-1">{setupLine}</p>
+        )}
+        <KineticChars text={categoryName} className="font-bold text-white leading-[1.06]" />
+      </div>
+
+      <div className="space-y-1.5 text-left">
+        {highlights.slice(0, 5).map((item, idx) => (
+          <motion.div
+            key={`${item}-${idx}`}
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ ...springFluid, delay: 0.08 + idx * 0.05 }}
+            className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-black/35 px-3 py-2 text-xs backdrop-blur-sm"
+          >
+            <span className="font-mono text-[10px] text-zinc-400 shrink-0">0{idx + 1}</span>
+            <span className="font-medium text-white truncate">{item}</span>
+          </motion.div>
+        ))}
+      </div>
+
+      {detail && <p className="font-mono text-[11px] text-indigo-300 line-clamp-1">{detail}</p>}
+    </div>
+  );
+}
+
+/**
+ * Slide 09: 4-Season Quarter Evolution (Q1 Jan-Mar -> Q4 Oct-Dec).
+ */
+export function SeasonalErasSlide({
+  subtitle,
+  eras = [],
+}: {
+  subtitle: string;
+  eras?: SeasonalEra[];
+}) {
+  return (
+    <div className="space-y-3.5 text-left px-1">
+      <div className="text-center space-y-0.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+          Jan to Dec Arc
+        </p>
+        <h3 className="text-xl font-bold tracking-tight text-white">{subtitle}</h3>
+      </div>
+
+      <div className="space-y-2">
+        {eras.slice(0, 4).map((era, idx) => (
+          <motion.div
+            key={era.quarter}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...springFluid, delay: idx * 0.06 }}
+            className="rounded-xl border border-white/[0.10] bg-black/35 px-3.5 py-2.5 backdrop-blur-sm"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+              <span className="font-bold text-indigo-300">
+                {era.quarter} · {era.months}
+              </span>
+              <span className="text-zinc-300 truncate max-w-[155px]">
+                {era.headline_category}
+              </span>
+            </div>
+            <p className="mt-1 text-xs font-medium text-white line-clamp-1">{era.highlight}</p>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Slide 10: Deterministic Spotify-Style Relationship Status ("Open Relationship", "Happily Married", etc.).
+ */
+export function RelationshipStatusSlide({
+  statusTitle,
+  badge,
+  caption,
+  detail,
+}: {
+  statusTitle: string;
+  badge?: string;
+  caption: string;
+  detail?: string;
+}) {
+  return (
+    <div className="space-y-4 text-center py-2">
+      <p className="text-xs font-medium text-zinc-300">Your 2026 AI status</p>
+
+      <motion.div
+        initial={{ scale: 0.72, rotate: -10, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={springFluid}
+        className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-white/25 bg-[linear-gradient(135deg,rgba(99,102,241,0.45),rgba(74,222,128,0.35),rgba(251,113,133,0.4))] shadow-[0_0_40px_rgba(99,102,241,0.35)]"
+      >
+        <Lock className="h-8 w-8 text-white" />
+      </motion.div>
+
+      <div className="space-y-2">
+        {badge && (
+          <span className="inline-block rounded-full border border-white/15 bg-white/[0.08] px-3 py-0.5 font-mono text-[10px] font-semibold tracking-widest text-indigo-200">
+            {badge}
+          </span>
+        )}
+        <KineticChars text={statusTitle} className="font-extrabold text-white" />
+      </div>
+
+      <p className="mx-auto max-w-[28ch] text-sm text-zinc-300 leading-snug line-clamp-2">
+        {caption}
+      </p>
+      {detail && <p className="font-mono text-xs text-zinc-400 line-clamp-1">{detail}</p>}
+    </div>
+  );
+}
+
+/**
+ * Slide 11: Deterministic AI Thinking Age.
+ */
+export function ThinkingAgeSlide({
+  age,
+  setupLine,
+  caption,
+  detail,
+}: {
+  age: string;
+  setupLine?: string;
+  caption: string;
+  detail?: string;
+}) {
+  return (
+    <div className="space-y-3 text-center py-2">
+      <p className="text-xs font-medium text-zinc-300">
+        {setupLine || "Your 2026 AI thinking age"}
+      </p>
+      <div className="text-[clamp(4.2rem,16vw,5.6rem)] font-black tracking-[-0.04em] leading-none tabular-nums text-[#A5B4FC]">
+        <KineticStat value={age} />
+      </div>
+      <p className="mx-auto max-w-[26ch] text-sm text-zinc-200 leading-snug line-clamp-2">
+        {caption}
+      </p>
+      {detail && <p className="font-mono text-xs text-zinc-400 line-clamp-1">{detail}</p>}
+    </div>
+  );
+}
+
+/**
+ * Slide 15: Spotify-style 2-Column Bento Summary Poster inside the 9:16 card.
+ */
+export function SummaryPosterSlide({ report }: { report: WrappedReportPayload }) {
+  const topCats = (report.life_categories ?? []).slice(0, 5);
+  const topAIs = report.provider_breakdown.slice(0, 3);
+
+  return (
+    <div className="rounded-2xl border border-white/15 bg-black/50 p-4 text-left backdrop-blur-md space-y-3">
+      <div className="flex items-center justify-between border-b border-white/10 pb-2">
+        <span className="text-xs font-bold tracking-tight text-white">{report.archetype}</span>
+        <span className="font-mono text-[10px] text-indigo-300">
+          {report.relationship_status?.title || "AIwrapped 2026"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 text-[11px]">
+        <div className="space-y-1.5 min-w-0">
+          <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+            Top Categories
+          </p>
+          {topCats.map((cat, idx) => (
+            <div key={cat.id} className="flex items-center gap-1.5 min-w-0">
+              <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
+              <span className="truncate font-medium text-white">{cat.name}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-1.5 min-w-0">
+          <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+            AI Stack
+          </p>
+          {topAIs.map((ai, idx) => (
+            <div key={`${ai.provider}-${idx}`} className="flex items-center gap-1.5 min-w-0">
+              <span className="font-mono text-[10px] text-zinc-500">{idx + 1}</span>
+              <span className="truncate font-medium text-white">{ai.display_name}</span>
+            </div>
+          ))}
+          <div className="pt-1">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">Peak Month</p>
+            <p className="font-semibold text-emerald-300 truncate">
+              {report.peak_month || "October"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5 text-[11px]">
+        <div>
+          <span className="font-mono text-[9px] uppercase text-zinc-400">Total Tally</span>
+          <p className="font-mono font-bold text-white tabular-nums">
+            {report.total_prompts.toLocaleString()}
+          </p>
+        </div>
+        <div>
+          <span className="font-mono text-[9px] uppercase text-zinc-400">Thinking Age</span>
+          <p className="font-mono font-bold text-[#A5B4FC] tabular-nums">
+            {report.thinking_age?.age ?? 25} yrs
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -340,30 +642,29 @@ export function TradingCardPackSlide({
   const [flipped, setFlipped] = useState(false);
 
   const cards: TradingCardItem[] = [];
-  report.provider_breakdown.slice(0, 5).forEach((p, idx) => {
+  const cats = report.life_categories ?? [];
+
+  cats.slice(0, 5).forEach((cat, idx) => {
     cards.push({
       rank: idx + 1,
-      name: p.display_name || p.account_label,
-      tier: p.tier.toUpperCase(),
-      share: p.prompts_count > 0 ? `${p.prompts_count} prompts` : `${p.share_pct}% share`,
-      role: p.surface === "coding_agent" ? "Coding Agent" : "AI Companion",
-      backLine:
-        idx === 0
-          ? `Your #1 AI this year (${report.peak_month || "October"} peak).`
-          : `Part of your ${report.club_name || "2026 stack"}.`,
+      name: cat.name,
+      tier: `${cat.highlights.length} ITEMS`,
+      share: `${cat.share_pct}% share`,
+      role: "Top Category",
+      backLine: cat.highlights.slice(0, 2).join(" · ") || report.archetype,
       gradient: CARD_GRADIENTS[idx % CARD_GRADIENTS.length],
     });
   });
 
-  if (cards.length < 3 && report.top_purposes) {
-    report.top_purposes.slice(0, 5 - cards.length).forEach((purpose) => {
+  if (cards.length < 3) {
+    report.provider_breakdown.slice(0, 5 - cards.length).forEach((p) => {
       cards.push({
         rank: cards.length + 1,
-        name: purpose.label,
-        tier: "TOPIC",
-        share: `${purpose.pct}% focus`,
-        role: "Top Use Case",
-        backLine: `Signature phrase: "${report.top_phrases?.[0] || "make it simpler"}"`,
+        name: p.display_name || p.account_label,
+        tier: p.tier.toUpperCase(),
+        share: p.prompts_count > 0 ? `${p.prompts_count} prompts` : `${p.share_pct}% share`,
+        role: p.surface === "coding_agent" ? "Coding Agent" : "AI Companion",
+        backLine: `${report.club_name || "2026 stack"} (${report.peak_month || "October"})`,
         gradient: CARD_GRADIENTS[cards.length % CARD_GRADIENTS.length],
       });
     });
@@ -372,7 +673,7 @@ export function TradingCardPackSlide({
   if (cards.length === 0) {
     cards.push({
       rank: 1,
-      name: report.top_provider || "ChatGPT",
+      name: report.top_provider || "AI Companion",
       tier: report.top_tier.toUpperCase(),
       share: "100% focus",
       role: report.archetype,
@@ -391,20 +692,20 @@ export function TradingCardPackSlide({
 
   return (
     <div
-      className="space-y-4 text-center py-1"
+      className="space-y-3 text-center"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
       <div className="space-y-0.5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-400">
-          Your Top {cards.length} AI Pack · #{active.rank}
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+          Your Top {cards.length} Pack · #{active.rank}
         </p>
         <p className="text-xs text-zinc-300">Tap card to flip</p>
       </div>
 
       {/* 3D Perspective Card */}
-      <div className="mx-auto w-[236px] [perspective:1100px]">
+      <div className="mx-auto w-[230px] [perspective:1100px]">
         <motion.button
           type="button"
           onClick={() => {
@@ -413,21 +714,20 @@ export function TradingCardPackSlide({
           }}
           animate={{ rotateY: flipped ? 180 : 0 }}
           transition={springFluid}
-          className="relative h-[292px] w-full text-left [transform-style:preserve-3d] focus:outline-none"
+          className="relative h-[272px] w-full text-left [transform-style:preserve-3d] focus:outline-none"
           aria-label={`Flip trading card for ${active.name}`}
         >
           {/* Front Face */}
           <div
             style={{ backgroundImage: active.gradient }}
-            className="absolute inset-0 flex overflow-hidden rounded-[22px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+            className="absolute inset-0 flex overflow-hidden rounded-[20px] border border-white/25 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
           >
-            {/* Subtle Holographic Sheen */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.22)_0%,transparent_42%,rgba(255,255,255,0.12)_100%)]"
             />
 
-            <div className="relative z-10 flex flex-1 flex-col justify-between pr-6">
+            <div className="relative z-10 flex flex-1 flex-col justify-between pr-5 min-w-0">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-black/35 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
                   #{active.rank}
@@ -435,22 +735,22 @@ export function TradingCardPackSlide({
                 <RotateCw className="h-3.5 w-3.5 text-white/75" />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-white/80">
                   {active.role}
                 </p>
-                <h3 className="text-2xl font-black tracking-[-0.03em] leading-tight text-white">
+                <h3 className="text-xl font-black tracking-[-0.03em] leading-tight text-white line-clamp-2">
                   {active.name}
                 </h3>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 border-t border-white/20 pt-3 font-mono text-[10px]">
+              <div className="grid grid-cols-2 gap-2 border-t border-white/20 pt-2.5 font-mono text-[10px]">
                 <div>
                   <span className="block text-white/65">STAT</span>
                   <span className="font-bold text-white">{active.share}</span>
                 </div>
                 <div>
-                  <span className="block text-white/65">PLAN</span>
+                  <span className="block text-white/65">DEPTH</span>
                   <span className="font-bold text-white">{active.tier}</span>
                 </div>
               </div>
@@ -473,19 +773,19 @@ export function TradingCardPackSlide({
               backgroundImage: active.gradient,
               transform: "rotateY(180deg)",
             }}
-            className="absolute inset-0 flex flex-col justify-between rounded-[22px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
+            className="absolute inset-0 flex flex-col justify-between rounded-[20px] border border-white/25 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] [backface-visibility:hidden]"
           >
             <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-white/80">
               <span>CARD #{active.rank}</span>
-              <span>BACK VIEW</span>
+              <span>HIGHLIGHT</span>
             </div>
 
             <div className="space-y-2">
-              <p className="text-lg font-bold tracking-tight text-white leading-snug">
+              <p className="text-base font-bold tracking-tight text-white leading-snug line-clamp-3">
                 {active.backLine}
               </p>
               <p className="font-mono text-[11px] text-white/80">
-                Golden hour: {report.peak_window || "11:15 PM"}
+                Status: {report.relationship_status?.title || report.archetype}
               </p>
             </div>
 

@@ -178,6 +178,42 @@ export interface ContextCapsule {
   created_at: string;
 }
 
+export interface LifeCategoryShowcase {
+  id: string;
+  name: string;
+  share_pct: number;
+  chats_estimate: number;
+  accent: string;
+  highlights: string[];
+}
+
+export interface SeasonalEra {
+  quarter: "Q1" | "Q2" | "Q3" | "Q4";
+  months: string;
+  headline_category: string;
+  highlight: string;
+}
+
+export interface DeterministicStatus {
+  code: string;
+  title: string;
+  badge: string;
+  caption: string;
+}
+
+export type WrappedSlideKind =
+  | "standard"
+  | "title_2026"
+  | "escalating_counter"
+  | "trading_cards"
+  | "category_count"
+  | "ranked_list"
+  | "category_spotlight"
+  | "seasonal_eras"
+  | "relationship_status"
+  | "thinking_age"
+  | "summary_poster";
+
 export interface WrappedSlide {
   id: string;
   title: string;
@@ -186,9 +222,13 @@ export interface WrappedSlide {
   subtitle: string;
   detail?: string;
   accent: "indigo" | "violet" | "emerald" | "amber";
-  kind?: "standard" | "title_2026" | "escalating_counter" | "trading_cards";
+  kind?: WrappedSlideKind;
   counterTarget?: number;
   counterUnit?: string;
+  items?: Array<{ label: string; meta?: string; pct?: number; accent?: string }>;
+  pills?: string[];
+  eras?: SeasonalEra[];
+  statusBadge?: string;
 }
 
 export interface WrappedReportPayload {
@@ -219,6 +259,11 @@ export interface WrappedReportPayload {
   book_title?: string;
   club_name?: string;
   top_purposes?: Array<{ label: string; pct: number }>;
+  life_categories?: LifeCategoryShowcase[];
+  seasonal_eras?: SeasonalEra[];
+  relationship_status?: DeterministicStatus;
+  thinking_age?: { age: number; label: string; caption: string };
+  prompt_style?: DeterministicStatus;
   total_spend_usd?: number;
   verified_accounts_count?: number;
   monthly_activity?: number[];

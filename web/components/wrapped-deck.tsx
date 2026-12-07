@@ -19,13 +19,21 @@ import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
 import { ChromaShaderCanvas, type ChromaFraming } from "./chroma-shader-canvas";
 import {
+  CategoryCountSlide,
+  CategorySpotlightSlide,
   ChromaTitle2026,
   EscalatingCounterSlide,
   KineticChars,
   KineticStat,
   MonthlyReceiptBars,
+  RankedListSlide,
+  RelationshipStatusSlide,
+  SeasonalErasSlide,
+  SummaryPosterSlide,
+  ThinkingAgeSlide,
   TradingCardPackSlide,
 } from "./wrapped-motion-layers";
+import { CategoryVault } from "./category-vault";
 
 interface WrappedDeckProps {
   report: WrappedReportPayload | null;
@@ -84,54 +92,87 @@ async function captureStoryPngBlob(
   ctx.font = "600 28px monospace";
   ctx.fillText("2026 AIWRAPPED", 104, 150);
 
-  // Archetype
+  // Archetype + Deterministic Relationship Status
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "700 74px sans-serif";
-  ctx.fillText(report.archetype, 104, 270, 870);
+  ctx.font = "700 72px sans-serif";
+  ctx.fillText(report.archetype, 104, 260, 870);
 
-  ctx.fillStyle = "#A1A1AA";
-  ctx.font = "400 32px sans-serif";
-  ctx.fillText(report.club_name || "Late Night Builders Club", 104, 330, 870);
+  ctx.fillStyle = "#A5B4FC";
+  ctx.font = "600 32px sans-serif";
+  ctx.fillText(
+    `${report.relationship_status?.title || report.club_name || "2026 AIwrapped"}`,
+    104,
+    320,
+    870
+  );
 
   // KPI cards
   ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.fillRect(104, 410, 415, 210);
-  ctx.fillRect(560, 410, 415, 210);
+  ctx.fillRect(104, 390, 415, 200);
+  ctx.fillRect(560, 390, 415, 200);
 
   ctx.fillStyle = "#A1A1AA";
   ctx.font = "600 24px monospace";
-  ctx.fillText("TOP AI", 138, 468);
-  ctx.fillText("TIME SAVED", 594, 468);
+  ctx.fillText("TOP AI", 138, 448);
+  ctx.fillText("THINKING AGE", 594, 448);
 
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "700 46px sans-serif";
-  ctx.fillText(report.top_provider, 138, 540, 350);
-  ctx.fillText(`about ${report.hours_saved} hrs`, 594, 540, 350);
+  ctx.font = "700 44px sans-serif";
+  ctx.fillText(report.top_provider, 138, 520, 350);
+  ctx.fillText(`${report.thinking_age?.age ?? 26} yrs`, 594, 520, 350);
 
-  // Top AIs ranked list
+  // Top 5 Life Categories ranked list
+  const topCategories = report.life_categories ?? [];
   ctx.fillStyle = "#A1A1AA";
   ctx.font = "600 26px monospace";
-  ctx.fillText("YOUR TOP AI SERVICES", 104, 750);
+  ctx.fillText(
+    topCategories.length > 0 ? "YOUR TOP 5 CATEGORIES" : "YOUR TOP AI SERVICES",
+    104,
+    700
+  );
 
-  const topList = report.provider_breakdown.slice(0, 5);
-  topList.forEach((item, idx) => {
-    const y = 830 + idx * 124;
-    ctx.fillStyle = "#A5B4FC";
-    ctx.font = "700 42px monospace";
-    ctx.fillText(`0${idx + 1}`, 104, y);
+  if (topCategories.length > 0) {
+    topCategories.slice(0, 5).forEach((cat, idx) => {
+      const y = 785 + idx * 124;
+      ctx.fillStyle = cat.accent || "#A5B4FC";
+      ctx.font = "700 40px monospace";
+      ctx.fillText(`0${idx + 1}`, 104, y);
 
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "600 40px sans-serif";
-    ctx.fillText(item.display_name, 190, y, 520);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 40px sans-serif";
+      ctx.fillText(cat.name, 190, y, 560);
 
-    ctx.fillStyle = "#E4E4E7";
-    ctx.font = "500 26px monospace";
-    ctx.fillText(`${item.share_pct}% (${item.tier})`, 740, y);
-  });
+      ctx.fillStyle = "#E4E4E7";
+      ctx.font = "500 28px monospace";
+      ctx.fillText(`${cat.share_pct}%`, 800, y);
+    });
+  } else {
+    report.provider_breakdown.slice(0, 5).forEach((item, idx) => {
+      const y = 785 + idx * 124;
+      ctx.fillStyle = "#A5B4FC";
+      ctx.font = "700 40px monospace";
+      ctx.fillText(`0${idx + 1}`, 104, y);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 40px sans-serif";
+      ctx.fillText(item.display_name, 190, y, 540);
+
+      ctx.fillStyle = "#E4E4E7";
+      ctx.font = "500 28px monospace";
+      ctx.fillText(`${item.share_pct}%`, 800, y);
+    });
+  }
 
   // Footer
   ctx.fillStyle = "rgba(255,255,255,0.22)";
-  ctx.fillRect(104, 1690, 872, 2);
+  ctx.fillRect(104, 1640, 872, 2);
+  ctx.fillStyle = "#A1A1AA";
+  ctx.font = "500 26px monospace";
+  ctx.fillText(
+    `${report.total_prompts.toLocaleString()} turns  ·  Peak: ${report.peak_month || "October"}`,
+    104,
+    1705
+  );
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "600 30px monospace";
   ctx.fillText("aiwrapped2026.vercel.app", 104, 1765);
@@ -327,9 +368,11 @@ export function WrappedDeck({
   }
 
   const framing: ChromaFraming =
-    activeSlide?.kind === "title_2026" || activeSlide?.kind === "standard" && slideIdx === 2
+    activeSlide?.kind === "title_2026" ||
+    activeSlide?.kind === "category_count" ||
+    activeSlide?.kind === "thinking_age"
       ? "sonar"
-      : slideIdx === 4 || slideIdx === 7
+      : activeSlide?.kind === "seasonal_eras" || activeSlide?.kind === "summary_poster"
       ? "ring"
       : "edges";
 
@@ -480,7 +523,7 @@ export function WrappedDeck({
             </div>
           </div>
 
-          {/* Centered Spotify Wrapped 2026 Choreographed Slide Content with Liquid Melt Switch */}
+          {/* Centered Spotify Wrapped 2026 Choreographed Slide Content (Hard Overflow Lock) */}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
@@ -500,7 +543,7 @@ export function WrappedDeck({
                 filter: "blur(5px)",
               }}
               transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 my-auto py-3"
+              className="relative z-10 min-h-0 flex-1 overflow-hidden flex flex-col justify-center py-2"
             >
               {activeSlide.kind === "title_2026" ? (
                 <ChromaTitle2026
@@ -515,25 +558,69 @@ export function WrappedDeck({
                   subtitle={activeSlide.subtitle}
                   detail={activeSlide.detail}
                 />
+              ) : activeSlide.kind === "category_count" ? (
+                <CategoryCountSlide
+                  count={activeSlide.stat}
+                  setupLine={activeSlide.setupLine}
+                  subtitle={activeSlide.subtitle}
+                  pills={activeSlide.pills}
+                  detail={activeSlide.detail}
+                />
+              ) : activeSlide.kind === "ranked_list" ? (
+                <RankedListSlide
+                  heading={activeSlide.stat}
+                  items={activeSlide.items}
+                />
+              ) : activeSlide.kind === "category_spotlight" ? (
+                <CategorySpotlightSlide
+                  setupLine={activeSlide.setupLine}
+                  categoryName={activeSlide.stat}
+                  highlights={activeSlide.pills}
+                  detail={activeSlide.detail}
+                />
+              ) : activeSlide.kind === "seasonal_eras" ? (
+                <SeasonalErasSlide
+                  subtitle={activeSlide.subtitle}
+                  eras={activeSlide.eras}
+                />
+              ) : activeSlide.kind === "relationship_status" ? (
+                <RelationshipStatusSlide
+                  statusTitle={activeSlide.stat}
+                  badge={activeSlide.statusBadge}
+                  caption={activeSlide.subtitle}
+                  detail={activeSlide.detail}
+                />
+              ) : activeSlide.kind === "thinking_age" ? (
+                <ThinkingAgeSlide
+                  age={activeSlide.stat}
+                  setupLine={activeSlide.setupLine}
+                  caption={activeSlide.subtitle}
+                  detail={activeSlide.detail}
+                />
               ) : activeSlide.kind === "trading_cards" ? (
                 <TradingCardPackSlide
                   report={report}
                   onInteract={() => setAutoPlay(false)}
                 />
+              ) : activeSlide.kind === "summary_poster" ? (
+                <SummaryPosterSlide report={report} />
               ) : (
-                <div className="space-y-4 text-center py-4">
+                <div className="space-y-3 text-center py-2">
                   <motion.p
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.28 }}
-                    className="text-sm font-medium text-zinc-300 leading-snug"
+                    transition={{ duration: 0.25 }}
+                    className="text-sm font-medium text-zinc-300 leading-snug line-clamp-2"
                   >
                     {activeSlide.setupLine || "Your 2026 AI story"}
                   </motion.p>
 
-                  <div className="text-[clamp(1.9rem,7.8vw,2.75rem)] font-bold tracking-[-0.035em] leading-[1.04] tabular-nums text-white">
+                  <div className="font-bold tracking-[-0.035em] leading-[1.04] tabular-nums text-white">
                     {/^\d/.test(activeSlide.stat) ? (
-                      <KineticStat value={activeSlide.stat} />
+                      <KineticStat
+                        value={activeSlide.stat}
+                        className="text-[clamp(2rem,8vw,2.75rem)]"
+                      />
                     ) : (
                       <KineticChars text={activeSlide.stat} />
                     )}
@@ -542,8 +629,8 @@ export function WrappedDeck({
                   <motion.p
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.25, duration: 0.28 }}
-                    className="mx-auto max-w-[28ch] text-sm text-zinc-300 leading-relaxed"
+                    transition={{ delay: 0.2, duration: 0.25 }}
+                    className="mx-auto max-w-[28ch] text-sm text-zinc-300 leading-snug line-clamp-3"
                   >
                     {activeSlide.subtitle}
                   </motion.p>
@@ -552,8 +639,8 @@ export function WrappedDeck({
                     <motion.p
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      transition={{ delay: 0.36, duration: 0.25 }}
-                      className="pt-1 font-mono text-xs text-indigo-300"
+                      transition={{ delay: 0.3, duration: 0.22 }}
+                      className="pt-0.5 font-mono text-xs text-indigo-300 line-clamp-1"
                     >
                       {activeSlide.detail}
                     </motion.p>
@@ -600,6 +687,14 @@ export function WrappedDeck({
             </span>
           </div>
         </div>
+      )}
+
+      {/* Full-Year Life Categories & 7-10 Highlights Showcase */}
+      {report.life_categories && report.life_categories.length > 0 && (
+        <CategoryVault
+          categories={report.life_categories}
+          seasonalEras={report.seasonal_eras}
+        />
       )}
 
       {/* Below-the-Fold 12-Month Receipt, Purposes & Rhythm (Impeccable Single-Layer Surfaces) */}

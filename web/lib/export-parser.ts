@@ -1,30 +1,12 @@
 "use client";
 
-import type { AIAccount, WrappedReportPayload } from "./types";
+import type { AIAccount, LifeCategoryShowcase, SeasonalEra, WrappedReportPayload } from "./types";
+import { classifyTextCategory, cleanTag, normalizeLifeCategories } from "./wrapped-classifier";
 
 export interface ExportParseResult {
   account: AIAccount;
   insights: Partial<WrappedReportPayload>;
 }
-
-const TOPIC_KEYWORDS: Array<{ label: string; words: string[] }> = [
-  {
-    label: "Coding & Debugging",
-    words: ["code", "bug", "error", "api", "react", "python", "typescript", "sql", "function", "css", "git", "deploy"],
-  },
-  {
-    label: "Learning & Explaining",
-    words: ["explain", "why", "how", "learn", "study", "understand", "concept", "math", "physics", "history"],
-  },
-  {
-    label: "Writing & Emails",
-    words: ["write", "email", "draft", "essay", "blog", "summary", "summarize", "rewrite", "pitch", "letter"],
-  },
-  {
-    label: "Work & Brainstorming",
-    words: ["plan", "idea", "strategy", "project", "meeting", "roadmap", "business", "marketing", "design"],
-  },
-];
 
 const STOP_WORDS = new Set([
   "the", "and", "for", "that", "this", "with", "from", "have", "what", "your",
@@ -124,18 +106,9 @@ function collectPhraseCounts(text: string, phraseCounts: Map<string, number>) {
   }
 }
 
-function classifyTitle(title: string): string {
-  const lower = title.toLowerCase();
-  let best = "Everyday Quick Answers";
-  let bestHits = 0;
-  for (const bucket of TOPIC_KEYWORDS) {
-    const hits = bucket.words.reduce((acc, w) => (lower.includes(w) ? acc + 1 : acc), 0);
-    if (hits > bestHits) {
-      bestHits = hits;
-      best = bucket.label;
-    }
-  }
-  return best;
+function isUntitled(title: string): boolean {
+  const lower = title.trim().toLowerCase();
+  return !lower || lower === "untitled chat" || lower === "new chat" || lower === "untitled";
 }
 
 async function extractConversationsJsonFromZip(buffer: ArrayBuffer): Promise<string> {
@@ -246,7 +219,16 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
   const dayCounts = new Array<number>(7).fill(0);
   const monthlyActivity = new Array<number>(12).fill(0);
   const activeDates = new Set<string>();
-  const topicCounts: Record<string, number> = {};
+  const categoryBuckets = new Map<
+    string,
+    { id: string; name: string; accent: string; count: number; highlights: string[] }
+  >();
+  const quarterBuckets: Record<"Q1" | "Q2" | "Q3" | "Q4", Map<string, { count: number; sample: string }>> = {
+    Q1: new Map(),
+    Q2: new Map(),
+    Q3: new Map(),
+    Q4: new Map(),
+  };
   const phraseCounts = new Map<string, number>();
   const titles: string[] = [];
 
@@ -254,15 +236,37 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
   let latestBedtime = "";
 
   for (const item of items) {
-    const title = String(item.title || item.name || "Untitled chat").trim();
-    if (title && title !== "Untitled chat" && titles.length < 12) {
-      titles.push(title);
+    const rawTitle = String(item.title || item.name || "").trim();
+    const userMessages = extractUserMessages(item);
+    const firstSnippet = userMessages[0]?.slice(0, 120) || "";
+    const combinedForClassify = `${rawTitle} ${firstSnippet}`.trim();
+    const matchedCat = classifyTextCategory(combinedForClassify);
+
+    const cleanHighlight = !isUntitled(rawTitle)
+      ? cleanTag(rawTitle, 5, 36)
+      : cleanTag(firstSnippet, 5, 36);
+
+    if (cleanHighlight && titles.length < 12) {
+      titles.push(cleanHighlight);
     }
 
-    const topic = classifyTitle(title);
-    topicCounts[topic] = (topicCounts[topic] ?? 0) + 1;
+    const catBucket = categoryBuckets.get(matchedCat.id) ?? {
+      id: matchedCat.id,
+      name: matchedCat.name,
+      accent: matchedCat.accent,
+      count: 0,
+      highlights: [],
+    };
+    catBucket.count += 1;
+    if (
+      cleanHighlight &&
+      catBucket.highlights.length < 10 &&
+      !catBucket.highlights.some((h) => h.toLowerCase() === cleanHighlight.toLowerCase())
+    ) {
+      catBucket.highlights.push(cleanHighlight);
+    }
+    categoryBuckets.set(matchedCat.id, catBucket);
 
-    const userMessages = extractUserMessages(item);
     if (userMessages.length > 0) {
       totalPrompts += userMessages.length;
       for (const msg of userMessages) {
@@ -297,10 +301,21 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
       const dt = new Date(tsMs);
       const hr = dt.getHours();
       const min = dt.getMinutes();
+      const monthIdx = dt.getMonth();
       hourCounts[hr] += 1;
       dayCounts[dt.getDay()] += 1;
-      monthlyActivity[dt.getMonth()] += 1;
+      monthlyActivity[monthIdx] += 1;
       activeDates.add(dt.toISOString().slice(0, 10));
+
+      const q: "Q1" | "Q2" | "Q3" | "Q4" =
+        monthIdx <= 2 ? "Q1" : monthIdx <= 5 ? "Q2" : monthIdx <= 8 ? "Q3" : "Q4";
+      const qEntry = quarterBuckets[q].get(matchedCat.name) ?? {
+        count: 0,
+        sample: cleanHighlight || `${matchedCat.name} chats`,
+      };
+      qEntry.count += 1;
+      if (cleanHighlight && !qEntry.sample) qEntry.sample = cleanHighlight;
+      quarterBuckets[q].set(matchedCat.name, qEntry);
 
       if (hr >= 22 || hr <= 4) {
         const shifted = hr <= 4 ? (hr + 24) * 60 + min : hr * 60 + min;
@@ -352,17 +367,39 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
     }
   }
 
-  const totalTopicHits = Math.max(
-    1,
-    Object.values(topicCounts).reduce((a, b) => a + b, 0)
+  const lifeCategories: LifeCategoryShowcase[] = normalizeLifeCategories(
+    Array.from(categoryBuckets.values()).map((b) => ({
+      id: b.id,
+      name: b.name,
+      weight: b.count,
+      chats_estimate: b.count,
+      accent: b.accent,
+      highlights: b.highlights,
+    }))
   );
-  const topPurposes = Object.entries(topicCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([label, count]) => ({
-      label,
-      pct: Math.max(5, Math.round((count / totalTopicHits) * 100)),
-    }));
+
+  const QUARTER_MONTHS: Record<"Q1" | "Q2" | "Q3" | "Q4", string> = {
+    Q1: "Jan - Mar",
+    Q2: "Apr - Jun",
+    Q3: "Jul - Sep",
+    Q4: "Oct - Dec",
+  };
+  const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q, idx) => {
+    const sortedQ = Array.from(quarterBuckets[q].entries()).sort((a, b) => b[1].count - a[1].count);
+    const topQ = sortedQ[0];
+    const fallback = lifeCategories[idx % Math.max(1, lifeCategories.length)];
+    return {
+      quarter: q,
+      months: QUARTER_MONTHS[q],
+      headline_category: topQ?.[0] || fallback?.name || "Everyday AI",
+      highlight: topQ?.[1]?.sample || fallback?.highlights?.[0] || "Steady AI chats",
+    };
+  });
+
+  const topPurposes = lifeCategories.slice(0, 4).map((c) => ({
+    label: c.name,
+    pct: c.share_pct,
+  }));
 
   const firstSeenIso = Number.isFinite(earliestMs)
     ? new Date(earliestMs).toISOString().slice(0, 10)
@@ -377,7 +414,7 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
     verified_source: "export",
     first_seen_date: firstSeenIso,
     monthly_activity: monthlyActivity,
-    account_label: `${displayName} (Exported History)`,
+    account_label: displayName,
     sessions_count: items.length,
     prompts_count: totalPrompts,
     tokens_estimated: totalPrompts * 420,
@@ -401,6 +438,8 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
       latest_bedtime: latestBedtime || undefined,
       longest_streak_days: longestStreak || undefined,
       monthly_activity: monthlyActivity,
+      life_categories: lifeCategories,
+      seasonal_eras: seasonalEras,
       top_purposes: topPurposes,
       top_phrases: topPhrases.length > 0 ? topPhrases : undefined,
       overused_phrase: topPhrases[0],

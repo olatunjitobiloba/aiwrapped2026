@@ -2,34 +2,62 @@ import {
   isPaidOnlyProvider,
   validateCustomAIService,
   type AIAccount,
+  type LifeCategoryShowcase,
+  type SeasonalEra,
   type WrappedReportPayload,
 } from "./types";
+import {
+  classifyPersona,
+  classifyPromptStyle,
+  classifyRelationshipStatus,
+  classifyThinkingAge,
+  cleanTag,
+  normalizeLifeCategories,
+  type BehaviorCode,
+  type StyleCode,
+} from "./wrapped-classifier";
 
-export const AIWRAPPED_MEMORY_PROMPT = `Look at everything you know about me from our past chats, coding sessions, and saved memory. I want to generate my 2026 AIwrapped story.
+export const AIWRAPPED_MEMORY_PROMPT = `IMPORTANT: Audit our ENTIRE year of conversations and saved memory across all 4 quarters (Q1 Jan-Mar, Q2 Apr-Jun, Q3 Jul-Sep, Q4 Oct-Dec). Do NOT only summarize recent chats from the last two weeks.
 
-Return ONLY one JSON code block with this exact structure (keep every line short and punchy; never write "Unknown" or "no data available", leave a string "" or number 0 if unsure):
+Check every area of life we talked about: Technology & Coding, Career & Business, Finance & Money, Fashion & Style, Health & Fitness, Science, Lifestyle & Travel, Creative & Media, Design, Learning & Study, Startups & Projects, Food & Cooking, People & Advice, Mindset & Faith, Everyday Decisions, or any other category.
+
+Return ONLY one valid JSON code block. Keep every string ultra-short (2 to 5 words max per highlight). NEVER write "Unknown" or "N/A" (use "" or 0 if unsure):
 
 \`\`\`json
 {
-  "ai_name": "Your name (e.g. ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
+  "ai_name": "Your exact name (ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
   "plan": "free or paid",
+  "estimated_chats": 0,
   "estimated_questions": 0,
-  "archetype": "2 to 4 word persona title",
-  "club_name": "Short 3 to 4 word club name",
-  "book_title": "Funny 4 to 7 word book title",
-  "top_phrases": ["short phrase 1", "short phrase 2", "short phrase 3"],
-  "repeated_correction": "3 to 6 word correction I repeat",
-  "abandoned_project": "2 to 4 word side project",
-  "discography": ["Topic 1", "Topic 2", "Topic 3"],
-  "time_machine": "Short 8 to 12 word before-vs-now summary",
-  "golden_hour": "Time like 11:15 PM",
-  "latest_bedtime": "Time like 2:30 AM",
-  "favorite_day": "Weekday",
-  "peak_month": "Single month name like October",
-  "top_purposes": [
-    { "label": "Coding & Debugging", "pct": 45 },
-    { "label": "Learning & Ideas", "pct": 30 },
-    { "label": "Writing & Work", "pct": 25 }
+  "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
+  "style_code": "ONE OF: DIRECT | DEEP_SOCRATIC | ITERATIVE_CRITIC | BRAINSTORMER | VOICE_STREAM | FACT_CHECKER",
+  "peak_hour_24": 22,
+  "late_night_time": "2:15 AM",
+  "favorite_weekday": "Thursday",
+  "peak_month_num": 10,
+  "first_topic_of_year": "2 to 5 word earliest topic from early this year",
+  "top_phrases": ["2 to 4 words", "2 to 4 words", "2 to 4 words"],
+  "unfinished_project": "2 to 4 word side idea",
+  "quarterly_eras": [
+    { "q": "Q1", "category": "Category name", "focus": "2 to 5 word Q1 highlight" },
+    { "q": "Q2", "category": "Category name", "focus": "2 to 5 word Q2 highlight" },
+    { "q": "Q3", "category": "Category name", "focus": "2 to 5 word Q3 highlight" },
+    { "q": "Q4", "category": "Category name", "focus": "2 to 5 word Q4 highlight" }
+  ],
+  "categories": [
+    {
+      "name": "Category Name (up to 15 categories I actually used)",
+      "weight": 30,
+      "highlights": [
+        "7 to 10 short specific topics (2 to 5 words each)",
+        "topic 2",
+        "topic 3",
+        "topic 4",
+        "topic 5",
+        "topic 6",
+        "topic 7"
+      ]
+    }
   ]
 }
 \`\`\``;
@@ -39,46 +67,41 @@ export interface ParsedMemoryImport {
   insights: Partial<WrappedReportPayload>;
 }
 
-const PLACEHOLDER_RE =
-  /\b(unknown|n\/a|not available|no usage|no data|blank slate|unspecified|none yet|unavailable)\b/i;
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 
-export function isPlaceholderOrUnknown(val: string): boolean {
-  return PLACEHOLDER_RE.test(val.trim());
-}
+const QUARTER_MONTHS: Record<"Q1" | "Q2" | "Q3" | "Q4", string> = {
+  Q1: "Jan - Mar",
+  Q2: "Apr - Jun",
+  Q3: "Jul - Sep",
+  Q4: "Oct - Dec",
+};
 
-export function clampWords(val: string, maxWords: number, maxChars: number): string {
-  const words = val.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "";
-  let clipped = words.slice(0, maxWords).join(" ");
-  if (clipped.length > maxChars) {
-    clipped = clipped.slice(0, maxChars).replace(/\s+\S*$/, "").trim() || clipped.slice(0, maxChars);
-  }
-  return clipped;
-}
+const VALID_BEHAVIORS = new Set<BehaviorCode>([
+  "LOYAL_DAILY",
+  "MULTI_TOPIC_HOPPER",
+  "LATE_NIGHT_DEEP",
+  "PROJECT_SHIPPER",
+  "TOUGH_EDITOR",
+  "CURIOUS_EXPLORER",
+]);
 
-function cleanString(
-  val: unknown,
-  fallback = "",
-  maxWords = 16,
-  maxChars = 110
-): string {
-  if (typeof val !== "string") return fallback;
-  const cleaned = val.replace(/[\u2014\u2013]/g, "-").replace(/\s+/g, " ").trim();
-  if (!cleaned || isPlaceholderOrUnknown(cleaned)) return fallback;
-  return clampWords(cleaned, maxWords, maxChars);
-}
+const VALID_STYLES = new Set<StyleCode>([
+  "DIRECT",
+  "DEEP_SOCRATIC",
+  "ITERATIVE_CRITIC",
+  "BRAINSTORMER",
+  "VOICE_STREAM",
+  "FACT_CHECKER",
+]);
 
-function cleanStringArray(
-  val: unknown,
-  maxItems = 4,
-  maxWords = 5,
-  maxChars = 36
-): string[] {
-  if (!Array.isArray(val)) return [];
-  return val
-    .map((item) => cleanString(item, "", maxWords, maxChars))
-    .filter((s) => s.length > 0)
-    .slice(0, maxItems);
+function formatHour12(hour24: number): string {
+  const h = ((Math.round(hour24) % 24) + 24) % 24;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const ampm = h >= 12 ? "PM" : "AM";
+  return `${h12}:00 ${ampm}`;
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> {
@@ -119,13 +142,13 @@ function extractJsonObject(raw: string): Record<string, unknown> {
 export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
   const obj = extractJsonObject(rawReply);
 
-  const rawAiName = cleanString(obj.ai_name || obj.provider || obj.ai, "ChatGPT", 4, 32);
+  const rawAiName = cleanTag(obj.ai_name || obj.provider || obj.ai, 4, 28, "ChatGPT");
   const serviceCheck = validateCustomAIService(rawAiName);
   const providerId = serviceCheck.valid ? serviceCheck.normalizedId : "chatgpt";
   const displayName = serviceCheck.valid ? serviceCheck.displayName : rawAiName;
   const surface = serviceCheck.valid ? serviceCheck.surface : "chat";
 
-  const rawPlan = cleanString(obj.plan || obj.tier, "free", 3, 20).toLowerCase();
+  const rawPlan = cleanTag(obj.plan || obj.tier, 3, 20, "free").toLowerCase();
   const tier =
     isPaidOnlyProvider(providerId) ||
     rawPlan.includes("paid") ||
@@ -135,70 +158,169 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
       ? "paid"
       : "free";
 
-  const topPurposesRaw = Array.isArray(obj.top_purposes) ? obj.top_purposes : [];
-  const topPurposes = topPurposesRaw
-    .map((item) => {
-      if (!item || typeof item !== "object") return null;
-      const rec = item as Record<string, unknown>;
-      const label = cleanString(rec.label || rec.topic, "", 4, 28);
-      const pct = Number(rec.pct ?? rec.percent ?? 0);
-      if (!label || !Number.isFinite(pct) || pct <= 0) return null;
-      return { label, pct: Math.min(100, Math.round(pct)) };
-    })
-    .filter((x): x is { label: string; pct: number } => Boolean(x))
-    .slice(0, 4);
-
-  const topPhrases = cleanStringArray(obj.top_phrases, 3, 5, 30);
-  const discography = cleanStringArray(obj.discography, 4, 4, 28);
-
-  const insights: Partial<WrappedReportPayload> = {};
-  const archetype = cleanString(obj.archetype, "", 4, 28);
-  if (archetype) insights.archetype = archetype;
-
-  const clubName = cleanString(obj.club_name, "", 5, 32);
-  if (clubName) insights.club_name = clubName;
-
-  const bookTitle = cleanString(obj.book_title, "", 8, 54);
-  if (bookTitle) insights.book_title = bookTitle;
-
-  if (topPhrases.length > 0) {
-    insights.top_phrases = topPhrases;
-    insights.overused_phrase = topPhrases[0];
+  // Parse categories (new multi-category format OR fallback from legacy top_purposes + discography)
+  const rawCategoriesInput: Array<{ name: string; weight?: number; highlights?: string[] }> = [];
+  if (Array.isArray(obj.categories)) {
+    for (const c of obj.categories) {
+      if (!c || typeof c !== "object") continue;
+      const rec = c as Record<string, unknown>;
+      const name = cleanTag(rec.name || rec.category, 4, 24);
+      if (!name) continue;
+      const weight = Number(rec.weight ?? rec.pct ?? rec.share ?? 10);
+      const highlights = Array.isArray(rec.highlights)
+        ? rec.highlights.map((h) => cleanTag(h, 6, 38)).filter(Boolean)
+        : [];
+      rawCategoriesInput.push({ name, weight, highlights });
+    }
   }
 
-  const repeatedCorrection = cleanString(obj.repeated_correction, "", 6, 40);
-  if (repeatedCorrection) insights.repeated_correction = repeatedCorrection;
-
-  const abandonedProject = cleanString(obj.abandoned_project, "", 5, 36);
-  if (abandonedProject) insights.abandoned_project = abandonedProject;
-
-  if (discography.length > 0) insights.discography = discography;
-
-  const timeMachine = cleanString(obj.time_machine, "", 16, 110);
-  if (timeMachine) insights.time_machine = timeMachine;
-
-  const goldenHour = cleanString(obj.golden_hour, "", 3, 18);
-  if (goldenHour) {
-    insights.golden_hour = goldenHour;
-    insights.peak_window = goldenHour;
+  if (rawCategoriesInput.length === 0 && Array.isArray(obj.top_purposes)) {
+    for (const p of obj.top_purposes) {
+      if (!p || typeof p !== "object") continue;
+      const rec = p as Record<string, unknown>;
+      const name = cleanTag(rec.label || rec.topic, 4, 24);
+      if (!name) continue;
+      rawCategoriesInput.push({
+        name,
+        weight: Number(rec.pct ?? rec.percent ?? 20),
+        highlights: [`${name} sessions`],
+      });
+    }
   }
 
-  const latestBedtime = cleanString(obj.latest_bedtime, "", 3, 18);
-  if (latestBedtime) insights.latest_bedtime = latestBedtime;
+  const lifeCategories: LifeCategoryShowcase[] = normalizeLifeCategories(rawCategoriesInput);
 
-  const favoriteDay = cleanString(obj.favorite_day, "", 2, 16);
-  if (favoriteDay) insights.favorite_day = favoriteDay;
+  // Parse 4 seasonal quarters cleanly
+  const rawEras = Array.isArray(obj.quarterly_eras) ? obj.quarterly_eras : [];
+  const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q, idx) => {
+    const match = rawEras.find(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        String((item as Record<string, unknown>).q || "").toUpperCase() === q
+    ) as Record<string, unknown> | undefined;
 
-  const peakMonth = cleanString(obj.peak_month, "", 2, 16);
-  if (peakMonth) insights.peak_month = peakMonth;
+    const fallbackCat = lifeCategories[idx % Math.max(1, lifeCategories.length)];
+    const headlineCategory =
+      cleanTag(match?.category, 3, 22) || fallbackCat?.name || "Everyday AI";
+    const highlight =
+      cleanTag(match?.focus || match?.highlight, 5, 36) ||
+      fallbackCat?.highlights?.[0] ||
+      `${headlineCategory} deep dive`;
 
-  if (topPurposes.length > 0) insights.top_purposes = topPurposes;
+    return {
+      quarter: q,
+      months: QUARTER_MONTHS[q],
+      headline_category: headlineCategory,
+      highlight,
+    };
+  });
+
+  const rawBehavior = String(obj.behavior_code || "").trim().toUpperCase() as BehaviorCode;
+  const behaviorCode = VALID_BEHAVIORS.has(rawBehavior) ? rawBehavior : undefined;
+
+  const rawStyle = String(obj.style_code || "").trim().toUpperCase() as StyleCode;
+  const styleCode = VALID_STYLES.has(rawStyle) ? rawStyle : undefined;
+
+  const peakHourRaw = Number(obj.peak_hour_24);
+  const hasPeakHour = Number.isFinite(peakHourRaw) && peakHourRaw >= 0 && peakHourRaw <= 23;
+  const isLateNight = hasPeakHour ? peakHourRaw >= 22 || peakHourRaw <= 4 : false;
+  const goldenHour =
+    (hasPeakHour ? formatHour12(peakHourRaw) : "") ||
+    cleanTag(obj.golden_hour, 3, 18);
+
+  const latestBedtime = cleanTag(obj.late_night_time || obj.latest_bedtime, 3, 18);
+  const favoriteDay = cleanTag(obj.favorite_weekday || obj.favorite_day, 2, 16);
+
+  const peakMonthNum = Number(obj.peak_month_num);
+  const peakMonth =
+    Number.isFinite(peakMonthNum) && peakMonthNum >= 1 && peakMonthNum <= 12
+      ? MONTH_NAMES[Math.round(peakMonthNum) - 1]
+      : cleanTag(obj.peak_month, 2, 16);
+
+  const topPhrases = Array.isArray(obj.top_phrases)
+    ? obj.top_phrases.map((p) => cleanTag(p, 5, 30)).filter(Boolean).slice(0, 3)
+    : [];
+
+  const discography = Array.isArray(obj.discography)
+    ? obj.discography.map((d) => cleanTag(d, 4, 28)).filter(Boolean).slice(0, 4)
+    : [];
+
+  const firstTopic = cleanTag(obj.first_topic_of_year, 5, 36) || seasonalEras[0]?.highlight;
+  const abandonedProject = cleanTag(
+    obj.unfinished_project || obj.abandoned_project,
+    4,
+    30
+  );
+
+  // Deterministic Spotify-style persona, relationship status, thinking age, and prompt style
+  const persona = classifyPersona({
+    categories: lifeCategories,
+    isLateNight,
+    behaviorCode,
+  });
+
+  const relationshipStatus = classifyRelationshipStatus({
+    accountCount: 1,
+    topProviderShare: 100,
+    categoryCount: lifeCategories.length,
+    isLateNight,
+    behaviorCode,
+  });
+
+  const thinkingAge = classifyThinkingAge({
+    categoryCount: lifeCategories.length,
+    topCategoryId: lifeCategories[0]?.id,
+    styleCode,
+    isLateNight,
+  });
+
+  const promptStyle = classifyPromptStyle(styleCode);
+
+  const topPurposes = lifeCategories.slice(0, 4).map((cat) => ({
+    label: cat.name,
+    pct: cat.share_pct,
+  }));
 
   const estChats = Number(obj.estimated_chats ?? obj.sessions_count ?? 0);
   const estQuestions = Number(obj.estimated_questions ?? obj.prompts_count ?? 0);
   const safeChats = Number.isFinite(estChats) && estChats > 0 ? Math.round(estChats) : 0;
   const safeQuestions =
     Number.isFinite(estQuestions) && estQuestions > 0 ? Math.round(estQuestions) : 0;
+
+  const insights: Partial<WrappedReportPayload> = {
+    archetype: persona.title,
+    archetype_tagline: persona.tagline,
+    club_name: persona.clubName,
+    book_title: persona.bookTitle,
+    life_categories: lifeCategories,
+    seasonal_eras: seasonalEras,
+    relationship_status: relationshipStatus,
+    thinking_age: thinkingAge,
+    prompt_style: promptStyle,
+    top_purposes: topPurposes.length > 0 ? topPurposes : undefined,
+    discography:
+      discography.length > 0
+        ? discography
+        : lifeCategories.slice(0, 4).map((c) => c.highlights[0] || c.name),
+    first_seen_label: firstTopic || undefined,
+    time_machine: `Q1: ${seasonalEras[0]?.headline_category || "Early sparks"} -> Q4: ${
+      seasonalEras[3]?.headline_category || "Full momentum"
+    }.`,
+  };
+
+  if (topPhrases.length > 0) {
+    insights.top_phrases = topPhrases;
+    insights.overused_phrase = topPhrases[0];
+  }
+  if (abandonedProject) insights.abandoned_project = abandonedProject;
+  if (goldenHour) {
+    insights.golden_hour = goldenHour;
+    insights.peak_window = goldenHour;
+  }
+  if (latestBedtime) insights.latest_bedtime = latestBedtime;
+  if (favoriteDay) insights.favorite_day = favoriteDay;
+  if (peakMonth) insights.peak_month = peakMonth;
 
   const account: AIAccount = {
     id: crypto.randomUUID(),
@@ -208,7 +330,7 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     tier,
     paid_months: tier === "paid" ? 12 : 0,
     verified_source: "export",
-    purpose: topPurposes[0]?.label || "AI Memory",
+    purpose: lifeCategories[0]?.name || "Full Year Memory",
     account_label: displayName,
     sessions_count: safeChats,
     prompts_count: safeQuestions,

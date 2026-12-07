@@ -15,9 +15,21 @@ import {
   isPaidOnlyProvider,
   type AIAccount,
   type ExperienceMode,
+  type LifeCategoryShowcase,
+  type SeasonalEra,
   type TierType,
   type WrappedReportPayload,
+  type WrappedSlide,
 } from "@/lib/types";
+import {
+  classifyPersona,
+  classifyPromptStyle,
+  classifyRelationshipStatus,
+  classifyThinkingAge,
+  cleanTag,
+  mergeLifeCategories,
+  normalizeLifeCategories,
+} from "@/lib/wrapped-classifier";
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
 import { ChromaShaderCanvas } from "./chroma-shader-canvas";
@@ -67,57 +79,144 @@ function buildLocalWrappedReport(
   const paidPrompts = Math.max(0, totalPrompts - freePrompts);
 
   const codingAgents = providerBreakdown.filter((p) => p.surface === "coding_agent");
-  const archetype =
-    realInsights?.archetype ||
-    (codingAgents.length >= 2 && mode === "technical"
-      ? "Multi-Agent Builder"
-      : accounts.length >= 3
-      ? "Curious Explorer"
-      : "Focused Thinker");
+  const topProviderShare = providerBreakdown[0]?.share_pct ?? 100;
 
-  const topPurposes =
+  // Normalize / sanitize life categories from realInsights or fall back cleanly from topPurposes
+  const fallbackRawPurposes =
     realInsights?.top_purposes?.length
-      ? realInsights.top_purposes
-      : mode === "technical"
-      ? [
-          { label: "Coding & Debugging", pct: 58 },
-          { label: "Architecture & Planning", pct: 24 },
-          { label: "Code Review & Tests", pct: 18 },
-        ]
+      ? realInsights.top_purposes.map((p) => ({
+          name: cleanTag(p.label, 4, 24) || "Everyday Decisions",
+          weight: p.pct,
+          highlights: [`${cleanTag(p.label, 3, 24)} sessions`],
+        }))
       : [
-          { label: "Learning & Explaining", pct: 44 },
-          { label: "Writing & Emails", pct: 28 },
-          { label: "Work & Brainstorming", pct: 18 },
-          { label: "Everyday Quick Answers", pct: 10 },
+          {
+            name: codingAgents.length > 0 ? "Technology & Coding" : "Learning & Study",
+            weight: 45,
+            highlights: ["Deep technical Q&A", "Step-by-step explanations", "Daily problem solving"],
+          },
+          {
+            name: "Career & Business",
+            weight: 30,
+            highlights: ["Strategy & planning", "Writing crisp pitches", "Workflow organization"],
+          },
+          {
+            name: "Everyday Decisions",
+            weight: 25,
+            highlights: ["Quick comparisons", "Decision checklists", "Daily brainstorming"],
+          },
         ];
 
-  const peakWindow = realInsights?.golden_hour || "11:15 PM";
+  const lifeCategories: LifeCategoryShowcase[] =
+    realInsights?.life_categories && realInsights.life_categories.length > 0
+      ? normalizeLifeCategories(
+          realInsights.life_categories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            weight: c.share_pct,
+            chats_estimate: c.chats_estimate,
+            accent: c.accent,
+            highlights: c.highlights,
+          }))
+        )
+      : normalizeLifeCategories(fallbackRawPurposes);
+
+  const topPurposes = lifeCategories.slice(0, 5).map((c) => ({
+    label: c.name,
+    pct: c.share_pct,
+  }));
+
+  const rawGolden = cleanTag(realInsights?.golden_hour, 3, 18);
+  const peakWindow = rawGolden || "11:15 PM";
+  const isLateNight =
+    /\b(10|11)\s*(:\d+)?\s*pm\b|\b(12|1|2|3|4)\s*(:\d+)?\s*am\b/i.test(peakWindow);
+
   const longestStreakDays =
     realInsights?.longest_streak_days ||
     Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
-  const favoriteDay = realInsights?.favorite_day || "Thursday";
-  const biggestDay = realInsights?.biggest_day || "October 14";
-  const overusedPhrase = realInsights?.overused_phrase || "Make it simpler";
+  const favoriteDay = cleanTag(realInsights?.favorite_day, 2, 16) || "Thursday";
+  const biggestDay = cleanTag(realInsights?.biggest_day, 3, 20) || "October 14";
+  const overusedPhrase = cleanTag(realInsights?.overused_phrase, 4, 28) || "Make it simpler";
   const repeatedCorrection =
-    realInsights?.repeated_correction || "Keep it shorter";
-  const timeMachine =
-    realInsights?.time_machine ||
-    "Jan: quick questions. Dec: shipping full projects.";
-  const bookTitle =
-    realInsights?.book_title ||
-    "One More Prompt Before Bed";
-  const clubName = realInsights?.club_name || "2 AM Builders Club";
-  const discography = realInsights?.discography?.length
-    ? realInsights.discography
-    : ["AIwrapped 2026", "Daily workflows", "Study notes"];
-  const abandonedProject =
-    realInsights?.abandoned_project || "Weekend Automation App";
+    cleanTag(realInsights?.repeated_correction, 5, 34) || "Keep it shorter";
 
-  const latestBedtime = realInsights?.latest_bedtime || "2:18 AM";
-  const correctionCount = realInsights?.correction_count ?? Math.max(8, Math.round(totalPrompts * 0.09));
-  const topPhrases = realInsights?.top_phrases?.length
-    ? realInsights.top_phrases
-    : [overusedPhrase, "step by step", "make it cleaner"];
+  const deterministicPersona = classifyPersona({
+    categories: lifeCategories,
+    isLateNight,
+  });
+  const archetype = deterministicPersona.title;
+  const clubName = deterministicPersona.clubName;
+  const bookTitle = deterministicPersona.bookTitle;
+
+  const relationshipStatus = classifyRelationshipStatus({
+    accountCount: accounts.length,
+    topProviderShare,
+    categoryCount: lifeCategories.length,
+    isLateNight,
+  });
+
+  const thinkingAge =
+    realInsights?.thinking_age ??
+    classifyThinkingAge({
+      categoryCount: lifeCategories.length,
+      topCategoryId: lifeCategories[0]?.id,
+      isLateNight,
+    });
+
+  const correctionCount =
+    realInsights?.correction_count ?? Math.max(8, Math.round(totalPrompts * 0.09));
+  const promptStyle =
+    realInsights?.prompt_style ?? classifyPromptStyle(undefined, correctionCount);
+
+  const discography =
+    realInsights?.discography?.length
+      ? realInsights.discography.map((d) => cleanTag(d, 4, 28)).filter(Boolean)
+      : lifeCategories.slice(0, 4).map((c) => c.highlights[0] || c.name);
+
+  const abandonedProject =
+    cleanTag(realInsights?.abandoned_project, 4, 30) ||
+    lifeCategories[1]?.highlights[0] ||
+    "Weekend Automation App";
+
+  const latestBedtime = cleanTag(realInsights?.latest_bedtime, 3, 18) || "2:18 AM";
+  const topPhrases =
+    realInsights?.top_phrases?.length
+      ? realInsights.top_phrases.map((p) => cleanTag(p, 4, 28)).filter(Boolean)
+      : [overusedPhrase, "step by step", "make it cleaner"];
+
+  const seasonalEras: SeasonalEra[] =
+    realInsights?.seasonal_eras && realInsights.seasonal_eras.length === 4
+      ? realInsights.seasonal_eras
+      : [
+          {
+            quarter: "Q1",
+            months: "Jan - Mar",
+            headline_category: lifeCategories[0]?.name || "Learning & Study",
+            highlight: lifeCategories[0]?.highlights[0] || "First big questions",
+          },
+          {
+            quarter: "Q2",
+            months: "Apr - Jun",
+            headline_category: lifeCategories[1]?.name || lifeCategories[0]?.name || "Projects",
+            highlight: lifeCategories[1]?.highlights[0] || "Building daily momentum",
+          },
+          {
+            quarter: "Q3",
+            months: "Jul - Sep",
+            headline_category: lifeCategories[2]?.name || lifeCategories[0]?.name || "Lifestyle",
+            highlight: lifeCategories[2]?.highlights[0] || "Exploring new worlds",
+          },
+          {
+            quarter: "Q4",
+            months: "Oct - Dec",
+            headline_category: lifeCategories[0]?.name || "Full Momentum",
+            highlight: lifeCategories[0]?.highlights[1] || "Year-end deep dives",
+          },
+        ];
+
+  const timeMachine =
+    cleanTag(realInsights?.time_machine, 14, 96) ||
+    `Q1: ${seasonalEras[0].headline_category} -> Q4: ${seasonalEras[3].headline_category}.`;
 
   const totalSpendUsd = Number(
     accounts.reduce((sum, a) => sum + (a.spend_usd ?? 0), 0).toFixed(2)
@@ -153,49 +252,207 @@ function buildLocalWrappedReport(
       peakMonthIdx = i;
     }
   }
-  const peakMonth = realInsights?.peak_month || MONTH_NAMES[peakMonthIdx] || "October";
+  const peakMonth = cleanTag(realInsights?.peak_month, 2, 16) || MONTH_NAMES[peakMonthIdx] || "October";
 
   const earliestDates = accounts
     .map((a) => a.first_seen_date)
     .filter((d): d is string => Boolean(d))
     .sort();
-  const firstSeenLabel = earliestDates[0] || "2026";
+  const firstSeenLabel = cleanTag(realInsights?.first_seen_label, 5, 34) || earliestDates[0] || "Jan 2026";
 
   const freeAccountsCount = accounts.filter((a) => a.tier === "free").length;
   const paidAccountsCount = accounts.filter((a) => a.tier !== "free").length;
-  const tierMixStat =
-    totalSpendUsd > 0
-      ? `$${totalSpendUsd} spent`
-      : totalPrompts > 0
-      ? `${freePrompts} Free · ${paidPrompts} Paid`
-      : `${freeAccountsCount} Free · ${paidAccountsCount} Paid`;
-  const tierMixDetail =
-    totalPrompts > 0
-      ? `${totalPrompts.toLocaleString()} questions · about ${hoursSaved} hours saved`
-      : "Quick pick mode (upload an export for exact counts)";
-
   const spendSummaryLine =
     totalSpendUsd > 0
       ? `$${totalSpendUsd} across ${totalPaidMonths} paid mo and ${totalFreeMonths} free mo.`
       : `${freeAccountsCount} Free and ${paidAccountsCount} Paid AI account(s).`;
 
-  const displayTally = totalPrompts > 0 ? totalPrompts : Math.max(420, accounts.length * 380);
+  const displayTally =
+    totalPrompts > 0
+      ? totalPrompts
+      : Math.max(480, lifeCategories.reduce((s, c) => s + c.chats_estimate * 6, 0));
   const displayHours = totalPrompts > 0 ? hoursSaved : Number((displayTally * 0.08).toFixed(1));
   const tallyUnit = totalPrompts > 0 ? "questions & turns" : "estimated turns";
+
+  // Build dynamic 15-slide full-year deck with strictly bounded copy
+  const slides: WrappedSlide[] = [
+    {
+      id: "intro_2026",
+      kind: "title_2026",
+      title: "01 · 2026 AIwrapped",
+      setupLine: "Your full year with AI",
+      stat: "2026",
+      subtitle: `${lifeCategories.length} categories · ${accounts.length} AI${accounts.length === 1 ? "" : "s"}`,
+      detail: `Persona: ${archetype}`,
+      accent: "indigo",
+    },
+    {
+      id: "chapter_one",
+      kind: "standard",
+      title: "02 · How It Started",
+      setupLine: "Early this year (Q1)",
+      stat: firstSeenLabel,
+      subtitle: `First season led by ${seasonalEras[0].headline_category}.`,
+      detail: seasonalEras[0].highlight,
+      accent: "violet",
+    },
+    {
+      id: "counter",
+      kind: "escalating_counter",
+      counterTarget: displayTally,
+      counterUnit: tallyUnit,
+      title: "03 · Year Tally",
+      setupLine: "You showed up consistently",
+      stat: String(displayTally),
+      subtitle: `About ${displayHours} hours saved all year`,
+      detail: `Peak month: ${peakMonth}`,
+      accent: "indigo",
+    },
+    {
+      id: "category_count",
+      kind: "category_count",
+      title: "04 · Worlds Explored",
+      setupLine: "You jumped across",
+      stat: String(lifeCategories.length),
+      subtitle: "Distinct life categories in 2026",
+      pills: lifeCategories.slice(0, 8).map((c) => c.name),
+      detail: "See every highlight in the showcase below",
+      accent: "emerald",
+    },
+    {
+      id: "top_categories",
+      kind: "ranked_list",
+      title: "05 · Top 5 Categories",
+      setupLine: "Where your curiosity lived",
+      stat: "Your Top 5",
+      subtitle: "Ranked by full-year focus",
+      items: lifeCategories.slice(0, 5).map((c) => ({
+        label: c.name,
+        meta: `${c.highlights.length} highlights`,
+        pct: c.share_pct,
+        accent: c.accent,
+      })),
+      accent: "indigo",
+    },
+  ];
+
+  // Category spotlights for top 1..3 life categories (never empty)
+  lifeCategories.slice(0, 3).forEach((cat, idx) => {
+    slides.push({
+      id: `spotlight_${idx + 1}`,
+      kind: "category_spotlight",
+      title: `0${slides.length + 1} · #${idx + 1} World`,
+      setupLine: `${cat.share_pct}% of your 2026 conversations`,
+      stat: cat.name,
+      subtitle: "Top moments from this category",
+      pills: cat.highlights.slice(0, 5),
+      detail: `${cat.highlights.length} highlights saved below`,
+      accent: idx === 0 ? "violet" : idx === 1 ? "emerald" : "amber",
+    });
+  });
+
+  // Slide 09: 4-Season Evolution (Q1..Q4)
+  slides.push({
+    id: "seasonal_eras",
+    kind: "seasonal_eras",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Four Seasons`,
+    setupLine: "How your focus evolved",
+    stat: "Jan to Dec",
+    subtitle: "Your 2026 arc by quarter",
+    eras: seasonalEras,
+    accent: "indigo",
+  });
+
+  // Slide 10: Deterministic Spotify-Style Relationship Status
+  slides.push({
+    id: "relationship_status",
+    kind: "relationship_status",
+    title: `${String(slides.length + 1).padStart(2, "0")} · AI Status`,
+    setupLine: "Your 2026 AI relationship status",
+    stat: relationshipStatus.title,
+    statusBadge: relationshipStatus.badge,
+    subtitle: relationshipStatus.caption,
+    detail: `Top AI: ${topProvider}`,
+    accent: "violet",
+  });
+
+  // Slide 11: Deterministic AI Thinking Age
+  slides.push({
+    id: "thinking_age",
+    kind: "thinking_age",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Thinking Age`,
+    setupLine: thinkingAge.label,
+    stat: String(thinkingAge.age),
+    subtitle: thinkingAge.caption,
+    detail: `${archetype} · ${clubName}`,
+    accent: "indigo",
+  });
+
+  // Slide 12: After Hours & Peak Rhythm
+  slides.push({
+    id: "after_hours",
+    kind: "standard",
+    title: `${String(slides.length + 1).padStart(2, "0")} · After Hours`,
+    setupLine: `Most active on ${favoriteDay}s`,
+    stat: peakWindow,
+    subtitle: `Latest session logged around ${latestBedtime}.`,
+    detail: `${longestStreakDays}-day peak streak`,
+    accent: "violet",
+  });
+
+  // Slide 13: Prompting Style
+  slides.push({
+    id: "prompt_style",
+    kind: "standard",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Your Style`,
+    setupLine: `Side quest: ${abandonedProject}`,
+    stat: promptStyle.title,
+    subtitle: promptStyle.caption,
+    detail: `Go-to line: "${topPhrases[0]}"`,
+    accent: "emerald",
+  });
+
+  // Slide 14: Flippable Top 5 Trading Card Pack
+  slides.push({
+    id: "trading_cards",
+    kind: "trading_cards",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Top 5 Pack`,
+    setupLine: "Tap card to flip",
+    stat: "Your Top 5",
+    subtitle: "Swipe or tap arrows to browse",
+    detail: "2026 Trading Card Pack",
+    accent: "indigo",
+  });
+
+  // Slide 15: Spotify-Style Summary Poster
+  slides.push({
+    id: "summary_poster",
+    kind: "summary_poster",
+    title: `${String(slides.length + 1).padStart(2, "0")} · 2026 Summary`,
+    setupLine: bookTitle,
+    stat: archetype,
+    subtitle: relationshipStatus.title,
+    items: lifeCategories.slice(0, 5).map((c) => ({
+      label: c.name,
+      pct: c.share_pct,
+      accent: c.accent,
+    })),
+    detail: "aiwrapped2026.vercel.app",
+    accent: "amber",
+  });
 
   return {
     period_label: "2026 AIwrapped",
     mode,
     archetype,
-    archetype_tagline:
-      "You match each AI to what you need most: learning, writing, and building.",
+    archetype_tagline: deterministicPersona.tagline,
     headline: `2026 AIwrapped: ${archetype}`,
     top_provider: topProvider,
     top_tier: topTier,
     total_sessions: totalSessions,
-    total_prompts: totalPrompts,
+    total_prompts: displayTally,
     total_tokens: totalTokens,
-    hours_saved: hoursSaved,
+    hours_saved: displayHours,
     peak_window: peakWindow,
     longest_streak_days: longestStreakDays,
     golden_hour: peakWindow,
@@ -212,6 +469,11 @@ function buildLocalWrappedReport(
     book_title: bookTitle,
     club_name: clubName,
     top_purposes: topPurposes,
+    life_categories: lifeCategories,
+    seasonal_eras: seasonalEras,
+    relationship_status: relationshipStatus,
+    thinking_age: thinkingAge,
+    prompt_style: promptStyle,
     total_spend_usd: totalSpendUsd,
     verified_accounts_count: verifiedAccountsCount,
     monthly_activity: finalMonthly,
@@ -220,91 +482,8 @@ function buildLocalWrappedReport(
     tier_note: spendSummaryLine,
     provider_breakdown: providerBreakdown,
     coding_agents: codingAgents,
-    slides: [
-      {
-        id: "intro_2026",
-        kind: "title_2026",
-        title: "01 · 2026 AIwrapped",
-        setupLine: "Your year with AI",
-        stat: "2026",
-        subtitle: `${accounts.length} AI${accounts.length === 1 ? "" : "s"} in one story`,
-        detail: `Top AI: ${topProvider}`,
-        accent: "indigo",
-      },
-      {
-        id: "counter",
-        kind: "escalating_counter",
-        counterTarget: displayTally,
-        counterUnit: tallyUnit,
-        title: "02 · Total Tally",
-        setupLine: "You talked to AI a lot",
-        stat: String(displayTally),
-        subtitle: `About ${displayHours} hours saved`,
-        detail: `Peak month: ${peakMonth}`,
-        accent: "violet",
-      },
-      {
-        id: "archetype",
-        kind: "standard",
-        title: "03 · Your AI Persona",
-        setupLine: "How you used AI all year",
-        stat: archetype,
-        subtitle: clubName,
-        detail: `Peak at ${peakWindow}`,
-        accent: "indigo",
-      },
-      {
-        id: "top_ai",
-        kind: "standard",
-        title: "04 · Late Night Rhythm",
-        setupLine: "Your number one go-to",
-        stat: topProvider,
-        subtitle: `Most active ${favoriteDay}s at ${peakWindow}`,
-        detail: `Latest chat: ${latestBedtime}`,
-        accent: "violet",
-      },
-      {
-        id: "phrases",
-        kind: "standard",
-        title: "05 · Signature Habit",
-        setupLine: "The line you typed most",
-        stat: `"${topPhrases[0]}"`,
-        subtitle: `Also: ${topPhrases.slice(1, 3).join(" · ")}`,
-        detail: `${correctionCount} course corrections`,
-        accent: "emerald",
-      },
-      {
-        id: "trading_cards",
-        kind: "trading_cards",
-        title: "06 · Top 5 Pack",
-        setupLine: "Tap card to flip",
-        stat: "Your Top 5",
-        subtitle: "Swipe or tap arrows to browse",
-        detail: "2026 Trading Card Pack",
-        accent: "indigo",
-      },
-      {
-        id: "time_machine",
-        kind: "standard",
-        title: "07 · Time Machine",
-        setupLine: `Side quest: ${abandonedProject}`,
-        stat: "Then vs Now",
-        subtitle: timeMachine,
-        detail: `${longestStreakDays}-day streak`,
-        accent: "amber",
-      },
-      {
-        id: "collage",
-        kind: "standard",
-        title: "08 · Your 2026 Book",
-        setupLine: "If 2026 were a book",
-        stat: `"${bookTitle}"`,
-        subtitle: `${archetype} · ${topProvider}`,
-        detail: "Tap Share this story below",
-        accent: "amber",
-      },
-    ],
-    share_card_text: `My 2026 AIwrapped\nBook: "${bookTitle}"\nPersona: ${archetype} (${clubName})\nTop AI: ${topProvider} | Peak: ${peakMonth}`,
+    slides,
+    share_card_text: `My 2026 AIwrapped\nStatus: ${relationshipStatus.title}\nPersona: ${archetype} (${thinkingAge.age} yrs)\nCategories: ${lifeCategories.slice(0, 5).map((c) => c.name).join(", ")}\nPeak Month: ${peakMonth}`,
   };
 }
 
@@ -410,8 +589,7 @@ export function SyncWrapWorkspace() {
       },
     ];
     const demoInsights: Partial<WrappedReportPayload> = {
-      archetype: "Midnight Builder",
-      club_name: "2 AM Ship Club",
+      first_seen_label: "Next.js Auth Architecture",
       golden_hour: "11:15 PM",
       latest_bedtime: "2:41 AM",
       favorite_day: "Thursday",
@@ -422,9 +600,218 @@ export function SyncWrapWorkspace() {
       overused_phrase: "make it simpler",
       repeated_correction: "Keep it shorter",
       abandoned_project: "Weekend Tax Bot",
-      book_title: "One More Prompt Before Bed",
-      time_machine: "Jan: quick questions. Dec: shipping full apps.",
-      discography: ["AIwrapped 2026", "Newsletter Tool", "Study Flashcards"],
+      seasonal_eras: [
+        { quarter: "Q1", months: "Jan - Mar", headline_category: "Career & Business", highlight: "Interview prep & pitch decks" },
+        { quarter: "Q2", months: "Apr - Jun", headline_category: "Fashion & Style", highlight: "Summer capsule & sneakers" },
+        { quarter: "Q3", months: "Jul - Sep", headline_category: "Finance & Money", highlight: "Index ETFs & tax rules" },
+        { quarter: "Q4", months: "Oct - Dec", headline_category: "Technology & Coding", highlight: "Shipping full-stack apps" },
+      ],
+      life_categories: [
+        {
+          id: "technology",
+          name: "Technology & Coding",
+          share_pct: 22,
+          chats_estimate: 64,
+          accent: "#38BDF8",
+          highlights: [
+            "Next.js App Router auth",
+            "Python FastAPI JWT bugs",
+            "WebGL Chroma shaders",
+            "Postgres RLS policies",
+            "Chrome Extension manifest",
+            "Mobile Safari layout fixes",
+            "ZIP export stream parser",
+            "Automated CI test pipelines",
+          ],
+        },
+        {
+          id: "career",
+          name: "Career & Business",
+          share_pct: 14,
+          chats_estimate: 41,
+          accent: "#818CF8",
+          highlights: [
+            "Startup founder pitch script",
+            "Senior engineer mock interview",
+            "Cold outreach email rewrites",
+            "Salary negotiation prep",
+            "Q2 client proposal deck",
+            "Freelance contract checklist",
+            "Portfolio case study bullets",
+            "Product launch checklist",
+          ],
+        },
+        {
+          id: "finance",
+          name: "Finance & Money",
+          share_pct: 12,
+          chats_estimate: 32,
+          accent: "#34D399",
+          highlights: [
+            "Monthly savings split",
+            "Index fund expense ratios",
+            "Freelance tax deductions",
+            "Emergency fund target",
+            "SaaS subscription audit",
+            "Currency transfer fees",
+            "Year-end budget reset",
+            "Pricing tier math",
+          ],
+        },
+        {
+          id: "fashion",
+          name: "Fashion & Style",
+          share_pct: 10,
+          chats_estimate: 28,
+          accent: "#F472B6",
+          highlights: [
+            "Neutral capsule wardrobe",
+            "Minimalist jacket fit",
+            "Smart casual wedding guest",
+            "Daily cleanser & SPF",
+            "Color palette matching",
+            "Sneaker rotation cleanup",
+            "Carry-on packing list",
+            "Tailoring hem lengths",
+          ],
+        },
+        {
+          id: "health",
+          name: "Health & Fitness",
+          share_pct: 9,
+          chats_estimate: 25,
+          accent: "#4ADE80",
+          highlights: [
+            "3-day hypertrophy split",
+            "High-protein breakfast swaps",
+            "Screen-off sleep routine",
+            "Desk posture mobility",
+            "5K pacing progression",
+            "Electrolytes & hydration",
+            "Travel jet lag recovery",
+            "Progressive overload log",
+          ],
+        },
+        {
+          id: "science",
+          name: "Science & Deep Dives",
+          share_pct: 8,
+          chats_estimate: 22,
+          accent: "#60A5FA",
+          highlights: [
+            "Circadian rhythm biology",
+            "How batteries degrade",
+            "Neural attention mechanics",
+            "Sleep cycles & memory",
+            "Quantum tunneling basics",
+            "Ocean thermal currents",
+            "Caffeine half-life curves",
+            "Optical color perception",
+          ],
+        },
+        {
+          id: "lifestyle",
+          name: "Lifestyle & Travel",
+          share_pct: 7,
+          chats_estimate: 19,
+          accent: "#2DD4BF",
+          highlights: [
+            "4-day Lisbon itinerary",
+            "Apartment workspace setup",
+            "Weekend solo reset plan",
+            "Birthday gift brainstorm",
+            "Compact tech travel bag",
+            "Morning focus ritual",
+            "Neighborhood cafe shortlist",
+            "Flight layover guide",
+          ],
+        },
+        {
+          id: "creative",
+          name: "Creative & Media",
+          share_pct: 5,
+          chats_estimate: 15,
+          accent: "#C084FC",
+          highlights: [
+            "Short reel hook lines",
+            "Spotify-style story pacing",
+            "Book summary comparisons",
+            "Sci-fi short story draft",
+            "Documentary script beat",
+            "Playlist naming ideas",
+            "Newsletter opener hooks",
+            "Podcast episode outline",
+          ],
+        },
+        {
+          id: "design",
+          name: "Design & Aesthetics",
+          share_pct: 5,
+          chats_estimate: 14,
+          accent: "#FB7185",
+          highlights: [
+            "Typography scale hierarchy",
+            "After Effects glow layers",
+            "Matte charcoal contrast",
+            "Holographic card gradients",
+            "Spring physics timing",
+            "Minimalist poster layout",
+            "9:16 mobile safe areas",
+            "Icon stroke consistency",
+          ],
+        },
+        {
+          id: "food",
+          name: "Food & Cooking",
+          share_pct: 4,
+          chats_estimate: 12,
+          accent: "#22D3EE",
+          highlights: [
+            "15-minute garlic chicken",
+            "Crispy oven potatoes",
+            "Pour-over coffee ratio",
+            "Homemade spice rubs",
+            "Sunday meal prep menu",
+            "Pantry ingredient rescue",
+            "Quick protein smoothie",
+            "Cast-iron pan care",
+          ],
+        },
+        {
+          id: "relationships",
+          name: "People & Advice",
+          share_pct: 2,
+          chats_estimate: 8,
+          accent: "#F9A8D4",
+          highlights: [
+            "Polite client boundary text",
+            "Wedding toast jokes",
+            "Difficult team feedback",
+            "Friend group trip poll",
+            "Thank-you note phrasing",
+            "Reconnecting after months",
+            "Conflict de-escalation tone",
+            "Family dinner icebreakers",
+          ],
+        },
+        {
+          id: "philosophy",
+          name: "Mindset & Faith",
+          share_pct: 2,
+          chats_estimate: 8,
+          accent: "#C4B5FD",
+          highlights: [
+            "Sunday reflection prompts",
+            "Anti-burnout weekly reset",
+            "Stoic focus principles",
+            "Handling creative doubt",
+            "Gratitude journal frame",
+            "Year-end review questions",
+            "Long-term patience mindset",
+            "Letting go of perfection",
+          ],
+        },
+      ],
     };
     setAccounts(demoAccounts);
     setRealInsights(demoInsights);
@@ -477,6 +864,7 @@ export function SyncWrapWorkspace() {
             parsedReport.mode ?? "everyday",
             parsedReport
           );
+          setRealInsights(refreshed);
           setWrappedReport(refreshed);
           localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(refreshed));
         } else {
@@ -509,7 +897,7 @@ export function SyncWrapWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activateDemoStory]);
 
   useEffect(() => {
     void loadWorkspace();
@@ -522,7 +910,7 @@ export function SyncWrapWorkspace() {
       setWrappedReport(null);
       localStorage.removeItem(STORAGE_WRAPPED_KEY);
     } else if (wrappedReport) {
-      const updated = buildLocalWrappedReport(next, mode);
+      const updated = buildLocalWrappedReport(next, mode, realInsights);
       setWrappedReport(updated);
       localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(updated));
     }
@@ -557,8 +945,21 @@ export function SyncWrapWorkspace() {
         mergedMap.set(key, incoming);
       }
       const nextAccounts = Array.from(mergedMap.values());
-      const nextInsights = insights ? { ...(realInsights ?? {}), ...insights } : realInsights;
-      if (insights) {
+      const mergedCategories = mergeLifeCategories(
+        realInsights?.life_categories,
+        insights?.life_categories
+      );
+      const nextInsights: Partial<WrappedReportPayload> | null = insights
+        ? {
+            ...(realInsights ?? {}),
+            ...insights,
+            life_categories:
+              mergedCategories.length > 0
+                ? mergedCategories
+                : realInsights?.life_categories,
+          }
+        : realInsights;
+      if (nextInsights) {
         setRealInsights(nextInsights);
       }
 
