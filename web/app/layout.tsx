@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,6 +29,7 @@ export default function RootLayout({
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark`}>
       <body className="min-h-[100dvh] bg-[#0A0A0D] font-sans text-white antialiased selection:bg-[#E25436]/35 selection:text-white">
         <Providers>{children}</Providers>
+        <Analytics />
       </body>
     </html>
   );
