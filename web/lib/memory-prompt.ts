@@ -28,7 +28,7 @@ ACCURACY RULES:
 2. COUNT REAL VOLUME: Do NOT leave "estimated_chats" or "estimated_questions" at 0 or undercount! Estimate all conversations and total user questions sent across the whole year honestly (most active users have 100-400 chats and 1,000-4,000+ user messages).
 3. STRICT CALENDAR SEASONS & MONTHLY SLOTS (NEVER MIX OR SKIP MONTHS):
    - Fill EVERY month in each season separately inside "months":
-     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if a month was quiet, write "Light chats"). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
+     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if you had few or no chats in a month, write "No chats that month"). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
      * Q2 ("Apr", "May", "Jun"): ONLY Apr, May, Jun topics (internships, courses, labs, projects).
      * Q3 ("Jul", "Aug", "Sep"): ONLY Jul, Aug, Sep topics.
      * Q4 ("Oct", "Nov", "Dec"): ONLY Oct, Nov, Dec topics (do NOT guess December as peak month unless December genuinely beats every earlier month).
@@ -247,15 +247,21 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
         monthsMap?.[mName.toLowerCase()] ??
         (mIdx === 1 ? match?.focus ?? match?.highlight : "");
       const cleaned = cleanTag(candidate, 8, 56);
+      const safeTopic =
+        /^light chats$/i.test(cleaned) ? "No chats that month" : cleaned;
       return {
         month: mName,
-        topic: cleaned || (mIdx === 0 && match?.focus ? cleanTag(match.focus, 8, 56) : "Light chats"),
+        topic:
+          safeTopic ||
+          (mIdx === 0 && match?.focus
+            ? cleanTag(match.focus, 8, 56)
+            : "No chats that month"),
       };
     });
 
     const firstPopulated =
       cleanTag(match?.focus || match?.highlight, 10, 68) ||
-      monthBreakdown.find((m) => m.topic !== "Light chats")?.topic ||
+      monthBreakdown.find((m) => m.topic !== "No chats that month")?.topic ||
       (q === "Q1" ? "Getting started in early 2026" : "Regular conversations");
 
     return {

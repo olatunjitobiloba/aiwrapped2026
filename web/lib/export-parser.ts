@@ -421,7 +421,7 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
       month,
       topic:
         monthlyTopics[mIdx] ||
-        (monthlyActivity[mIdx] > 0 ? topQ?.[0] || "Active chats" : "Quiet month"),
+        (monthlyActivity[mIdx] > 0 ? topQ?.[0] || "Regular chats" : "No chats that month"),
     }));
     return {
       quarter: q,
