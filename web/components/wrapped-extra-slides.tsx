@@ -423,10 +423,12 @@ export function WrappedPartySlide({
   report,
   shaderCanvas,
   storyTheme = "auto",
+  onOpenArchive,
 }: {
   report: WrappedReportPayload;
   shaderCanvas?: HTMLCanvasElement | null;
   storyTheme?: StoryThemeId;
+  onOpenArchive?: () => void;
 }) {
   const [copiedLink, setCopiedLink] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
@@ -592,21 +594,69 @@ export function WrappedPartySlide({
         )}
       </div>
 
+      {onOpenArchive && (
+        <div className="rounded-xl border border-white/15 bg-black/40 px-3 py-2 flex items-center justify-between gap-2 text-left">
+          <span className="text-[11px] text-zinc-300">
+            Want to see everything you asked this year?
+          </span>
+          <button
+            type="button"
+            onClick={onOpenArchive}
+            className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold text-white hover:bg-white hover:text-[#0D0D0F] transition-colors"
+          >
+            Open full archive
+          </button>
+        </div>
+      )}
+
       <CreatorCredits compact />
     </div>
   );
 }
 
+const MONTH_LABELS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
 /**
- * In-Card 2026 AI Timeline & Top Weighted AIs (replaces outside-the-card scrolling on mobile).
+ * In-Card 2026 AI Timeline & Top Weighted AIs with interactive month drill-down.
  */
-export function TimelineCardSlide({ report }: { report: WrappedReportPayload }) {
+export function TimelineCardSlide({
+  report,
+  onOpenArchive,
+}: {
+  report: WrappedReportPayload;
+  onOpenArchive?: () => void;
+}) {
   const counts = report.monthly_activity ?? [1, 2, 3, 2, 4, 3, 5, 4, 6, 8, 7, 5];
   const topAIs = report.provider_breakdown.slice(0, 3);
 
+  let defaultPeak = 9;
+  let maxVal = -1;
+  counts.forEach((v, idx) => {
+    if (v > maxVal) {
+      maxVal = v;
+      defaultPeak = idx;
+    }
+  });
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState(defaultPeak);
+  const selectedLabel = MONTH_LABELS[selectedMonthIdx] || "Oct";
+
+  const eraForMonth = report.seasonal_eras?.[Math.floor(selectedMonthIdx / 3)];
+  const matchedSlot = eraForMonth?.month_breakdown?.find(
+    (m) => m.month.toLowerCase() === selectedLabel.toLowerCase()
+  );
+  const monthFocus =
+    matchedSlot?.topic ||
+    eraForMonth?.headline_category ||
+    report.life_categories?.[selectedMonthIdx % Math.max(1, report.life_categories?.length ?? 1)]
+      ?.name ||
+    "Regular AI chats";
+
   return (
     <div
-      className="space-y-3 text-left px-1"
+      className="space-y-2.5 text-left px-1"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
@@ -616,22 +666,34 @@ export function TimelineCardSlide({ report }: { report: WrappedReportPayload }) 
           2026 AI TIMELINE
         </p>
         <h3 className="text-xl font-black tracking-tight text-white">
-          How the year moved
+          Which month did you lock in?
         </h3>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/15 bg-black/40 p-3 text-xs">
-        <div className="min-w-0">
-          <span className="font-mono text-[9px] uppercase text-zinc-400">Started With</span>
-          <p className="font-semibold text-white truncate">{report.first_seen_label || "Early 2026"}</p>
-        </div>
-        <div className="min-w-0">
-          <span className="font-mono text-[9px] uppercase text-zinc-400">Peak Era</span>
-          <p className="font-semibold text-emerald-300 truncate">{report.peak_month || "Full Year"}</p>
-        </div>
-      </div>
+      <AITimelineChart
+        counts={counts}
+        peakMonth={report.peak_month}
+        selectedIdx={selectedMonthIdx}
+        onSelectMonth={setSelectedMonthIdx}
+      />
 
-      <AITimelineChart counts={counts} peakMonth={report.peak_month} />
+      <div className="rounded-xl border border-white/15 bg-black/45 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div className="min-w-0">
+          <span className="font-mono text-[9px] uppercase text-emerald-300">
+            {selectedLabel} Focus
+          </span>
+          <p className="font-semibold text-white truncate">{monthFocus}</p>
+        </div>
+        {onOpenArchive && (
+          <button
+            type="button"
+            onClick={onOpenArchive}
+            className="shrink-0 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-white hover:bg-white hover:text-[#0D0D0F] transition-colors"
+          >
+            See more
+          </button>
+        )}
+      </div>
 
       {topAIs.length > 0 && (
         <div className="rounded-2xl border border-white/15 bg-black/40 p-3 space-y-2">

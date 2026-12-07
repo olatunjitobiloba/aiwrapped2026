@@ -1316,9 +1316,13 @@ const SHORT_MONTHS = [
 export function AITimelineChart({
   counts,
   peakMonth,
+  selectedIdx,
+  onSelectMonth,
 }: {
   counts: number[];
   peakMonth?: string;
+  selectedIdx?: number;
+  onSelectMonth?: (idx: number) => void;
 }) {
   const safeCounts = counts.length === 12 ? counts : new Array<number>(12).fill(0);
   const maxVal = Math.max(1, ...safeCounts);
@@ -1327,6 +1331,7 @@ export function AITimelineChart({
   safeCounts.forEach((v, idx) => {
     if (v > safeCounts[peakIdx]) peakIdx = idx;
   });
+  const activeIdx = typeof selectedIdx === "number" ? selectedIdx : peakIdx;
 
   const width = 320;
   const height = 100;
@@ -1353,7 +1358,9 @@ export function AITimelineChart({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-zinc-400">2026 Usage Momentum</span>
+        <span className="text-zinc-400">
+          {onSelectMonth ? "Tap a month to see what you did" : "2026 Usage Momentum"}
+        </span>
         <span className="font-mono font-semibold text-emerald-300">
           Peak: {peakMonth || SHORT_MONTHS[peakIdx]}
         </span>
@@ -1387,22 +1394,45 @@ export function AITimelineChart({
               key={idx}
               cx={p.x}
               cy={p.y}
-              r={idx === peakIdx ? 4.5 : 2}
-              fill={idx === peakIdx ? "#34D399" : "#E4E4E7"}
-              stroke="#0D0D0F"
-              strokeWidth={idx === peakIdx ? 1.5 : 0}
+              r={idx === activeIdx ? 5.5 : idx === peakIdx ? 4 : 2.5}
+              fill={idx === activeIdx ? "#FFFFFF" : idx === peakIdx ? "#34D399" : "#E4E4E7"}
+              stroke={idx === activeIdx ? "#34D399" : "#0D0D0F"}
+              strokeWidth={idx === activeIdx || idx === peakIdx ? 1.8 : 0}
+              className={onSelectMonth ? "cursor-pointer" : undefined}
+              onClick={() => onSelectMonth?.(idx)}
             />
           ))}
         </svg>
 
-        <div className="mt-1 flex items-center justify-between px-1 font-mono text-[9px] text-zinc-400">
-          <span>Jan</span>
-          <span>Mar</span>
-          <span>May</span>
-          <span>Jul</span>
-          <span>Sep</span>
-          <span>Dec</span>
-        </div>
+        {onSelectMonth ? (
+          <div className="mt-1.5 grid grid-cols-12 gap-0.5 font-mono text-[8px]">
+            {SHORT_MONTHS.map((m, idx) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onSelectMonth(idx)}
+                className={`rounded py-0.5 text-center transition-colors ${
+                  idx === activeIdx
+                    ? "bg-white text-[#0D0D0F] font-bold"
+                    : idx === peakIdx
+                    ? "text-emerald-300 hover:bg-white/10"
+                    : "text-zinc-500 hover:text-white"
+                }`}
+              >
+                {m.slice(0, 1)}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-1 flex items-center justify-between px-1 font-mono text-[9px] text-zinc-400">
+            <span>Jan</span>
+            <span>Mar</span>
+            <span>May</span>
+            <span>Jul</span>
+            <span>Sep</span>
+            <span>Dec</span>
+          </div>
+        )}
       </div>
     </div>
   );

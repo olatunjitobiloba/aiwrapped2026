@@ -415,7 +415,7 @@ function buildLocalWrappedReport(
       id: "intro_2026",
       kind: "title_2026",
       title: "01 · 2026 AI-Wrapped",
-      setupLine: "You & your AI, all year long",
+      setupLine: "Ready to see your 2026?",
       stat: "2026",
       subtitle: `${lifeCategories.length} topics · ${accounts.length} AI${accounts.length === 1 ? "" : "s"}`,
       detail: `Main vibe: ${archetype}`,
@@ -425,7 +425,7 @@ function buildLocalWrappedReport(
       id: "first_chat_zoom",
       kind: "first_chat_zoom",
       title: "02 · Day One",
-      setupLine: "Remember where it all began?",
+      setupLine: "Remember what started it all?",
       stat: seasonalEras[0].highlight,
       subtitle: firstSeenLabel,
       detail: peakMonth,
@@ -437,7 +437,7 @@ function buildLocalWrappedReport(
       counterTarget: displayTally,
       counterUnit: tallyUnit,
       title: "03 · Total Chats",
-      setupLine: "You really told me everything",
+      setupLine: "How much did you two talk?",
       stat: String(displayTally),
       subtitle: `About ${displayHours} hours chatting together`,
       detail: peakMonth && peakMonth !== "Full Year" ? `Busiest month: ${peakMonth}` : "All 2026 long",
@@ -447,32 +447,11 @@ function buildLocalWrappedReport(
       id: "global_rank",
       kind: "global_rank",
       title: "04 · Your Rank",
-      setupLine: "How active you were",
+      setupLine: "Where do you rank globally?",
       stat: globalRank.percentile,
       statusBadge: "HOW ACTIVE YOU WERE",
       subtitle: `${globalRank.score}/100 Activity Score`,
       detail: globalRank.top_category_rank,
-      accent: "emerald",
-    },
-    {
-      id: "globe_pulse",
-      kind: "globe_pulse",
-      title: "05 · Everyone on AI",
-      setupLine: "The whole world asked AI this year",
-      stat: "2026",
-      subtitle: "Here was your share of those chats",
-      detail: `${displayTally.toLocaleString()} messages by you`,
-      accent: "indigo",
-    },
-    {
-      id: "category_count",
-      kind: "category_count",
-      title: "06 · All Your Topics",
-      setupLine: "Everything you brought up in 2026",
-      stat: String(lifeCategories.length),
-      subtitle: "different areas of your life",
-      pills: lifeCategories.slice(0, 8).map((c) => c.name),
-      detail: "From big projects to quick everyday questions",
       accent: "emerald",
     },
   ];
@@ -570,36 +549,19 @@ function buildLocalWrappedReport(
     id: "ai_timeline",
     kind: "ai_timeline",
     title: `${String(slides.length + 1).padStart(2, "0")} · Timeline & AIs`,
-    setupLine: "How 2026 moved month by month",
+    setupLine: "Which month did you lock in?",
     stat: peakMonth || "Full Year",
     subtitle: firstSeenLabel,
     detail: `${displayTally.toLocaleString()} total messages`,
     accent: "indigo",
   });
 
-  // In-Card Full Topics & Highlights Explorer
-  slides.push({
-    id: "all_categories",
-    kind: "all_categories",
-    title: `${String(slides.length + 1).padStart(2, "0")} · All Topics`,
-    setupLine: `Every highlight across all ${lifeCategories.length} topics`,
-    stat: "All Topics",
-    subtitle: "Tap any topic to inspect details",
-    items: lifeCategories.slice(0, 5).map((c) => ({
-      label: c.name,
-      meta: `${c.highlights.length} highlights`,
-      pct: c.share_pct,
-      accent: c.accent,
-    })),
-    accent: "emerald",
-  });
-
-  // In-Card Thermal AI Receipt
+  // In-Card Thermal AI Receipt (IG Story Share Hero)
   slides.push({
     id: "ai_receipt",
     kind: "ai_receipt",
     title: `${String(slides.length + 1).padStart(2, "0")} · AI Receipt`,
-    setupLine: "Order #2026",
+    setupLine: "Want your 2026 receipt?",
     stat: "Your Receipt",
     subtitle: `${displayTally.toLocaleString()} messages · ${globalRank.percentile}`,
     items: lifeCategories.slice(0, 5).map((c) => ({
@@ -607,18 +569,6 @@ function buildLocalWrappedReport(
       pct: c.share_pct,
       accent: c.accent,
     })),
-    accent: "amber",
-  });
-
-  // Clean Snapshot Summary Poster (NO repeated Top 5 list)
-  slides.push({
-    id: "summary_poster",
-    kind: "summary_poster",
-    title: `${String(slides.length + 1).padStart(2, "0")} · 2026 Snapshot`,
-    setupLine: bookTitle,
-    stat: archetype,
-    subtitle: relationshipStatus.title,
-    detail: "aiwrapped2026.vercel.app",
     accent: "amber",
   });
 

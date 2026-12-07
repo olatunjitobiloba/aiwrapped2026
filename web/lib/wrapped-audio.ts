@@ -82,6 +82,23 @@ class WrappedAudioEngine {
     this.noiseNode = src;
   }
 
+  private enablePlaybackAudioSession(): void {
+    if (typeof navigator !== "undefined" && "audioSession" in navigator) {
+      try {
+        (navigator as Navigator & { audioSession: { type: string } }).audioSession.type =
+          "playback";
+      } catch {
+        // Ignore browsers that expose read-only audioSession
+      }
+    }
+  }
+
+  private visibilityHandler = (): void => {
+    if (typeof document !== "undefined" && document.visibilityState === "visible") {
+      this.ensureResumed();
+    }
+  };
+
   start(): void {
     if (this.playing || typeof window === "undefined") return;
     const AudioCtx =
@@ -89,11 +106,18 @@ class WrappedAudioEngine {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
 
+    this.enablePlaybackAudioSession();
+
     if (!this.ctx) {
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === "suspended") {
+    const state = this.ctx.state as string;
+    if (state === "suspended" || state === "interrupted") {
       void this.ctx.resume().catch(() => undefined);
+    }
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", this.visibilityHandler);
     }
 
     const filter = this.ctx.createBiquadFilter();
@@ -132,7 +156,10 @@ class WrappedAudioEngine {
   }
 
   ensureResumed(): void {
-    if (this.playing && this.ctx && this.ctx.state === "suspended") {
+    if (!this.playing || !this.ctx) return;
+    this.enablePlaybackAudioSession();
+    const state = this.ctx.state as string;
+    if (state === "suspended" || state === "interrupted") {
       void this.ctx.resume().catch(() => undefined);
     }
   }
@@ -160,6 +187,9 @@ class WrappedAudioEngine {
   stop(): void {
     if (!this.playing) return;
     this.playing = false;
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.visibilityHandler);
+    }
     if (this.loopTimer) {
       clearInterval(this.loopTimer);
       this.loopTimer = null;
