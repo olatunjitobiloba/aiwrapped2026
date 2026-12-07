@@ -10,6 +10,7 @@ import {
   Copy,
   Loader2,
   ArrowRight,
+  Pencil,
 } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import { parseAIExportFile } from "@/lib/export-parser";
@@ -23,6 +24,11 @@ interface AccountsPanelProps {
     insights?: Partial<WrappedReportPayload>
   ) => void;
   onDeleteAccount: (id: string) => Promise<void>;
+  onUpdateAccountCounts?: (
+    id: string,
+    promptsCount: number,
+    sessionsCount: number
+  ) => void;
   onPreviewDemo: () => void;
   busy: boolean;
 }
@@ -31,6 +37,7 @@ export function AccountsPanel({
   accounts,
   onMergeSyncedAccounts,
   onDeleteAccount,
+  onUpdateAccountCounts,
   onPreviewDemo,
   busy,
 }: AccountsPanelProps) {
@@ -43,6 +50,9 @@ export function AccountsPanel({
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editPrompts, setEditPrompts] = useState("");
+  const [editSessions, setEditSessions] = useState("");
 
   async function handleCopyMemoryPrompt() {
     try {
@@ -265,39 +275,98 @@ export function AccountsPanel({
           </div>
         ) : (
           <div className="divide-y divide-white/[0.08]">
-            {accounts.map((acc, idx) => (
-              <div
-                key={acc.id}
-                className="flex items-center justify-between gap-3 py-3.5"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-zinc-500 w-4">{idx + 1}</span>
-                    <span className="text-sm font-semibold text-white truncate">
-                      {acc.account_label}
-                    </span>
-                    <span className="rounded-md bg-white/[0.07] px-2 py-0.5 font-mono text-[10px] uppercase text-zinc-300">
-                      {acc.tier === "free" ? "Free" : "Paid"}
-                    </span>
+            {accounts.map((acc, idx) => {
+              const isEditing = editingId === acc.id;
+              return (
+                <div key={acc.id} className="py-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-zinc-500 w-4">{idx + 1}</span>
+                        <span className="text-sm font-semibold text-white truncate">
+                          {acc.account_label}
+                        </span>
+                        <span className="rounded-md bg-white/[0.07] px-2 py-0.5 font-mono text-[10px] uppercase text-zinc-300">
+                          {acc.tier === "free" ? "Free" : "Paid"}
+                        </span>
+                      </div>
+                      <p className="mt-1 pl-6 text-xs text-zinc-400">
+                        {acc.sessions_count > 0 || acc.prompts_count > 0
+                          ? `${acc.sessions_count.toLocaleString()} chats · ${acc.prompts_count.toLocaleString()} questions`
+                          : acc.purpose || "Imported from AI memory"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onUpdateAccountCounts && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditing) {
+                              setEditingId(null);
+                            } else {
+                              setEditingId(acc.id);
+                              setEditSessions(String(acc.sessions_count || 120));
+                              setEditPrompts(String(acc.prompts_count || 2000));
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full border border-white/[0.12] px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 hover:border-white/30 hover:text-white transition-colors"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          {isEditing ? "Cancel" : "Fix count"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onDeleteAccount(acc.id)}
+                        disabled={busy}
+                        aria-label={`Remove ${acc.account_label}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-white/[0.10] px-3 py-1.5 text-xs font-medium text-zinc-400 hover:border-rose-400/40 hover:text-rose-300 transition-colors shrink-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-1 pl-6 text-xs text-zinc-400">
-                    {acc.sessions_count > 0 || acc.prompts_count > 0
-                      ? `${acc.sessions_count} chats · ${acc.prompts_count} questions`
-                      : acc.purpose || "Imported from AI memory"}
-                  </p>
+
+                  {isEditing && onUpdateAccountCounts && (
+                    <div className="ml-6 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-2.5">
+                      <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                        Chats
+                        <input
+                          type="number"
+                          min={1}
+                          value={editSessions}
+                          onChange={(e) => setEditSessions(e.target.value)}
+                          className="w-20 rounded-lg border border-white/15 bg-[#0D0D0F] px-2 py-1 font-mono text-xs text-white focus:border-white/40 focus:outline-none"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                        Questions
+                        <input
+                          type="number"
+                          min={1}
+                          value={editPrompts}
+                          onChange={(e) => setEditPrompts(e.target.value)}
+                          className="w-24 rounded-lg border border-white/15 bg-[#0D0D0F] px-2 py-1 font-mono text-xs text-white focus:border-white/40 focus:outline-none"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const p = Number(editPrompts) || acc.prompts_count || 2000;
+                          const s = Number(editSessions) || acc.sessions_count || 120;
+                          onUpdateAccountCounts(acc.id, p, s);
+                          setEditingId(null);
+                        }}
+                        className="rounded-lg bg-white px-3 py-1 text-[11px] font-semibold text-[#0D0D0F] hover:bg-zinc-200"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onDeleteAccount(acc.id)}
-                  disabled={busy}
-                  aria-label={`Remove ${acc.account_label}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/[0.10] px-3 py-1.5 text-xs font-medium text-zinc-400 hover:border-rose-400/40 hover:text-rose-300 transition-colors shrink-0"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Remove
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

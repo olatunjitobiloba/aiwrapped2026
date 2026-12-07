@@ -25,7 +25,7 @@ Write this like two close friends flipping through a 2026 Time Machine / Rewind 
 
 ACCURACY RULES:
 1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (e.g. "Irukandji"). Never alter spellings.
-2. COUNT REAL VOLUME: Do NOT leave "estimated_chats" or "estimated_questions" at 0 or undercount! Estimate all conversations and total user questions sent across the whole year honestly (most active users have 100-400 chats and 1,000-4,000+ user messages).
+2. COUNT REAL VOLUME ACCURATELY: Do NOT guess low numbers or leave "estimated_chats" or "estimated_questions" at 0! Count ALL 2026 conversations across every month (usually 150-400+ threads for active users) and multiply by realistic user turns per thread (typically 10-20 user messages per thread -> often 1,500-4,500+ total questions). Replace the sample numbers below with YOUR real full-year count.
 3. STRICT CALENDAR SEASONS & MONTHLY SLOTS (NEVER MIX OR SKIP MONTHS):
    - Fill EVERY month in each season separately inside "months":
      * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if you had few or no chats in a month, write "No chats that month"). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
@@ -40,8 +40,8 @@ Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unk
 \`\`\`json
 {
   "ai_name": "Your exact name (ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
-  "estimated_chats": 180,
-  "estimated_questions": 1650,
+  "estimated_chats": 220,
+  "estimated_questions": 2400,
   "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
   "style_code": "ONE OF: DIRECT | DEEP_SOCRATIC | ITERATIVE_CRITIC | BRAINSTORMER | VOICE_STREAM | FACT_CHECKER",
   "peak_hour_24": null,
@@ -165,6 +165,24 @@ function extractJsonObject(raw: string): Record<string, unknown> {
       "Invalid JSON formatting. Ask your AI for the JSON block only and paste again."
     );
   }
+}
+
+function parseFlexibleCount(raw: unknown): number {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim().toLowerCase();
+    const kMatch = trimmed.match(/([\d,.]+)\s*k\b/);
+    if (kMatch) {
+      const n = Number(kMatch[1].replace(/,/g, ""));
+      return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : 0;
+    }
+    const digits = trimmed.replace(/[^\d.]/g, "");
+    const parsed = Number(digits);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+  }
+  return 0;
 }
 
 export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
@@ -354,15 +372,20 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     pct: cat.share_pct,
   }));
 
-  const estChats = Number(obj.estimated_chats ?? obj.sessions_count ?? 0);
-  const estQuestions = Number(obj.estimated_questions ?? obj.prompts_count ?? 0);
-  const rawChats = Number.isFinite(estChats) && estChats > 0 ? Math.round(estChats) : 0;
-  const rawQuestions =
-    Number.isFinite(estQuestions) && estQuestions > 0 ? Math.round(estQuestions) : 0;
+  const rawChats = parseFlexibleCount(obj.estimated_chats ?? obj.sessions_count ?? 0);
+  const rawQuestions = parseFlexibleCount(
+    obj.estimated_questions ?? obj.prompts_count ?? 0
+  );
   const safeChats = rawChats > 0 ? rawChats : Math.max(12, lifeCategories.length * 4);
-  // Preserve real count if provided, scale realistic ~14 turns/chat if only chats provided, or leave 0 so displayTally uses full-year category baseline (never collapsing 2k -> 280)
+  // Preserve real count (scaling unrealistic sub-6x turns/chat estimates & 0s cleanly)
   const safeQuestions =
-    rawQuestions > 0 ? rawQuestions : rawChats > 0 ? rawChats * 14 : 0;
+    rawQuestions > 0
+      ? rawChats >= 25 && rawQuestions < rawChats * 6
+        ? Math.max(rawQuestions, rawChats * 12)
+        : rawQuestions
+      : rawChats > 0
+      ? rawChats * 12
+      : 0;
 
   const insights: Partial<WrappedReportPayload> = {
     archetype: persona.title,

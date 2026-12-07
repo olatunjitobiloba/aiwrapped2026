@@ -362,7 +362,7 @@ function buildLocalWrappedReport(
   const displayTally =
     totalPrompts > 0
       ? totalPrompts
-      : Math.max(480, lifeCategories.reduce((s, c) => s + c.chats_estimate * 6, 0));
+      : Math.max(1200, lifeCategories.reduce((s, c) => s + c.chats_estimate * 11, 0));
   const displayHours = totalPrompts > 0 ? hoursSaved : Number((displayTally * 0.08).toFixed(1));
   const tallyUnit = totalPrompts > 0 ? "questions & messages" : "messages sent";
 
@@ -1148,6 +1148,26 @@ export function SyncWrapWorkspace() {
     }
   }
 
+  function handleUpdateAccountCounts(
+    id: string,
+    promptsCount: number,
+    sessionsCount: number
+  ) {
+    const safePrompts = Math.max(1, Math.round(promptsCount));
+    const safeSessions = Math.max(1, Math.round(sessionsCount));
+    const next = accounts.map((a) =>
+      a.id === id
+        ? {
+            ...a,
+            prompts_count: safePrompts,
+            sessions_count: safeSessions,
+            tokens_estimated: safePrompts * 420,
+          }
+        : a
+    );
+    persistLocalAccounts(next);
+  }
+
   const handleMergeSyncedAccounts = useCallback(
     (syncedAccounts: AIAccount[], insights?: Partial<WrappedReportPayload>) => {
       setErrorMsg(null);
@@ -1471,6 +1491,7 @@ export function SyncWrapWorkspace() {
             accounts={accounts}
             onMergeSyncedAccounts={handleMergeSyncedAccounts}
             onDeleteAccount={handleDeleteAccount}
+            onUpdateAccountCounts={handleUpdateAccountCounts}
             onPreviewDemo={activateDemoStory}
             busy={busy}
           />
