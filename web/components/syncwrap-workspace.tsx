@@ -520,6 +520,51 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
+  // In-Card 2026 AI Timeline & Top AIs
+  slides.push({
+    id: "ai_timeline",
+    kind: "ai_timeline",
+    title: `${String(slides.length + 1).padStart(2, "0")} · AI Timeline`,
+    setupLine: "How 2026 moved month by month",
+    stat: peakMonth || "Full Year",
+    subtitle: firstSeenLabel,
+    detail: `${displayTally.toLocaleString()} total messages`,
+    accent: "indigo",
+  });
+
+  // In-Card All Categories & 7-10 Highlights Explorer
+  slides.push({
+    id: "all_categories",
+    kind: "all_categories",
+    title: `${String(slides.length + 1).padStart(2, "0")} · All Highlights`,
+    setupLine: `${lifeCategories.length} categories across 2026`,
+    stat: "All Topics",
+    subtitle: "Browse every highlight inside this card",
+    items: lifeCategories.slice(0, 5).map((c) => ({
+      label: c.name,
+      meta: `${c.highlights.length} highlights`,
+      pct: c.share_pct,
+      accent: c.accent,
+    })),
+    accent: "emerald",
+  });
+
+  // In-Card Thermal AI Receipt (Themeable + Downloadable PNG)
+  slides.push({
+    id: "ai_receipt",
+    kind: "ai_receipt",
+    title: `${String(slides.length + 1).padStart(2, "0")} · AI Receipt`,
+    setupLine: "Order #2026",
+    stat: "Your Receipt",
+    subtitle: `${displayTally.toLocaleString()} messages · ${globalRank.percentile}`,
+    items: lifeCategories.slice(0, 5).map((c) => ({
+      label: c.name,
+      pct: c.share_pct,
+      accent: c.accent,
+    })),
+    accent: "amber",
+  });
+
   // Spotify-Style 3-Theme Summary Poster
   slides.push({
     id: "summary_poster",
@@ -1342,6 +1387,7 @@ export function SyncWrapWorkspace() {
             loading={generatingWrapped}
             onGenerate={handleGenerateWrapped}
             onPreviewDemo={activateDemoStory}
+            onBackToImport={() => setActiveTab("accounts")}
             hasAccounts={accounts.length > 0}
           />
         )}

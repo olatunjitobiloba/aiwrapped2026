@@ -206,7 +206,13 @@ export async function renderActiveSlidePngBlob({
     ctx.fillStyle = "#E4E4E7";
     ctx.font = "500 28px sans-serif";
     ctx.fillText(slide.detail || report.global_rank?.top_category_rank || "", cx, 1210, 840);
-  } else if (slide.kind === "ranked_list" || slide.kind === "category_spotlight" || slide.kind === "summary_poster") {
+  } else if (
+    slide.kind === "ranked_list" ||
+    slide.kind === "category_spotlight" ||
+    slide.kind === "summary_poster" ||
+    slide.kind === "all_categories" ||
+    slide.kind === "ai_receipt"
+  ) {
     ctx.textAlign = "left";
     ctx.fillStyle = theme.accent;
     ctx.font = "600 28px monospace";

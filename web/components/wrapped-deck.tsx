@@ -13,12 +13,13 @@ import {
   Play,
   Receipt,
   ArrowDown,
+  ArrowLeft,
   Volume2,
   VolumeX,
   LayoutGrid,
   X,
   Trophy,
-  ChevronDown,
+  Palette,
 } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
@@ -47,11 +48,14 @@ import {
 } from "./wrapped-motion-layers";
 import {
   AITwinGlobeSlide,
+  AllCategoriesCardSlide,
   FirstChatZoomSlide,
   GlobalRankSlide,
   GlobePulseSlide,
+  ReceiptCardSlide,
   ThinkingPlaceSlide,
   ThrowbacksSlide,
+  TimelineCardSlide,
   WrappedPartySlide,
 } from "./wrapped-extra-slides";
 import { CategoryVault } from "./category-vault";
@@ -62,6 +66,7 @@ interface WrappedDeckProps {
   loading: boolean;
   onGenerate: () => void;
   onPreviewDemo?: () => void;
+  onBackToImport?: () => void;
   hasAccounts: boolean;
 }
 
@@ -72,6 +77,7 @@ export function WrappedDeck({
   loading,
   onGenerate,
   onPreviewDemo,
+  onBackToImport,
   hasAccounts,
 }: WrappedDeckProps) {
   const [slideIdx, setSlideIdx] = useState(0);
@@ -87,10 +93,8 @@ export function WrappedDeck({
   const [activeCardIdx, setActiveCardIdx] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
-  const [showMobileAnalytics, setShowMobileAnalytics] = useState(false);
 
   const shaderCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const breakdownRef = useRef<HTMLDivElement | null>(null);
   const holdStartRef = useRef<number>(0);
   const pointerStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const wheelLockRef = useRef<number>(0);
@@ -100,8 +104,29 @@ export function WrappedDeck({
   const interactiveLocked =
     activeKind === "trading_cards" ||
     activeKind === "wrapped_party" ||
-    activeKind === "summary_poster";
+    activeKind === "summary_poster" ||
+    activeKind === "all_categories" ||
+    activeKind === "ai_receipt";
   const isPlaying = autoPlay && !isHolding && !hubOpen && !interactiveLocked;
+
+  // Lock outer document scroll strictly on mobile viewports while Story Player is open
+  useEffect(() => {
+    if (!report || typeof window === "undefined") return;
+    const prevOverflow = document.body.style.overflow;
+    const syncLock = () => {
+      if (window.innerWidth < 1024) {
+        document.body.style.overflow = "hidden";
+      } else {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
+    syncLock();
+    window.addEventListener("resize", syncLock);
+    return () => {
+      window.removeEventListener("resize", syncLock);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [report]);
 
   useEffect(() => {
     setSlideIdx(0);
@@ -353,7 +378,9 @@ export function WrappedDeck({
       ? "aura"
       : activeSlide?.kind === "seasonal_eras"
       ? "warp"
-      : activeSlide?.kind === "thinking_place" || activeSlide?.kind === "summary_poster"
+      : activeSlide?.kind === "thinking_place" ||
+        activeSlide?.kind === "summary_poster" ||
+        activeSlide?.kind === "ai_receipt"
       ? "ring"
       : activeSlide?.kind === "globe_pulse" ||
         activeSlide?.kind === "global_rank" ||
@@ -367,10 +394,15 @@ export function WrappedDeck({
   const activeThemeObj = STORY_THEMES.find((t) => t.id === storyTheme) ?? STORY_THEMES[0];
   const monthlyCounts = report.monthly_activity ?? [2, 3, 4, 3, 5, 4, 6, 5, 7, 9, 8, 6];
 
+  function cycleTheme() {
+    const idx = STORY_THEMES.findIndex((t) => t.id === storyTheme);
+    setStoryTheme(STORY_THEMES[(idx + 1) % STORY_THEMES.length].id);
+  }
+
   return (
     <div className="space-y-8">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Desktop-only Action Bar (Mobile lives 100% inside the full-screen Story card) */}
+      <div className="hidden lg:flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold tracking-[-0.025em] text-white">
             {report.headline}
@@ -412,33 +444,19 @@ export function WrappedDeck({
             <RefreshCw className="h-3.5 w-3.5" />
             Replay
           </motion.button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowMobileAnalytics(true);
-              setTimeout(() => {
-                breakdownRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }, 60);
-            }}
-            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
-          >
-            Analytics
-            <ChevronDown className="h-3.5 w-3.5" />
-          </button>
         </div>
       </div>
 
       {shareToast && (
-        <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2.5 text-xs font-medium text-emerald-200">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] rounded-full border border-emerald-400/35 bg-[#0D0D0F]/95 px-4 py-2 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md">
           {shareToast}
         </div>
       )}
 
-      {/* Desktop 2-Column Split (Sticky 9:16 Story Left + Analytics Right) / Mobile Full-Screen Story */}
+      {/* Desktop 2-Column Split (Sticky 9:16 Story Left + Analytics Right) / Mobile 100dvh Full-Screen Lock */}
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-5 lg:sticky lg:top-24 min-w-0 w-full">
-          {/* Locked 9:16 Spotify Wrapped 2026 Story Player */}
+          {/* Immersive Full-Viewport on Mobile (< lg) / Locked 9:16 Frame on Desktop (lg+) */}
           {activeSlide && (
             <div
               tabIndex={0}
@@ -456,7 +474,7 @@ export function WrappedDeck({
               onPointerLeave={() => setIsHolding(false)}
               onWheel={handleWheel}
               style={{ touchAction: "pan-x pinch-zoom" }}
-              className="relative mx-auto flex min-h-[calc(100dvh-165px)] lg:min-h-0 aspect-[9/16] w-full max-w-[420px] min-w-0 select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#141418] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
+              className="fixed inset-0 z-50 flex h-[100dvh] w-full select-none flex-col justify-between overflow-hidden bg-[#141418] px-5 pt-4 pb-6 text-white lg:static lg:mx-auto lg:h-auto lg:aspect-[9/16] lg:max-w-[420px] lg:rounded-[28px] lg:border lg:border-white/[0.12] lg:p-6 lg:shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
             >
               {/* Custom Story Theme Tint Overlay */}
               {storyTheme !== "auto" && (
@@ -537,20 +555,48 @@ export function WrappedDeck({
             </div>
 
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-white/80">
-              <button
-                type="button"
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  setHubOpen((v) => !v);
-                }}
-                aria-label="Open Revisit your Wrapped chapters"
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm hover:bg-black/65 transition-colors truncate"
-              >
-                <LayoutGrid className="h-3 w-3 shrink-0" />
-                <span className="truncate">{activeSlide.title}</span>
-              </button>
+              <div className="flex items-center gap-1.5 min-w-0">
+                {onBackToImport && (
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onBackToImport();
+                    }}
+                    aria-label="Back to import"
+                    className="lg:hidden inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm hover:bg-black/70"
+                  >
+                    <ArrowLeft className="h-3 w-3" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setHubOpen((v) => !v);
+                  }}
+                  aria-label="Open Revisit your Wrapped chapters"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm hover:bg-black/65 transition-colors truncate"
+                >
+                  <LayoutGrid className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{activeSlide.title}</span>
+                </button>
+              </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    cycleTheme();
+                  }}
+                  aria-label={`Cycle story color theme (${activeThemeObj.label})`}
+                  title={`Theme: ${activeThemeObj.label}`}
+                  className="lg:hidden inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/65 transition-colors"
+                >
+                  <Palette className="h-3 w-3" />
+                </button>
+
                 <button
                   type="button"
                   onClick={(ev) => {
@@ -758,6 +804,12 @@ export function WrappedDeck({
                   onInteract={() => setAutoPlay(false)}
                   onCardChange={setActiveCardIdx}
                 />
+              ) : activeSlide.kind === "ai_timeline" ? (
+                <TimelineCardSlide report={report} />
+              ) : activeSlide.kind === "all_categories" ? (
+                <AllCategoriesCardSlide categories={report.life_categories} />
+              ) : activeSlide.kind === "ai_receipt" ? (
+                <ReceiptCardSlide report={report} />
               ) : activeSlide.kind === "ai_twin" ? (
                 <AITwinGlobeSlide
                   city={report.twin?.city || "Zurich"}
@@ -872,12 +924,9 @@ export function WrappedDeck({
       )}
         </div>
 
-        {/* Right Side Analytics Dashboard on Desktop / Toggleable Breakdown on Mobile */}
+        {/* Right Side Analytics Dashboard on Desktop ONLY (mobile keeps everything inside the cards) */}
         <div
-          ref={breakdownRef}
-          className={`lg:col-span-7 min-w-0 w-full space-y-5 ${
-            showMobileAnalytics ? "block" : "hidden lg:block"
-          }`}
+          className="hidden lg:block lg:col-span-7 min-w-0 w-full space-y-5"
         >
           {/* Uniform 4-Card KPI Strip (Global Rank + Score + Messages + Peak/Streak) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
@@ -1020,25 +1069,9 @@ export function WrappedDeck({
         </div>
       </div>
 
-      {/* Mobile CTA to toggle Breakdown below Full-Screen Story */}
-      <div className="lg:hidden text-center">
-        <button
-          type="button"
-          onClick={() => setShowMobileAnalytics((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#141418]/90 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
-        >
-          {showMobileAnalytics ? "Hide Full Breakdown & Receipt" : "See Full Breakdown, Timeline & Receipt"}
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${
-              showMobileAnalytics ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-      </div>
-
-      {/* Full-Year Life Categories & Highlights Showcase */}
+      {/* Full-Year Life Categories & Credits strictly for Desktop Viewports below Split Grid */}
       {report.life_categories && report.life_categories.length > 0 && (
-        <div className={showMobileAnalytics ? "block" : "hidden lg:block"}>
+        <div className="hidden lg:block">
           <CategoryVault
             categories={report.life_categories}
             seasonalEras={report.seasonal_eras}
@@ -1046,8 +1079,9 @@ export function WrappedDeck({
         </div>
       )}
 
-      {/* Made by Oluwatobiloba Olatunji + Portfolios + GitHub Repo */}
-      <CreatorCredits />
+      <div className="hidden lg:block">
+        <CreatorCredits />
+      </div>
     </div>
   );
 }

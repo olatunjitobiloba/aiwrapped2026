@@ -217,6 +217,9 @@ export type WrappedSlideKind =
   | "thinking_place"
   | "throwbacks"
   | "trading_cards"
+  | "ai_timeline"
+  | "all_categories"
+  | "ai_receipt"
   | "ai_twin"
   | "summary_poster"
   | "wrapped_party";

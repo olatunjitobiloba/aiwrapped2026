@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Sparkles, Trophy, Users } from "lucide-react";
 import { springFluid } from "@/lib/motion";
-import type { WrappedReportPayload } from "@/lib/types";
+import type { LifeCategoryShowcase, WrappedReportPayload } from "@/lib/types";
+import { AIReceiptCard } from "./ai-receipt-card";
 import { CreatorCredits } from "./creator-credits";
+import { AITimelineChart } from "./wrapped-motion-layers";
 
 /**
  * Slide 02: Rotating Chroma Globe + Live Global Conversations Pulse + Swipe Up Hint (contact_sheet_1 row 2).
@@ -493,6 +495,161 @@ export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) 
       </div>
 
       <CreatorCredits compact />
+    </div>
+  );
+}
+
+/**
+ * In-Card 2026 AI Timeline & Top Weighted AIs (replaces outside-the-card scrolling on mobile).
+ */
+export function TimelineCardSlide({ report }: { report: WrappedReportPayload }) {
+  const counts = report.monthly_activity ?? [1, 2, 3, 2, 4, 3, 5, 4, 6, 8, 7, 5];
+  const topAIs = report.provider_breakdown.slice(0, 3);
+
+  return (
+    <div
+      className="space-y-3 text-left px-1"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
+      <div className="text-center space-y-0.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-300">
+          2026 AI TIMELINE
+        </p>
+        <h3 className="text-xl font-black tracking-tight text-white">
+          How the year moved
+        </h3>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/15 bg-black/40 p-3 text-xs">
+        <div className="min-w-0">
+          <span className="font-mono text-[9px] uppercase text-zinc-400">Started With</span>
+          <p className="font-semibold text-white truncate">{report.first_seen_label || "Early 2026"}</p>
+        </div>
+        <div className="min-w-0">
+          <span className="font-mono text-[9px] uppercase text-zinc-400">Peak Era</span>
+          <p className="font-semibold text-emerald-300 truncate">{report.peak_month || "Full Year"}</p>
+        </div>
+      </div>
+
+      <AITimelineChart counts={counts} peakMonth={report.peak_month} />
+
+      {topAIs.length > 0 && (
+        <div className="rounded-2xl border border-white/15 bg-black/40 p-3 space-y-1.5">
+          <p className="font-mono text-[9px] uppercase tracking-wider text-zinc-400">
+            Your Top AIs
+          </p>
+          {topAIs.map((ai, i) => (
+            <div key={`${ai.provider}-${i}`} className="flex items-center justify-between text-xs gap-2">
+              <span className="font-medium text-white truncate">
+                {i + 1}. {ai.display_name}
+              </span>
+              <span className="font-mono text-zinc-300 shrink-0">{ai.share_pct}%</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * In-Card Full Categories & Highlights Browser (scrollable internally inside the 9:16 card).
+ */
+export function AllCategoriesCardSlide({
+  categories = [],
+}: {
+  categories?: LifeCategoryShowcase[];
+}) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const safeCats = categories.slice(0, 15);
+  const active = safeCats[Math.min(selectedIdx, Math.max(0, safeCats.length - 1))];
+
+  if (!active) return null;
+
+  return (
+    <div
+      className="space-y-2.5 text-left px-1"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+    >
+      <div className="text-center space-y-0.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">
+          FULL ARCHIVE · {safeCats.length} CATEGORIES
+        </p>
+        <h3 className="text-lg font-black tracking-tight text-white">
+          Tap any category below
+        </h3>
+      </div>
+
+      {/* Category Pills Row */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 overscroll-contain">
+        {safeCats.map((cat, idx) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => setSelectedIdx(idx)}
+            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              idx === selectedIdx
+                ? "bg-white text-[#0D0D0F]"
+                : "border border-white/15 bg-black/45 text-zinc-300 hover:text-white"
+            }`}
+          >
+            {cat.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Internally Scrollable Highlights Box */}
+      <div className="max-h-[235px] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/50 p-3.5 space-y-2">
+        <div className="flex items-center justify-between border-b border-white/10 pb-2">
+          <span className="text-xs font-bold text-white truncate">{active.name}</span>
+          <span className="font-mono text-[11px] text-emerald-300 shrink-0">
+            {active.share_pct}%
+          </span>
+        </div>
+        <ol className="space-y-1.5">
+          {active.highlights.map((h, i) => (
+            <li key={`${active.id}-${i}`} className="flex items-start gap-2 text-xs text-zinc-200">
+              <span className="font-mono text-[10px] text-zinc-500 pt-0.5 shrink-0">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="leading-snug break-words">{h}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * In-Card Downloadable Thermal AI Receipt (Themeable + Download button right inside the card).
+ */
+export function ReceiptCardSlide({ report }: { report: WrappedReportPayload }) {
+  return (
+    <div
+      className="space-y-2 text-left px-1"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+    >
+      <div className="text-center space-y-0.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+          PRINT THE RECEIPT
+        </p>
+        <h3 className="text-lg font-black tracking-tight text-white">
+          Your 2026 AI Receipt
+        </h3>
+      </div>
+
+      <div className="max-h-[360px] overflow-y-auto overscroll-contain pr-0.5 rounded-2xl">
+        <AIReceiptCard report={report} />
+      </div>
     </div>
   );
 }
