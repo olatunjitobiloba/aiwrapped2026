@@ -33,7 +33,7 @@ export function CreatorCredits({ compact = false }: { compact?: boolean }) {
         onPointerUp={(e) => e.stopPropagation()}
       >
         <p className="font-mono text-[10px] tracking-wide text-zinc-300">
-          Made by <span className="font-bold text-white">Oluwatobiloba Alase</span>
+          Made by <span className="font-bold text-white">Oluwatobiloba Olatunji</span>
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           {LINKS.map((item) => {
@@ -63,7 +63,7 @@ export function CreatorCredits({ compact = false }: { compact?: boolean }) {
           Credits &amp; Open Source
         </p>
         <p className="text-base font-bold tracking-tight text-white">
-          Made by Oluwatobiloba Alase
+          Made by Oluwatobiloba Olatunji
         </p>
       </div>
 

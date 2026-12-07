@@ -494,3 +494,55 @@ export function WrappedPartySlide({ report }: { report: WrappedReportPayload }) 
     </div>
   );
 }
+
+/**
+ * Nostalgic & Playful "Remember When..." Throwback Slide built strictly from real user topics.
+ */
+export function ThrowbacksSlide({
+  memories = [],
+  sideQuest,
+}: {
+  memories?: string[];
+  sideQuest?: string;
+}) {
+  const safeMemories = memories.slice(0, 3);
+  return (
+    <div className="space-y-3 text-left px-1">
+      <div className="text-center space-y-0.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-300">
+          REWIND · MEMORY CHECK
+        </p>
+        <h3 className="text-xl font-black tracking-tight text-white">
+          Remember when...
+        </h3>
+      </div>
+
+      <div className="space-y-2">
+        {safeMemories.map((mem, idx) => (
+          <motion.div
+            key={`${idx}-${mem}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...springFluid, delay: 0.08 + idx * 0.08 }}
+            className="rounded-2xl border border-white/15 bg-black/45 p-3 backdrop-blur-sm"
+          >
+            <p className="text-xs font-medium leading-relaxed text-zinc-100 line-clamp-2">
+              &ldquo;{mem}&rdquo;
+            </p>
+          </motion.div>
+        ))}
+      </div>
+
+      {sideQuest && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2 text-center">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
+            Status check on your side quest
+          </p>
+          <p className="text-xs font-semibold text-white truncate mt-0.5">
+            {sideQuest}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

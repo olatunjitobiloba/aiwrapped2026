@@ -51,6 +51,7 @@ import {
   GlobalRankSlide,
   GlobePulseSlide,
   ThinkingPlaceSlide,
+  ThrowbacksSlide,
   WrappedPartySlide,
 } from "./wrapped-extra-slides";
 import { CategoryVault } from "./category-vault";
@@ -75,9 +76,9 @@ export function WrappedDeck({
 }: WrappedDeckProps) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [autoPlay, setAutoPlay] = useState(true);
+  const [autoPlay, setAutoPlay] = useState(false);
   const [isHolding, setIsHolding] = useState(false);
-  const [soundOn, setSoundOn] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const [hubOpen, setHubOpen] = useState(false);
   const [viewedSlides, setViewedSlides] = useState<Set<string>>(() => new Set(["intro_2026"]));
   const [isMelting, setIsMelting] = useState(false);
@@ -120,6 +121,18 @@ export function WrappedDeck({
       });
     }
   }, [slideIdx, slides]);
+
+  useEffect(() => {
+    if (!report || !soundOn) return;
+    wrappedAudio.start();
+    const wake = () => wrappedAudio.ensureResumed();
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", wake, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, [report, soundOn]);
 
   useEffect(() => {
     return () => {
@@ -560,7 +573,7 @@ export function WrappedDeck({
                   className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm hover:bg-black/65"
                 >
                   {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                  <span>{isHolding ? "Paused" : autoPlay ? "Live" : "Paused"}</span>
+                  <span>{isHolding ? "Paused" : autoPlay ? "Live" : "Manual"}</span>
                 </button>
               </div>
             </div>
@@ -731,8 +744,13 @@ export function WrappedDeck({
               ) : activeSlide.kind === "thinking_place" ? (
                 <ThinkingPlaceSlide
                   place={activeSlide.stat}
-                  time={activeSlide.detail || report.peak_window || "11:15 PM"}
+                  time={activeSlide.detail || report.peak_window || "Active year-round"}
                   vibe={activeSlide.subtitle}
+                />
+              ) : activeSlide.kind === "throwbacks" ? (
+                <ThrowbacksSlide
+                  memories={activeSlide.pills || report.throwback_memories}
+                  sideQuest={report.abandoned_project}
                 />
               ) : activeSlide.kind === "trading_cards" ? (
                 <TradingCardPackSlide
@@ -857,126 +875,147 @@ export function WrappedDeck({
         {/* Right Side Analytics Dashboard on Desktop / Toggleable Breakdown on Mobile */}
         <div
           ref={breakdownRef}
-          className={`lg:col-span-7 min-w-0 w-full space-y-6 ${
+          className={`lg:col-span-7 min-w-0 w-full space-y-5 ${
             showMobileAnalytics ? "block" : "hidden lg:block"
           }`}
         >
-          {/* Global Bragging Rights Score Strip */}
-          {report.global_rank && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-emerald-400/25 bg-[#141418]/92 p-6 backdrop-blur-xl">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">
-                  <Trophy className="h-3.5 w-3.5" />
-                  {report.global_rank.badge}
-                </div>
-                <h3 className="text-2xl font-black tracking-tight text-white">
-                  {report.global_rank.percentile} worldwide
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  {report.global_rank.top_category_rank}
-                </p>
+          {/* Uniform 4-Card KPI Strip (Global Rank + Score + Messages + Peak/Streak) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div className="rounded-[20px] border border-white/[0.11] bg-[#141418]/92 p-4 backdrop-blur-xl space-y-1">
+              <div className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-emerald-300">
+                <Trophy className="h-3 w-3" />
+                Global Rank
               </div>
-              <div className="rounded-2xl border border-white/15 bg-black/40 px-5 py-3 text-center">
-                <span className="block font-mono text-[10px] uppercase text-zinc-400">
-                  AI Mastery Score
-                </span>
-                <span className="font-mono text-2xl font-black text-white tabular-nums">
-                  {report.global_rank.score}
-                  <span className="text-sm text-zinc-500">/100</span>
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* AI Timeline Spline Chart + Top AIs */}
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">2026 AI Timeline</h3>
-                <Receipt className="h-4 w-4 text-zinc-400" />
-              </div>
-              <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-3 text-xs">
-                <div>
-                  <span className="text-zinc-500">First focus</span>
-                  <p className="mt-1 font-mono font-semibold text-white truncate">
-                    {report.first_seen_label || "2026"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Peak month</span>
-                  <p className="mt-1 font-mono font-semibold text-emerald-400">
-                    {report.peak_month || "October"}
-                  </p>
-                </div>
-              </div>
-              <AITimelineChart counts={monthlyCounts} peakMonth={report.peak_month} />
+              <p className="text-xl font-black tracking-tight text-white">
+                {report.global_rank?.percentile || "Top 3.8%"}
+              </p>
+              <p className="text-[11px] text-zinc-400 truncate">
+                {report.global_rank?.top_category_rank || report.archetype}
+              </p>
             </div>
 
-            <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 flex flex-col justify-between gap-4">
-              <h3 className="text-sm font-semibold text-white">Your AI rhythm</h3>
-              <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-4">
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                    <Clock className="h-3.5 w-3.5 text-indigo-400" />
-                    Peak window
-                  </div>
-                  <p className="mt-2 text-base font-semibold text-white">
-                    {report.peak_window ?? "9:00 PM"}
-                  </p>
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                    <Flame className="h-3.5 w-3.5 text-rose-400" />
-                    Longest streak
-                  </div>
-                  <p className="mt-2 font-mono text-base font-semibold tabular-nums text-white">
-                    {report.longest_streak_days ?? 14} days
-                  </p>
-                </div>
+            <div className="rounded-[20px] border border-white/[0.11] bg-[#141418]/92 p-4 backdrop-blur-xl space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                AI Mastery Score
+              </span>
+              <p className="font-mono text-xl font-black text-white tabular-nums">
+                {report.global_rank?.score ?? 88}
+                <span className="text-xs text-zinc-500">/100</span>
+              </p>
+              <p className="text-[11px] text-zinc-400 truncate">{report.archetype}</p>
+            </div>
+
+            <div className="rounded-[20px] border border-white/[0.11] bg-[#141418]/92 p-4 backdrop-blur-xl space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                Messages Sent
+              </span>
+              <p className="font-mono text-xl font-black text-white tabular-nums">
+                {report.total_prompts.toLocaleString()}
+              </p>
+              <p className="text-[11px] text-zinc-400 truncate">
+                ~{report.hours_saved} hrs saved
+              </p>
+            </div>
+
+            <div className="rounded-[20px] border border-white/[0.11] bg-[#141418]/92 p-4 backdrop-blur-xl space-y-1">
+              <div className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                {report.peak_window ? (
+                  <Clock className="h-3 w-3 text-indigo-400" />
+                ) : (
+                  <Flame className="h-3 w-3 text-rose-400" />
+                )}
+                {report.peak_window ? "Verified Rhythm" : "Active Streak"}
               </div>
-              <p className="text-xs text-zinc-400">{report.tier_note}</p>
+              <p className="text-base font-bold text-white truncate">
+                {report.peak_window || `${report.longest_streak_days ?? 14} days`}
+              </p>
+              <p className="text-[11px] text-zinc-400 truncate">
+                {report.tier_note}
+              </p>
             </div>
           </div>
 
-          {/* True Receiptify-Style Downloadable AI Receipt + Top AIs */}
-          <div className="grid gap-6 md:grid-cols-2 md:items-start">
-            <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 space-y-4">
-              <h3 className="text-sm font-semibold text-white">Your 2026 AI Receipt</h3>
-              <AIReceiptCard report={report} />
+          {/* Balanced 2-Column Core Analytics: (Timeline + Remember When) vs (Receipt + Top AIs) */}
+          <div className="grid gap-5 md:grid-cols-2 md:items-start">
+            <div className="space-y-5">
+              <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-white">2026 AI Timeline</h3>
+                  <Receipt className="h-4 w-4 text-zinc-400" />
+                </div>
+                <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-3 text-xs">
+                  <div>
+                    <span className="text-zinc-500">First focus</span>
+                    <p className="mt-1 font-mono font-semibold text-white truncate">
+                      {report.first_seen_label || "2026"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-zinc-500">Peak month</span>
+                    <p className="mt-1 font-mono font-semibold text-emerald-400">
+                      {report.peak_month || "Full Year"}
+                    </p>
+                  </div>
+                </div>
+                <AITimelineChart counts={monthlyCounts} peakMonth={report.peak_month} />
+              </div>
+
+              {report.throwback_memories && report.throwback_memories.length > 0 && (
+                <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-5 space-y-3">
+                  <h3 className="text-sm font-semibold text-white">Remember when...</h3>
+                  <div className="space-y-2">
+                    {report.throwback_memories.slice(0, 3).map((mem, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-white/[0.08] bg-black/35 px-3.5 py-2.5 text-xs text-zinc-200 leading-relaxed"
+                      >
+                        &ldquo;{mem}&rdquo;
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {report.provider_breakdown.length > 0 && (
-              <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 space-y-4">
-                <h3 className="text-sm font-semibold text-white">Your top AIs (weighted)</h3>
-                <div className="divide-y divide-white/[0.08]">
-                  {report.provider_breakdown.map((item, idx) => (
-                    <div key={`${item.provider}-${idx}`} className="py-3 first:pt-0 last:pb-0 space-y-2">
-                      <div className="flex items-center justify-between text-xs gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="font-mono text-zinc-500 w-4 shrink-0">{idx + 1}</span>
-                          <span className="font-semibold text-white truncate">
-                            {item.display_name}
+            <div className="space-y-5">
+              <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-5 space-y-4">
+                <h3 className="text-sm font-semibold text-white">Your 2026 AI Receipt</h3>
+                <AIReceiptCard report={report} />
+              </div>
+
+              {report.provider_breakdown.length > 0 && (
+                <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-5 space-y-4">
+                  <h3 className="text-sm font-semibold text-white">Your top AIs (weighted)</h3>
+                  <div className="divide-y divide-white/[0.08]">
+                    {report.provider_breakdown.map((item, idx) => (
+                      <div key={`${item.provider}-${idx}`} className="py-3 first:pt-0 last:pb-0 space-y-2">
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-mono text-zinc-500 w-4 shrink-0">{idx + 1}</span>
+                            <span className="font-semibold text-white truncate">
+                              {item.display_name}
+                            </span>
+                          </div>
+                          <span className="font-mono tabular-nums text-zinc-300 shrink-0">
+                            {item.prompts_count > 0
+                              ? `${item.prompts_count} msgs (${item.share_pct}%)`
+                              : `${item.share_pct}%`}
                           </span>
                         </div>
-                        <span className="font-mono tabular-nums text-zinc-300 shrink-0">
-                          {item.prompts_count > 0
-                            ? `${item.prompts_count} msgs (${item.share_pct}%)`
-                            : `${item.share_pct}%`}
-                        </span>
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.max(4, item.share_pct)}%` }}
+                            transition={springFluid}
+                            className="h-full rounded-full bg-white"
+                          />
+                        </div>
                       </div>
-                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${Math.max(4, item.share_pct)}%` }}
-                          transition={springFluid}
-                          className="h-full rounded-full bg-white"
-                        />
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -1007,7 +1046,7 @@ export function WrappedDeck({
         </div>
       )}
 
-      {/* Made by Oluwatobiloba Alase + Portfolios + GitHub Repo */}
+      {/* Made by Oluwatobiloba Olatunji + Portfolios + GitHub Repo */}
       <CreatorCredits />
     </div>
   );

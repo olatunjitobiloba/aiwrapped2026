@@ -324,6 +324,32 @@ export async function renderActiveSlidePngBlob({
       ctx.font = "500 26px sans-serif";
       ctx.fillText(era.highlight, 140, y + 148, 800);
     });
+  } else if (slide.kind === "throwbacks") {
+    ctx.textAlign = "center";
+    ctx.fillStyle = theme.accent;
+    ctx.font = "700 28px monospace";
+    ctx.fillText("REWIND · MEMORY CHECK", cx, 320);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 72px sans-serif";
+    ctx.fillText("Remember when...", cx, 415);
+
+    (slide.pills ?? []).slice(0, 3).forEach((mem, idx) => {
+      const y = 520 + idx * 255;
+      ctx.fillStyle = "rgba(255,255,255,0.07)";
+      ctx.fillRect(104, y, 872, 210);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#F4F4F5";
+      ctx.font = "600 32px sans-serif";
+      drawWrappedText(ctx, `"${mem}"`, 144, y + 72, 792, 46, 3);
+    });
+
+    if (slide.detail) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#FBBF24";
+      ctx.font = "700 30px monospace";
+      ctx.fillText(slide.detail, cx, 1340, 860);
+    }
   } else {
     // Dedicated Single-Slide Renderer for Globe Pulse, First Chat, Escalating Counter,
     // Category Count, Relationship Status, Thinking Age, Thinking Place, AI Twin, Wrapped Party & Standard

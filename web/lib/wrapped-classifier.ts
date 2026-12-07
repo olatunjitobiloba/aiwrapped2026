@@ -201,11 +201,13 @@ export function matchCanonicalCategory(rawName: string): CanonicalCategoryMeta |
 
   for (const cat of CANONICAL_LIFE_CATEGORIES) {
     if (cat.id === lower || cat.name.toLowerCase() === lower) return cat;
-    if (cat.aliases.some((alias) => lower.includes(alias.toLowerCase()))) return cat;
-  }
-
-  for (const cat of CANONICAL_LIFE_CATEGORIES) {
-    if (cat.keywords.some((kw) => lower.includes(kw))) return cat;
+    if (
+      cat.aliases.some((alias) =>
+        new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(lower)
+      )
+    ) {
+      return cat;
+    }
   }
 
   return null;
@@ -427,10 +429,10 @@ export function classifyRelationshipStatus(input: {
   }
   if (input.isLateNight || input.behaviorCode === "LATE_NIGHT_DEEP") {
     return {
-      code: "LATE_NIGHT_SITUATIONSHIP",
-      title: "2 AM Situationship",
-      badge: "AFTER HOURS",
-      caption: "Your deepest AI conversations always start long after midnight.",
+      code: "LATE_NIGHT_CO_PILOT",
+      title: "After-Hours Co-Pilot",
+      badge: "NIGHT SHIFT",
+      caption: "Your deepest work and problem-solving sessions happen long after dark.",
     };
   }
   if (input.behaviorCode === "TOUGH_EDITOR") {

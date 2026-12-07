@@ -93,7 +93,7 @@ class WrappedAudioEngine {
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === "suspended") {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => undefined);
     }
 
     const filter = this.ctx.createBiquadFilter();
@@ -129,6 +129,12 @@ class WrappedAudioEngine {
       }
       this.noteIdx += 1;
     }, 2100);
+  }
+
+  ensureResumed(): void {
+    if (this.playing && this.ctx && this.ctx.state === "suspended") {
+      void this.ctx.resume().catch(() => undefined);
+    }
   }
 
   chime(): void {

@@ -132,15 +132,16 @@ function buildLocalWrappedReport(
     /\s+\b(to|at|from|and|-)\s*$/i,
     ""
   );
-  const peakWindow = rawGolden || "11:15 PM";
+  const peakWindow = rawGolden;
   const isLateNight =
+    Boolean(peakWindow) &&
     /\b(10|11)\s*(:\d+)?\s*pm\b|\b(12|1|2|3|4)\s*(:\d+)?\s*am\b/i.test(peakWindow);
 
   const longestStreakDays =
     realInsights?.longest_streak_days ||
     Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
-  const favoriteDay = cleanTag(realInsights?.favorite_day, 2, 16) || "Thursday";
-  const biggestDay = cleanTag(realInsights?.biggest_day, 3, 20) || "October 14";
+  const favoriteDay = cleanTag(realInsights?.favorite_day, 2, 16);
+  const biggestDay = cleanTag(realInsights?.biggest_day, 3, 20);
   const overusedPhrase = cleanTag(realInsights?.overused_phrase, 4, 28) || "Make it simpler";
   const repeatedCorrection =
     cleanTag(realInsights?.repeated_correction, 5, 34) || "Keep it shorter";
@@ -183,7 +184,7 @@ function buildLocalWrappedReport(
     lifeCategories[1]?.highlights[0] ||
     "Weekend Automation App";
 
-  const latestBedtime = cleanTag(realInsights?.latest_bedtime, 3, 18) || "2:18 AM";
+  const latestBedtime = cleanTag(realInsights?.latest_bedtime, 3, 18);
   const topPhrases =
     realInsights?.top_phrases?.length
       ? realInsights.top_phrases.map((p) => cleanTag(p, 4, 28)).filter(Boolean)
@@ -233,6 +234,15 @@ function buildLocalWrappedReport(
     cleanTag(realInsights?.time_machine, 14, 96) ||
     `Early 2026: ${seasonalEras[0].headline_category} -> Late 2026: ${seasonalEras[3].headline_category}.`;
 
+  const throwbackMemories =
+    realInsights?.throwback_memories?.length
+      ? realInsights.throwback_memories
+      : [
+          `Remember diving into ${lifeCategories[0]?.highlights[0] || lifeCategories[0]?.name || "your first 2026 idea"}?`,
+          `Did you ever finish ${abandonedProject}?`,
+          `Classic 2026 moment: ${lifeCategories[1]?.highlights[0] || seasonalEras[1]?.highlight || "building momentum"}.`,
+        ];
+
   const totalSpendUsd = Number(
     accounts.reduce((sum, a) => sum + (a.spend_usd ?? 0), 0).toFixed(2)
   );
@@ -267,7 +277,9 @@ function buildLocalWrappedReport(
       peakMonthIdx = i;
     }
   }
-  const peakMonth = cleanTag(realInsights?.peak_month, 2, 16) || MONTH_NAMES[peakMonthIdx] || "October";
+  const peakMonth =
+    cleanTag(realInsights?.peak_month, 2, 16) ||
+    (hasAnyMonthly ? MONTH_NAMES[peakMonthIdx] : "Full Year");
 
   const earliestDates = accounts
     .map((a) => a.first_seen_date)
@@ -298,14 +310,17 @@ function buildLocalWrappedReport(
       topCategoryName: lifeCategories[0]?.name || "AI workflows",
     });
 
+  const hasVerifiedTiming = Boolean(peakWindow && latestBedtime);
   const sanctuary = realInsights?.sanctuary ?? {
     place: isLateNight
       ? "Midnight Desk Lamp"
       : codingAgents.length > 0
       ? "Quiet Terminal Glow"
       : "Sunday Morning Coffee",
-    time: peakWindow || latestBedtime || "10:15 PM",
-    vibe: `${favoriteDay}s around ${latestBedtime}, ${longestStreakDays}-day peak flow`,
+    time: peakWindow || "Verified in export logs",
+    vibe: favoriteDay
+      ? `${favoriteDay}s · ${longestStreakDays}-day peak streak`
+      : `${longestStreakDays}-day active streak`,
   };
 
   const twin = realInsights?.twin ?? (() => {
@@ -453,31 +468,34 @@ function buildLocalWrappedReport(
     accent: "violet",
   });
 
-  // Deterministic AI Thinking Age
+  // Optional Thinking Sanctuary ONLY when timestamps were verified from real logs/exports
+  if (hasVerifiedTiming) {
+    slides.push({
+      id: "thinking_place",
+      kind: "thinking_place",
+      title: `${String(slides.length + 1).padStart(2, "0")} · Peak Window`,
+      setupLine: favoriteDay ? `Most active on ${favoriteDay}s` : "Verified from your timestamps",
+      stat: sanctuary.place,
+      subtitle: sanctuary.vibe,
+      detail: sanctuary.time,
+      accent: "violet",
+    });
+  }
+
+  // Nostalgic & Playful "Remember When..." Slide grounded strictly in real topics
   slides.push({
-    id: "thinking_age",
-    kind: "thinking_age",
-    title: `${String(slides.length + 1).padStart(2, "0")} · Thinking Age`,
-    setupLine: thinkingAge.label,
-    stat: String(thinkingAge.age),
-    subtitle: thinkingAge.caption,
-    detail: `${archetype} · ${clubName}`,
+    id: "throwbacks",
+    kind: "throwbacks",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Remember When`,
+    setupLine: "Straight from your 2026 history",
+    stat: "Remember when...",
+    subtitle: "Moments you might have forgotten",
+    pills: throwbackMemories.slice(0, 3),
+    detail: `Still thinking about: ${abandonedProject}`,
     accent: "indigo",
   });
 
-  // Thinking Sanctuary / Place
-  slides.push({
-    id: "thinking_place",
-    kind: "thinking_place",
-    title: `${String(slides.length + 1).padStart(2, "0")} · Thinking Place`,
-    setupLine: `Most active on ${favoriteDay}s`,
-    stat: sanctuary.place,
-    subtitle: sanctuary.vibe,
-    detail: sanctuary.time,
-    accent: "violet",
-  });
-
-  // Prompting Style & Side Quest
+  // Prompting Style & Signature Catchphrase
   slides.push({
     id: "prompt_style",
     kind: "standard",
@@ -498,19 +516,6 @@ function buildLocalWrappedReport(
     stat: "Your Top 5",
     subtitle: "Swipe or tap arrows to browse",
     detail: "2026 Trading Card Pack",
-    accent: "indigo",
-  });
-
-  // AI Twin Global Match
-  slides.push({
-    id: "ai_twin",
-    kind: "ai_twin",
-    title: `${String(slides.length + 1).padStart(2, "0")} · AI Twin`,
-    setupLine: "Somewhere in the world...",
-    stat: twin.city,
-    subtitle: twin.trait,
-    pills: twin.shared,
-    detail: twin.country,
     accent: "indigo",
   });
 
@@ -576,6 +581,7 @@ function buildLocalWrappedReport(
     relationship_status: relationshipStatus,
     thinking_age: thinkingAge,
     prompt_style: promptStyle,
+    throwback_memories: throwbackMemories,
     twin,
     sanctuary,
     global_rank: globalRank,
@@ -588,7 +594,7 @@ function buildLocalWrappedReport(
     provider_breakdown: providerBreakdown,
     coding_agents: codingAgents,
     slides,
-    share_card_text: `My 2026 AIwrapped\nStatus: ${relationshipStatus.title}\nPersona: ${archetype} (${thinkingAge.age} yrs)\nAI Twin: ${twin.city}, ${twin.country}\nCategories: ${lifeCategories.slice(0, 5).map((c) => c.name).join(", ")}\nPeak Month: ${peakMonth}`,
+    share_card_text: `My 2026 AI-Wrapped\nGlobal Rank: ${globalRank.percentile} (${globalRank.score}/100)\nStatus: ${relationshipStatus.title}\nPersona: ${archetype}\nCategories: ${lifeCategories.slice(0, 5).map((c) => c.name).join(", ")}\nPeak Month: ${peakMonth}`,
   };
 }
 
@@ -713,6 +719,11 @@ export function SyncWrapWorkspace() {
       overused_phrase: "make it simpler",
       repeated_correction: "Keep it shorter",
       abandoned_project: "Weekend Tax Bot",
+      throwback_memories: [
+        "Remember refactoring Next.js Auth 3 times in one evening?",
+        "Did you ever finish Weekend Tax Bot?",
+        "Classic 2026 moment: asking for a summer capsule wardrobe right after Postgres RLS policies.",
+      ],
       seasonal_eras: [
         { quarter: "Q1", months: "January to March", headline_category: "Career & Business", highlight: "Interview prep & pitch decks" },
         { quarter: "Q2", months: "April to June", headline_category: "Fashion & Style", highlight: "Summer capsule & sneakers" },
@@ -1088,12 +1099,19 @@ export function SyncWrapWorkspace() {
         }
       }
 
+      const mergedThrowbacks = [
+        ...(realInsights?.throwback_memories ?? []),
+        ...(insights?.throwback_memories ?? []),
+      ].slice(0, 4);
+
       const nextInsights: Partial<WrappedReportPayload> | null = insights
         ? incomingIsStronger
           ? {
               ...(realInsights ?? {}),
               ...insights,
               monthly_activity: mergedMonthly,
+              throwback_memories:
+                mergedThrowbacks.length > 0 ? mergedThrowbacks : undefined,
               life_categories:
                 mergedCategories.length > 0
                   ? mergedCategories
@@ -1103,6 +1121,8 @@ export function SyncWrapWorkspace() {
               ...insights,
               ...(realInsights ?? {}),
               monthly_activity: mergedMonthly,
+              throwback_memories:
+                mergedThrowbacks.length > 0 ? mergedThrowbacks : undefined,
               life_categories:
                 mergedCategories.length > 0
                   ? mergedCategories

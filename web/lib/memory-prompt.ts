@@ -12,16 +12,20 @@ import {
   classifyRelationshipStatus,
   classifyThinkingAge,
   cleanTag,
+  isPlaceholderText,
   normalizeLifeCategories,
   type BehaviorCode,
   type StyleCode,
 } from "./wrapped-classifier";
 
-export const AIWRAPPED_MEMORY_PROMPT = `IMPORTANT: Audit our ENTIRE 2026 history across every month (January through December). Do NOT over-index on the last two weeks or blindly guess the current month as peak unless it truly has the most conversations. Self-check every number, earliest topic, and peak month twice against real timestamps or memory before answering.
+export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think carefully before answering. Do NOT rush in 5 seconds or only scan the last 2 weeks. Do a deep, honest, full-year forensic audit of EVERY conversation, saved memory, custom instruction, and project we worked on from January through December 2026.
 
-Check every area of life we talked about: Technology & Coding, Career & Business, Finance & Money, Fashion & Style, Health & Fitness, Science, Lifestyle & Travel, Creative & Media, Design, Learning & Study, Startups & Projects, Food & Cooking, People & Advice, Mindset & Faith, Everyday Decisions, or any other category.
+CRITICAL ACCURACY RULES:
+1. ZERO GUESSING: If you cannot verify exact clock hours, weekday, peak month, or counts from actual conversation timestamps/memory, leave those numbers as null or "". NEVER guess December as peak month unless December truly has more full conversations than any earlier month (remember early December is only a few days old).
+2. BE HYPER-SPECIFIC & PERSONAL (NO VAGUE LABELS): Cite real topics, real experiments, real hardware/code projects, weird one-off rabbit holes, reports, or specific problems we solved instead of broad buzzwords like "Creative & Media" or "UI/UX".
+3. NOSTALGIC & FUN THROWBACKS: In "throwback_memories", write 3 warm, slightly playful "Remember when..." moments directly from real chats (something I asked that will make me laugh and say "Oh yeah, I actually did that!").
 
-Return ONLY one valid JSON code block. Keep every string ultra-short (2 to 5 words max per highlight). NEVER write "Unknown" or "N/A" (use "" or 0 if unsure):
+Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unknown" or "N/A":
 
 \`\`\`json
 {
@@ -30,31 +34,30 @@ Return ONLY one valid JSON code block. Keep every string ultra-short (2 to 5 wor
   "estimated_questions": 0,
   "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
   "style_code": "ONE OF: DIRECT | DEEP_SOCRATIC | ITERATIVE_CRITIC | BRAINSTORMER | VOICE_STREAM | FACT_CHECKER",
-  "peak_hour_24": 22,
-  "late_night_time": "2:15 AM",
-  "favorite_weekday": "Thursday",
-  "peak_month_num": 10,
-  "first_topic_of_year": "2 to 5 word earliest real topic from your earliest 2026 chats",
-  "top_phrases": ["2 to 4 words", "2 to 4 words", "2 to 4 words"],
-  "unfinished_project": "2 to 4 word side idea",
+  "peak_hour_24": null,
+  "late_night_time": "",
+  "favorite_weekday": "",
+  "peak_month_num": null,
+  "first_topic_of_year": "Specific earliest real topic from early 2026",
+  "throwback_memories": [
+    "Remember when you asked me about [specific weird/cool topic]?",
+    "Did you ever finish [specific real project/experiment]?",
+    "Classic moment: [specific funny/memorable 2026 question]"
+  ],
+  "top_phrases": ["my real catchphrase 1", "my real catchphrase 2"],
+  "unfinished_project": "Specific real side project/idea we left open",
   "quarterly_eras": [
-    { "q": "Q1", "category": "Category name", "focus": "2 to 5 word Q1 highlight" },
-    { "q": "Q2", "category": "Category name", "focus": "2 to 5 word Q2 highlight" },
-    { "q": "Q3", "category": "Category name", "focus": "2 to 5 word Q3 highlight" },
-    { "q": "Q4", "category": "Category name", "focus": "2 to 5 word Q4 highlight" }
+    { "q": "Q1", "category": "Real Q1 focus (or '' if inactive)", "focus": "Specific Jan-Mar topic" },
+    { "q": "Q2", "category": "Real Q2 focus", "focus": "Specific Apr-Jun topic or project" },
+    { "q": "Q3", "category": "Real Q3 focus", "focus": "Specific Jul-Sep topic or project" },
+    { "q": "Q4", "category": "Real Q4 focus", "focus": "Specific Oct-Dec topic or project" }
   ],
   "categories": [
     {
-      "name": "Category Name (up to 15 categories I actually used)",
+      "name": "Specific Category Name (e.g. Network Engineering, Embedded Systems, Career, Finance)",
       "weight": 30,
       "highlights": [
-        "7 to 10 short specific topics (2 to 5 words each)",
-        "topic 2",
-        "topic 3",
-        "topic 4",
-        "topic 5",
-        "topic 6",
-        "topic 7"
+        "5 to 10 real specific topics/projects I asked about here (no generic filler)"
       ]
     }
   ]
@@ -221,21 +224,36 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
   const rawStyle = String(obj.style_code || "").trim().toUpperCase() as StyleCode;
   const styleCode = VALID_STYLES.has(rawStyle) ? rawStyle : undefined;
 
-  const peakHourRaw = Number(obj.peak_hour_24);
+  const peakHourRaw =
+    obj.peak_hour_24 === null || obj.peak_hour_24 === "" ? NaN : Number(obj.peak_hour_24);
   const hasPeakHour = Number.isFinite(peakHourRaw) && peakHourRaw >= 0 && peakHourRaw <= 23;
   const isLateNight = hasPeakHour ? peakHourRaw >= 22 || peakHourRaw <= 4 : false;
   const goldenHour =
     (hasPeakHour ? formatHour12(peakHourRaw) : "") ||
-    cleanTag(obj.golden_hour, 3, 18);
+    cleanTag(obj.golden_hour, 5, 24);
 
   const latestBedtime = cleanTag(obj.late_night_time || obj.latest_bedtime, 3, 18);
   const favoriteDay = cleanTag(obj.favorite_weekday || obj.favorite_day, 2, 16);
 
-  const peakMonthNum = Number(obj.peak_month_num);
-  const peakMonth =
+  // Guard against AI lazily guessing December (month 12) in early December without multi-month proof
+  const currentMonth1Based = new Date().getMonth() + 1;
+  const currentDayOfMonth = new Date().getDate();
+  const peakMonthNum =
+    obj.peak_month_num === null || obj.peak_month_num === "" ? NaN : Number(obj.peak_month_num);
+  let peakMonth =
     Number.isFinite(peakMonthNum) && peakMonthNum >= 1 && peakMonthNum <= 12
       ? MONTH_NAMES[Math.round(peakMonthNum) - 1]
       : cleanTag(obj.peak_month, 2, 16);
+  if (peakMonth === "December" && currentMonth1Based === 12 && currentDayOfMonth <= 15) {
+    peakMonth = "";
+  }
+
+  const throwbackMemories = Array.isArray(obj.throwback_memories)
+    ? obj.throwback_memories
+        .map((m) => (typeof m === "string" ? m.replace(/[\u2014\u2013]/g, "-").trim() : ""))
+        .filter((m) => m.length > 6 && !isPlaceholderText(m))
+        .slice(0, 4)
+    : [];
 
   const topPhrases = Array.isArray(obj.top_phrases)
     ? obj.top_phrases.map((p) => cleanTag(p, 5, 30)).filter(Boolean).slice(0, 3)
@@ -308,6 +326,7 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     }.`,
   };
 
+  if (throwbackMemories.length > 0) insights.throwback_memories = throwbackMemories;
   if (topPhrases.length > 0) {
     insights.top_phrases = topPhrases;
     insights.overused_phrase = topPhrases[0];

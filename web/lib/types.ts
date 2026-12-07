@@ -215,6 +215,7 @@ export type WrappedSlideKind =
   | "relationship_status"
   | "thinking_age"
   | "thinking_place"
+  | "throwbacks"
   | "trading_cards"
   | "ai_twin"
   | "summary_poster"
@@ -270,6 +271,7 @@ export interface WrappedReportPayload {
   relationship_status?: DeterministicStatus;
   thinking_age?: { age: number; label: string; caption: string };
   prompt_style?: DeterministicStatus;
+  throwback_memories?: string[];
   twin?: { city: string; country: string; trait: string; shared: string[] };
   sanctuary?: { place: string; time: string; vibe: string };
   global_rank?: {
