@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUp, Check, Copy, Sparkles, Users } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, ChevronRight, Copy, Sparkles, Trophy, Users } from "lucide-react";
 import { springFluid } from "@/lib/motion";
 import type { WrappedReportPayload } from "@/lib/types";
 
@@ -101,7 +101,74 @@ export function FirstChatZoomSlide({
 }
 
 /**
- * Slide 12: Interactive Horizontal Parallax "Thinking Place" inside the stadium ring (contact_sheet_3 row 2).
+ * Global Percentile & Mastery Score bragging-rights slide.
+ */
+export function GlobalRankSlide({
+  percentile,
+  score,
+  topCategoryRank,
+  badge,
+  totalMessages,
+}: {
+  percentile: string;
+  score: number;
+  topCategoryRank: string;
+  badge?: string;
+  totalMessages: number;
+}) {
+  return (
+    <div className="space-y-4 text-center py-1 px-1">
+      <div className="space-y-1">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 font-mono text-[10px] font-bold tracking-widest text-emerald-300">
+          <Trophy className="h-3 w-3" />
+          {badge || "GLOBAL AI RANK"}
+        </span>
+        <p className="text-xs font-medium text-zinc-300">
+          Across {totalMessages.toLocaleString()} messages in 2026
+        </p>
+      </div>
+
+      <motion.div
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={springFluid}
+        className="space-y-1"
+      >
+        <div className="bg-[linear-gradient(120deg,#34D399_0%,#A5B4FC_55%,#38BDF8_100%)] bg-clip-text text-[clamp(3.1rem,13vw,4.3rem)] font-black tracking-[-0.04em] leading-none text-transparent">
+          {percentile}
+        </div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/90">
+          of AI users worldwide
+        </p>
+      </motion.div>
+
+      <div className="mx-auto max-w-[260px] rounded-2xl border border-white/15 bg-black/45 px-4 py-3 backdrop-blur-md space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+            AI Mastery Score
+          </span>
+          <span className="font-mono text-sm font-black text-white tabular-nums">
+            {score} / 100
+          </span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.min(100, Math.max(20, score))}%` }}
+            transition={{ ...springFluid, delay: 0.15 }}
+            className="h-full rounded-full bg-[linear-gradient(90deg,#34D399,#6366F1)]"
+          />
+        </div>
+        <p className="text-[11px] font-medium text-indigo-200 line-clamp-1">
+          {topCategoryRank}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Slide 12: Interactive Panoramic "Thinking Sanctuary" room with 3 discoverable zones (Window, Desk, Shelf).
  */
 export function ThinkingPlaceSlide({
   place,
@@ -112,9 +179,21 @@ export function ThinkingPlaceSlide({
   time: string;
   vibe: string;
 }) {
-  const [panX, setPanX] = useState(0);
+  // zone: 0 = Window (left), 1 = Desk (center), 2 = Shelf (right)
+  const [zone, setZone] = useState(1);
+  const [dragOffset, setDragOffset] = useState(0);
   const startXRef = useRef(0);
   const draggingRef = useRef(false);
+
+  const zones = [
+    { label: "Window", offsetPct: 0 },
+    { label: "Desk", offsetPct: -33.33 },
+    { label: "Shelf", offsetPct: -66.66 },
+  ];
+
+  function stepZone(delta: number) {
+    setZone((prev) => Math.max(0, Math.min(2, prev + delta)));
+  }
 
   return (
     <div
@@ -123,20 +202,26 @@ export function ThinkingPlaceSlide({
       onPointerDown={(e) => {
         e.stopPropagation();
         draggingRef.current = true;
-        startXRef.current = e.clientX - panX;
+        startXRef.current = e.clientX;
       }}
       onPointerMove={(e) => {
         if (!draggingRef.current) return;
         e.stopPropagation();
-        const next = Math.max(-44, Math.min(44, e.clientX - startXRef.current));
-        setPanX(next);
+        const delta = Math.max(-90, Math.min(90, e.clientX - startXRef.current));
+        setDragOffset(delta);
       }}
       onPointerUp={(e) => {
         e.stopPropagation();
+        if (draggingRef.current) {
+          if (dragOffset > 32) stepZone(-1);
+          else if (dragOffset < -32) stepZone(1);
+        }
         draggingRef.current = false;
+        setDragOffset(0);
       }}
       onPointerLeave={() => {
         draggingRef.current = false;
+        setDragOffset(0);
       }}
     >
       <div className="space-y-0.5">
@@ -146,29 +231,111 @@ export function ThinkingPlaceSlide({
         <h3 className="text-lg font-bold tracking-tight text-white line-clamp-1">{place}</h3>
       </div>
 
-      {/* Horizontal Parallax Architectural Scene */}
-      <div className="relative mx-auto h-40 w-full overflow-hidden rounded-2xl border border-white/20 bg-[linear-gradient(180deg,#1E1B4B_0%,#0F172A_60%,#09090B_100%)] shadow-inner">
+      {/* 3-Zone Panoramic Scene (Window · Desk · Shelf) */}
+      <div className="relative mx-auto h-44 w-full overflow-hidden rounded-2xl border border-white/20 bg-[linear-gradient(180deg,#161938_0%,#0B1020_68%,#08090C_100%)] shadow-inner select-none">
         <motion.div
-          animate={{ x: panX }}
-          transition={{ type: "spring", stiffness: 260, damping: 28 }}
-          className="absolute inset-y-0 -left-16 -right-16 flex items-end justify-around pb-4"
+          animate={{
+            x: `calc(${zones[zone].offsetPct}% + ${dragOffset * 0.4}px)`,
+          }}
+          transition={{ type: "spring", stiffness: 220, damping: 26 }}
+          className="flex h-full w-[300%] items-end"
         >
-          {/* Warm Desk Lamps & Window Silhouettes */}
-          <div className="h-24 w-16 rounded-t-xl border border-amber-200/20 bg-amber-300/10" />
-          <div className="flex flex-col items-center gap-1">
-            <span className="h-5 w-5 rounded-full bg-amber-200/80 blur-[6px]" />
-            <div className="h-16 w-28 rounded-t-lg border border-white/20 bg-white/[0.08] p-2">
-              <div className="h-1.5 w-12 rounded-full bg-indigo-300/60" />
-              <div className="mt-1.5 h-1.5 w-20 rounded-full bg-emerald-300/50" />
+          {/* Zone 1: Window Skyline */}
+          <div className="relative flex h-full w-1/3 flex-col items-center justify-between p-4 border-r border-white/10">
+            <div className="flex w-full items-center justify-between font-mono text-[9px] text-indigo-200/80">
+              <span>OUTSIDE VIEW</span>
+              <span>{time}</span>
             </div>
+            <div className="relative h-24 w-36 overflow-hidden rounded-t-2xl border border-indigo-300/30 bg-[linear-gradient(180deg,#090D24_0%,#1E2959_100%)] p-2">
+              <span className="absolute right-4 top-3 h-4 w-4 rounded-full bg-amber-100/90 shadow-[0_0_16px_#FEF3C7]" />
+              <span className="absolute left-5 top-4 h-1 w-1 rounded-full bg-white/80" />
+              <span className="absolute left-14 top-7 h-1 w-1 rounded-full bg-white/70" />
+              <div className="absolute inset-x-2 bottom-0 flex items-end justify-around">
+                <div className="h-10 w-5 bg-slate-950/90" />
+                <div className="h-14 w-6 bg-slate-900/95" />
+                <div className="h-8 w-5 bg-slate-950/90" />
+                <div className="h-12 w-6 bg-slate-900/95" />
+              </div>
+            </div>
+            <span className="font-mono text-[10px] text-zinc-300">Quiet night skyline</span>
           </div>
-          <div className="h-28 w-16 rounded-t-xl border border-indigo-200/20 bg-indigo-300/10" />
+
+          {/* Zone 2: Center Desk Setup */}
+          <div className="relative flex h-full w-1/3 flex-col items-center justify-end p-4 border-r border-white/10">
+            <div className="absolute top-2.5 inset-x-4 flex justify-between font-mono text-[9px] text-amber-200/85">
+              <span>FOCUS DESK</span>
+              <span>DEEP WORK</span>
+            </div>
+            <span className="mb-1 h-7 w-7 rounded-full bg-amber-300/60 blur-md" />
+            <div className="flex items-end gap-3">
+              <div className="flex h-16 w-28 flex-col justify-between rounded-t-lg border border-indigo-300/35 bg-[#121629] p-2 shadow-[0_0_20px_rgba(99,102,241,0.28)]">
+                <div className="h-1.5 w-14 rounded-full bg-indigo-400/80" />
+                <div className="h-1.5 w-20 rounded-full bg-emerald-400/75" />
+                <div className="h-1.5 w-10 rounded-full bg-white/50" />
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="h-2 w-3 rounded-full bg-white/25 blur-[2px] mb-1" />
+                <div className="h-6 w-5 rounded-b-md border border-amber-200/40 bg-amber-100/15" />
+              </div>
+            </div>
+            <div className="h-2 w-44 rounded-full bg-white/20 mt-1" />
+          </div>
+
+          {/* Zone 3: Trophy & Streak Shelf */}
+          <div className="relative flex h-full w-1/3 flex-col items-center justify-between p-4">
+            <div className="flex w-full items-center justify-between font-mono text-[9px] text-emerald-300/85">
+              <span>ARCHIVE SHELF</span>
+              <span>2026 LOGS</span>
+            </div>
+            <div className="flex items-end justify-center gap-3">
+              <div className="flex h-14 w-11 flex-col items-center justify-center rounded-md border border-emerald-400/35 bg-emerald-500/15 p-1">
+                <Trophy className="h-4 w-4 text-emerald-300" />
+                <span className="mt-1 font-mono text-[8px] text-white">TOP AI</span>
+              </div>
+              <div className="h-16 w-4 rounded-sm border border-indigo-300/30 bg-indigo-500/25" />
+              <div className="h-12 w-4 rounded-sm border border-rose-300/30 bg-rose-500/25" />
+              <div className="h-14 w-4 rounded-sm border border-amber-300/30 bg-amber-500/25" />
+            </div>
+            <span className="font-mono text-[10px] text-zinc-300">Built stack by stack</span>
+          </div>
         </motion.div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-          <span className="rounded-full bg-black/60 px-3 py-0.5 font-mono text-[10px] text-white/85 backdrop-blur-sm">
-            &larr; Look around &rarr;
-          </span>
+        {/* Left / Right Look Around Controls */}
+        <button
+          type="button"
+          onClick={() => stepZone(-1)}
+          disabled={zone === 0}
+          aria-label="Look left"
+          className="absolute left-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white disabled:opacity-30 hover:bg-black/80"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => stepZone(1)}
+          disabled={zone === 2}
+          aria-label="Look right"
+          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white disabled:opacity-30 hover:bg-black/80"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+
+        {/* Bottom 3-Zone Switcher Pills */}
+        <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1">
+          {zones.map((z, idx) => (
+            <button
+              key={z.label}
+              type="button"
+              onClick={() => setZone(idx)}
+              className={`rounded-full px-2.5 py-0.5 font-mono text-[9px] transition-colors ${
+                zone === idx
+                  ? "bg-white text-[#0D0D0F] font-bold"
+                  : "bg-black/60 text-white/75 hover:text-white"
+              }`}
+            >
+              {z.label}
+            </button>
+          ))}
         </div>
       </div>
 

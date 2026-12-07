@@ -17,7 +17,7 @@ import {
   type StyleCode,
 } from "./wrapped-classifier";
 
-export const AIWRAPPED_MEMORY_PROMPT = `IMPORTANT: Audit our ENTIRE year of conversations and saved memory across all 4 quarters (Q1 Jan-Mar, Q2 Apr-Jun, Q3 Jul-Sep, Q4 Oct-Dec). Do NOT only summarize recent chats from the last two weeks.
+export const AIWRAPPED_MEMORY_PROMPT = `IMPORTANT: Audit our ENTIRE 2026 history across every month (January through December). Do NOT over-index on the last two weeks or blindly guess the current month as peak unless it truly has the most conversations. Self-check every number, earliest topic, and peak month twice against real timestamps or memory before answering.
 
 Check every area of life we talked about: Technology & Coding, Career & Business, Finance & Money, Fashion & Style, Health & Fitness, Science, Lifestyle & Travel, Creative & Media, Design, Learning & Study, Startups & Projects, Food & Cooking, People & Advice, Mindset & Faith, Everyday Decisions, or any other category.
 
@@ -26,7 +26,6 @@ Return ONLY one valid JSON code block. Keep every string ultra-short (2 to 5 wor
 \`\`\`json
 {
   "ai_name": "Your exact name (ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
-  "plan": "free or paid",
   "estimated_chats": 0,
   "estimated_questions": 0,
   "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
@@ -35,7 +34,7 @@ Return ONLY one valid JSON code block. Keep every string ultra-short (2 to 5 wor
   "late_night_time": "2:15 AM",
   "favorite_weekday": "Thursday",
   "peak_month_num": 10,
-  "first_topic_of_year": "2 to 5 word earliest topic from early this year",
+  "first_topic_of_year": "2 to 5 word earliest real topic from your earliest 2026 chats",
   "top_phrases": ["2 to 4 words", "2 to 4 words", "2 to 4 words"],
   "unfinished_project": "2 to 4 word side idea",
   "quarterly_eras": [

@@ -320,20 +320,78 @@ export function normalizeLifeCategories(
 
 export function mergeLifeCategories(
   existing: LifeCategoryShowcase[] | undefined,
-  incoming: LifeCategoryShowcase[] | undefined
+  incoming: LifeCategoryShowcase[] | undefined,
+  existingWeight = 1,
+  incomingWeight = 1
 ): LifeCategoryShowcase[] {
-  const combined = [...(existing ?? []), ...(incoming ?? [])];
+  const safeExistingScale = Math.max(1, Number(existingWeight) || 1);
+  const safeIncomingScale = Math.max(1, Number(incomingWeight) || 1);
+
+  const weightedExisting = (existing ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    weight: Math.max(1, Math.round(c.share_pct * safeExistingScale)),
+    chats_estimate: c.chats_estimate,
+    accent: c.accent,
+    highlights: c.highlights,
+  }));
+
+  const weightedIncoming = (incoming ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    weight: Math.max(1, Math.round(c.share_pct * safeIncomingScale)),
+    chats_estimate: c.chats_estimate,
+    accent: c.accent,
+    highlights: c.highlights,
+  }));
+
+  // Place whichever AI has higher overall activity first so its specific highlights are preserved first
+  const combined =
+    safeIncomingScale > safeExistingScale
+      ? [...weightedIncoming, ...weightedExisting]
+      : [...weightedExisting, ...weightedIncoming];
+
   if (combined.length === 0) return [];
-  return normalizeLifeCategories(
-    combined.map((c) => ({
-      id: c.id,
-      name: c.name,
-      weight: c.share_pct,
-      chats_estimate: c.chats_estimate,
-      accent: c.accent,
-      highlights: c.highlights,
-    }))
-  );
+  return normalizeLifeCategories(combined);
+}
+
+export function computeGlobalRank(input: {
+  totalPrompts: number;
+  categoryCount: number;
+  longestStreakDays: number;
+  topCategoryName: string;
+}): {
+  percentile: string;
+  score: number;
+  top_category_rank: string;
+  badge: string;
+} {
+  const volumeScore = Math.min(42, Math.round(Math.log10(Math.max(40, input.totalPrompts)) * 12.2));
+  const breadthScore = Math.min(28, input.categoryCount * 2.1);
+  const streakScore = Math.min(29, Math.round(input.longestStreakDays * 0.72));
+  const score = Math.max(68, Math.min(99, Math.round(volumeScore + breadthScore + streakScore)));
+
+  // Higher mastery score -> lower (more exclusive) top-X% bracket
+  const pctValue =
+    score >= 96
+      ? 0.5
+      : score >= 92
+      ? 1.2
+      : score >= 88
+      ? 2.1
+      : score >= 82
+      ? 3.8
+      : score >= 76
+      ? 6.4
+      : 11.5;
+
+  const catBracket = Math.max(1, Math.min(12, Math.round(pctValue * 1.1)));
+  return {
+    percentile: `Top ${pctValue}%`,
+    score,
+    top_category_rank: `Top ${catBracket}% in ${input.topCategoryName || "AI workflows"}`,
+    badge: "GLOBAL AI RANK",
+  };
 }
 
 export type BehaviorCode =

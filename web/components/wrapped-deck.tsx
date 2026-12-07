@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Share2,
-  Copy,
   Check,
   Sparkles,
   RefreshCw,
@@ -18,19 +17,27 @@ import {
   VolumeX,
   LayoutGrid,
   X,
+  Trophy,
+  ChevronDown,
 } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
 import { wrappedAudio } from "@/lib/wrapped-audio";
-import { ChromaShaderCanvas, type ChromaFraming } from "./chroma-shader-canvas";
 import {
+  renderActiveSlidePngBlob,
+  STORY_THEMES,
+  type StoryThemeId,
+} from "@/lib/share-slide-renderer";
+import { ChromaShaderCanvas, type ChromaFraming } from "./chroma-shader-canvas";
+import { AIReceiptCard } from "./ai-receipt-card";
+import {
+  AITimelineChart,
   CategoryCountSlide,
   CategorySpotlightSlide,
   ChromaTitle2026,
   EscalatingCounterSlide,
   KineticChars,
   KineticStat,
-  MonthlyReceiptBars,
   RankedListSlide,
   RelationshipStatusSlide,
   SeasonalErasSlide,
@@ -41,6 +48,7 @@ import {
 import {
   AITwinGlobeSlide,
   FirstChatZoomSlide,
+  GlobalRankSlide,
   GlobePulseSlide,
   ThinkingPlaceSlide,
   WrappedPartySlide,
@@ -56,144 +64,6 @@ interface WrappedDeckProps {
 }
 
 const SLIDE_DURATION_MS = 7500;
-
-async function captureStoryPngBlob(
-  report: WrappedReportPayload,
-  shaderCanvas: HTMLCanvasElement | null,
-  themeIdx = 0
-): Promise<Blob | null> {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  ctx.fillStyle = themeIdx === 2 ? "#111114" : "#141416";
-  ctx.fillRect(0, 0, 1080, 1920);
-
-  if (shaderCanvas && shaderCanvas.width > 0 && shaderCanvas.height > 0) {
-    try {
-      ctx.drawImage(shaderCanvas, 0, 0, 1080, 1920);
-    } catch {
-      // Fall back to radial gradient below
-    }
-  } else {
-    const grad = ctx.createRadialGradient(280, 380, 40, 540, 760, 880);
-    grad.addColorStop(0, "rgba(99, 102, 241, 0.55)");
-    grad.addColorStop(0.5, "rgba(16, 185, 129, 0.25)");
-    grad.addColorStop(1, "rgba(20, 20, 22, 0.95)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1080, 1920);
-  }
-
-  const scrim = ctx.createRadialGradient(540, 960, 120, 540, 960, 1100);
-  scrim.addColorStop(
-    0,
-    themeIdx === 1 ? "rgba(30, 27, 75, 0.42)" : "rgba(10, 10, 12, 0.45)"
-  );
-  scrim.addColorStop(1, "rgba(10, 10, 12, 0.88)");
-  ctx.fillStyle = scrim;
-  ctx.fillRect(0, 0, 1080, 1920);
-
-  // Outer hairline frame
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(56, 56, 968, 1808);
-
-  // Header
-  ctx.fillStyle = "#A1A1AA";
-  ctx.font = "600 28px monospace";
-  ctx.fillText("2026 AIWRAPPED", 104, 150);
-
-  // Archetype + Deterministic Relationship Status
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "700 72px sans-serif";
-  ctx.fillText(report.archetype, 104, 260, 870);
-
-  ctx.fillStyle = "#A5B4FC";
-  ctx.font = "600 32px sans-serif";
-  ctx.fillText(
-    `${report.relationship_status?.title || report.club_name || "2026 AIwrapped"}`,
-    104,
-    320,
-    870
-  );
-
-  // KPI cards
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.fillRect(104, 390, 415, 200);
-  ctx.fillRect(560, 390, 415, 200);
-
-  ctx.fillStyle = "#A1A1AA";
-  ctx.font = "600 24px monospace";
-  ctx.fillText("TOP AI", 138, 448);
-  ctx.fillText("THINKING AGE", 594, 448);
-
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "700 44px sans-serif";
-  ctx.fillText(report.top_provider, 138, 520, 350);
-  ctx.fillText(`${report.thinking_age?.age ?? 26} yrs`, 594, 520, 350);
-
-  // Top 5 Life Categories ranked list
-  const topCategories = report.life_categories ?? [];
-  ctx.fillStyle = "#A1A1AA";
-  ctx.font = "600 26px monospace";
-  ctx.fillText(
-    topCategories.length > 0 ? "YOUR TOP 5 CATEGORIES" : "YOUR TOP AI SERVICES",
-    104,
-    700
-  );
-
-  if (topCategories.length > 0) {
-    topCategories.slice(0, 5).forEach((cat, idx) => {
-      const y = 785 + idx * 124;
-      ctx.fillStyle = cat.accent || "#A5B4FC";
-      ctx.font = "700 40px monospace";
-      ctx.fillText(`0${idx + 1}`, 104, y);
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "600 40px sans-serif";
-      ctx.fillText(cat.name, 190, y, 560);
-
-      ctx.fillStyle = "#E4E4E7";
-      ctx.font = "500 28px monospace";
-      ctx.fillText(`${cat.share_pct}%`, 800, y);
-    });
-  } else {
-    report.provider_breakdown.slice(0, 5).forEach((item, idx) => {
-      const y = 785 + idx * 124;
-      ctx.fillStyle = "#A5B4FC";
-      ctx.font = "700 40px monospace";
-      ctx.fillText(`0${idx + 1}`, 104, y);
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "600 40px sans-serif";
-      ctx.fillText(item.display_name, 190, y, 540);
-
-      ctx.fillStyle = "#E4E4E7";
-      ctx.font = "500 28px monospace";
-      ctx.fillText(`${item.share_pct}%`, 800, y);
-    });
-  }
-
-  // Footer
-  ctx.fillStyle = "rgba(255,255,255,0.22)";
-  ctx.fillRect(104, 1640, 872, 2);
-  ctx.fillStyle = "#A1A1AA";
-  ctx.font = "500 26px monospace";
-  ctx.fillText(
-    `${report.total_prompts.toLocaleString()} messages  ·  Busiest: ${report.peak_month || "October"}`,
-    104,
-    1705
-  );
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "600 30px monospace";
-  ctx.fillText("aiwrapped2026.vercel.app", 104, 1765);
-
-  return await new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), "image/png");
-  });
-}
 
 export function WrappedDeck({
   report,
@@ -211,10 +81,14 @@ export function WrappedDeck({
   const [viewedSlides, setViewedSlides] = useState<Set<string>>(() => new Set(["intro_2026"]));
   const [isMelting, setIsMelting] = useState(false);
   const [posterTheme, setPosterTheme] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [storyTheme, setStoryTheme] = useState<StoryThemeId>("auto");
+  const [activeCardIdx, setActiveCardIdx] = useState(0);
   const [sharing, setSharing] = useState(false);
+  const [shareToast, setShareToast] = useState<string | null>(null);
+  const [showMobileAnalytics, setShowMobileAnalytics] = useState(false);
 
   const shaderCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const breakdownRef = useRef<HTMLDivElement | null>(null);
   const holdStartRef = useRef<number>(0);
   const pointerStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const wheelLockRef = useRef<number>(0);
@@ -339,38 +213,70 @@ export function WrappedDeck({
     }
   }
 
-  async function handleCopyCard() {
-    if (!report) return;
-    await navigator.clipboard.writeText(report.share_card_text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  function handleReplayFromStart() {
+    setHubOpen(false);
+    setAutoPlay(true);
+    setDirection(-1);
+    setSlideIdx(0);
+    if (soundOn) wrappedAudio.chime();
   }
 
   async function handleShareStory() {
-    if (!report) return;
+    if (!report || !activeSlide) return;
     setSharing(true);
+    const shareUrl = "https://aiwrapped2026.vercel.app/dashboard";
+    const slideName = activeSlide.title.replace(/^\d+\s*·\s*/, "");
+    const shareText = `My 2026 AI-Wrapped (${slideName})! Make yours from any AI: ${shareUrl}`;
+
     try {
-      const blob = await captureStoryPngBlob(report, shaderCanvasRef.current, posterTheme);
+      const blob = await renderActiveSlidePngBlob({
+        report,
+        slide: activeSlide,
+        shaderCanvas: shaderCanvasRef.current,
+        themeId: storyTheme,
+        activeCardIdx,
+        posterTheme,
+      });
       if (!blob) return;
 
-      const file = new File([blob], "aiwrapped-2026-story.png", { type: "image/png" });
+      const fileName = `ai-wrapped-2026-${activeSlide.id}.png`;
+      const file = new File([blob], fileName, { type: "image/png" });
       const nav = navigator as Navigator & {
-        canShare?: (data: { files?: File[] }) => boolean;
+        canShare?: (data: { files?: File[]; url?: string; text?: string; title?: string }) => boolean;
       };
 
-      if (typeof nav.share === "function" && nav.canShare?.({ files: [file] })) {
+      // Always keep the direct website URL on clipboard so IG Story Link stickers paste in 1 tap
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(shareUrl).catch(() => undefined);
+      }
+
+      if (
+        typeof nav.share === "function" &&
+        nav.canShare?.({ files: [file], url: shareUrl, text: shareText })
+      ) {
         await nav.share({
-          title: "My 2026 AIwrapped",
+          title: `My 2026 AI-Wrapped: ${slideName}`,
+          text: shareText,
+          url: shareUrl,
           files: [file],
         });
+        setShareToast("Shared this slide with website link");
+      } else if (typeof nav.share === "function" && nav.canShare?.({ files: [file] })) {
+        await nav.share({
+          title: `My 2026 AI-Wrapped: ${slideName}`,
+          files: [file],
+        });
+        setShareToast("Slide shared · Link copied for Story link sticker");
       } else {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.download = "aiwrapped-2026-story.png";
+        link.download = fileName;
         link.href = url;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setShareToast("Saved this slide PNG · Website link copied");
       }
+      setTimeout(() => setShareToast(null), 3200);
     } catch {
       // User cancelled share sheet
     } finally {
@@ -436,6 +342,7 @@ export function WrappedDeck({
       : activeSlide?.kind === "thinking_place" || activeSlide?.kind === "summary_poster"
       ? "ring"
       : activeSlide?.kind === "globe_pulse" ||
+        activeSlide?.kind === "global_rank" ||
         activeSlide?.kind === "category_count" ||
         activeSlide?.kind === "thinking_age" ||
         activeSlide?.kind === "relationship_status" ||
@@ -443,10 +350,11 @@ export function WrappedDeck({
       ? "sonar"
       : "edges";
 
+  const activeThemeObj = STORY_THEMES.find((t) => t.id === storyTheme) ?? STORY_THEMES[0];
   const monthlyCounts = report.monthly_activity ?? [2, 3, 4, 3, 5, 4, 6, 5, 7, 9, 8, 6];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -454,57 +362,98 @@ export function WrappedDeck({
             {report.headline}
           </h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Swipe up, tap Next, or press and hold to pause.
+            Swipe up, tap Next, or hold to pause. Share exports only the slide you are on.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* 5-Theme Selector for Story & Share Card */}
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#141418]/90 px-2.5 py-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 mr-0.5">
+              Theme
+            </span>
+            {STORY_THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                title={t.label}
+                aria-label={`Select ${t.label} theme`}
+                onClick={() => setStoryTheme(t.id)}
+                style={{ backgroundImage: t.swatch }}
+                className={`h-4 w-4 rounded-full transition-transform ${
+                  storyTheme === t.id
+                    ? "scale-125 ring-2 ring-white ring-offset-1 ring-offset-[#141418]"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              />
+            ))}
+          </div>
+
           <motion.button
             type="button"
-            onClick={handleCopyCard}
+            onClick={handleReplayFromStart}
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.10] transition-colors"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copied ? "Copied text" : "Copy text"}
-          </motion.button>
-          <motion.button
-            type="button"
-            onClick={onGenerate}
-            whileTap={{ scale: 0.98 }}
-            transition={springSnappy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.10] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141418]/90 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.12] transition-colors"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Replay
           </motion.button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileAnalytics(true);
+              setTimeout(() => {
+                breakdownRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, 60);
+            }}
+            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
+          >
+            Analytics
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* Locked 9:16 Spotify Wrapped 2026 Story Player */}
-      {activeSlide && (
-        <div
-          tabIndex={0}
-          onKeyDown={(ev) => {
-            if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
-              ev.preventDefault();
-              goToSlide(slideIdx + 1, 1);
-            } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
-              ev.preventDefault();
-              goToSlide(slideIdx - 1, -1);
-            }
-          }}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={() => setIsHolding(false)}
-          onWheel={handleWheel}
-          style={{ touchAction: "pan-x" }}
-          className="relative mx-auto flex aspect-[9/16] w-full max-w-[400px] select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#161618] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
-        >
+      {shareToast && (
+        <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2.5 text-xs font-medium text-emerald-200">
+          {shareToast}
+        </div>
+      )}
+
+      {/* Desktop 2-Column Split (Sticky 9:16 Story Left + Analytics Right) / Mobile Full-Screen Story */}
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="lg:col-span-5 lg:sticky lg:top-24">
+          {/* Locked 9:16 Spotify Wrapped 2026 Story Player */}
+          {activeSlide && (
+            <div
+              tabIndex={0}
+              onKeyDown={(ev) => {
+                if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+                  ev.preventDefault();
+                  goToSlide(slideIdx + 1, 1);
+                } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
+                  ev.preventDefault();
+                  goToSlide(slideIdx - 1, -1);
+                }
+              }}
+              onPointerDown={handlePointerDown}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={() => setIsHolding(false)}
+              onWheel={handleWheel}
+              style={{ touchAction: "none" }}
+              className="relative mx-auto flex min-h-[calc(100dvh-165px)] lg:min-h-0 aspect-[9/16] w-full max-w-[420px] select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#141418] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
+            >
+              {/* Custom Story Theme Tint Overlay */}
+              {storyTheme !== "auto" && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    background: `radial-gradient(circle at 25% 20%, ${activeThemeObj.gradA}, transparent 62%), radial-gradient(circle at 80% 80%, ${activeThemeObj.gradB}, transparent 65%)`,
+                  }}
+                  className="pointer-events-none absolute inset-0 z-[1] opacity-85 transition-opacity duration-300"
+                />
+              )}
           {/* SVG Liquid Melt Transition Filter */}
           <svg aria-hidden="true" className="absolute h-0 w-0">
             <defs>
@@ -728,6 +677,16 @@ export function WrappedDeck({
                   subtitle={activeSlide.subtitle}
                   detail={activeSlide.detail}
                 />
+              ) : activeSlide.kind === "global_rank" ? (
+                <GlobalRankSlide
+                  percentile={activeSlide.stat}
+                  score={report.global_rank?.score ?? 89}
+                  topCategoryRank={
+                    activeSlide.detail || report.global_rank?.top_category_rank || ""
+                  }
+                  badge={activeSlide.statusBadge}
+                  totalMessages={report.total_prompts}
+                />
               ) : activeSlide.kind === "category_count" ? (
                 <CategoryCountSlide
                   count={activeSlide.stat}
@@ -778,6 +737,7 @@ export function WrappedDeck({
                 <TradingCardPackSlide
                   report={report}
                   onInteract={() => setAutoPlay(false)}
+                  onCardChange={setActiveCardIdx}
                 />
               ) : activeSlide.kind === "ai_twin" ? (
                 <AITwinGlobeSlide
@@ -873,7 +833,7 @@ export function WrappedDeck({
                 className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] shadow-sm hover:bg-zinc-200 disabled:opacity-60 transition-colors"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                {sharing ? "Saving PNG..." : "Share this story"}
+                {sharing ? "Saving PNG..." : "Share this slide"}
               </motion.button>
 
               <span className="min-w-[38px] text-right font-mono text-[11px] text-white/70">
@@ -891,121 +851,158 @@ export function WrappedDeck({
           </div>
         </div>
       )}
-
-      {/* Full-Year Life Categories & 7-10 Highlights Showcase */}
-      {report.life_categories && report.life_categories.length > 0 && (
-        <CategoryVault
-          categories={report.life_categories}
-          seasonalEras={report.seasonal_eras}
-        />
-      )}
-
-      {/* Below-the-Fold 12-Month Receipt, Purposes & Rhythm (Impeccable Single-Layer Surfaces) */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-[24px] border border-white/[0.08] bg-[#161618]/85 backdrop-blur-xl p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">Your 2026 receipt</h3>
-            <Receipt className="h-4 w-4 text-zinc-400" />
-          </div>
-          <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-3.5 text-xs">
-            <div>
-              <span className="text-zinc-500">First chat</span>
-              <p className="mt-1 font-mono font-semibold text-white">
-                {report.first_seen_label || "2026"}
-              </p>
-            </div>
-            <div>
-              <span className="text-zinc-500">Peak month</span>
-              <p className="mt-1 font-mono font-semibold text-emerald-400">
-                {report.peak_month || "October"}
-              </p>
-            </div>
-          </div>
-          <MonthlyReceiptBars counts={monthlyCounts} />
         </div>
 
-        {report.top_purposes && report.top_purposes.length > 0 && (
-          <div className="rounded-[24px] border border-white/[0.08] bg-[#161618]/85 backdrop-blur-xl p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-white">What you used AI for</h3>
-            <div className="divide-y divide-white/[0.08]">
-              {report.top_purposes.map((p, idx) => (
-                <div key={p.label} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-zinc-500">{idx + 1}</span>
-                      <span className="font-medium text-white">{p.label}</span>
-                    </div>
-                    <span className="font-mono tabular-nums text-zinc-400">{p.pct}%</span>
-                  </div>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${p.pct}%` }}
-                      transition={{ ...springFluid, delay: idx * 0.08 }}
-                      className="h-full rounded-full bg-white"
-                    />
-                  </div>
+        {/* Right Side Analytics Dashboard on Desktop / Toggleable Breakdown on Mobile */}
+        <div
+          ref={breakdownRef}
+          className={`lg:col-span-7 space-y-6 ${
+            showMobileAnalytics ? "block" : "hidden lg:block"
+          }`}
+        >
+          {/* Global Bragging Rights Score Strip */}
+          {report.global_rank && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-emerald-400/25 bg-[#141418]/92 p-6 backdrop-blur-xl">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">
+                  <Trophy className="h-3.5 w-3.5" />
+                  {report.global_rank.badge}
                 </div>
-              ))}
+                <h3 className="text-2xl font-black tracking-tight text-white">
+                  {report.global_rank.percentile} worldwide
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  {report.global_rank.top_category_rank}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-black/40 px-5 py-3 text-center">
+                <span className="block font-mono text-[10px] uppercase text-zinc-400">
+                  AI Mastery Score
+                </span>
+                <span className="font-mono text-2xl font-black text-white tabular-nums">
+                  {report.global_rank.score}
+                  <span className="text-sm text-zinc-500">/100</span>
+                </span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="rounded-[24px] border border-white/[0.08] bg-[#161618]/85 backdrop-blur-xl p-6 flex flex-col justify-between gap-5">
-          <h3 className="text-sm font-semibold text-white">Your AI rhythm</h3>
-          <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-4">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                <Clock className="h-3.5 w-3.5 text-indigo-400" />
-                Peak window
+          {/* AI Timeline Spline Chart + Top AIs */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-white">2026 AI Timeline</h3>
+                <Receipt className="h-4 w-4 text-zinc-400" />
               </div>
-              <p className="mt-2 text-base font-semibold text-white">
-                {report.peak_window ?? "9:00 PM"}
-              </p>
+              <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-3 text-xs">
+                <div>
+                  <span className="text-zinc-500">First focus</span>
+                  <p className="mt-1 font-mono font-semibold text-white truncate">
+                    {report.first_seen_label || "2026"}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-zinc-500">Peak month</span>
+                  <p className="mt-1 font-mono font-semibold text-emerald-400">
+                    {report.peak_month || "October"}
+                  </p>
+                </div>
+              </div>
+              <AITimelineChart counts={monthlyCounts} peakMonth={report.peak_month} />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                <Flame className="h-3.5 w-3.5 text-rose-400" />
-                Longest streak
+
+            <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 flex flex-col justify-between gap-4">
+              <h3 className="text-sm font-semibold text-white">Your AI rhythm</h3>
+              <div className="grid grid-cols-2 gap-4 border-y border-white/[0.08] py-4">
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs text-zinc-500">
+                    <Clock className="h-3.5 w-3.5 text-indigo-400" />
+                    Peak window
+                  </div>
+                  <p className="mt-2 text-base font-semibold text-white">
+                    {report.peak_window ?? "9:00 PM"}
+                  </p>
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs text-zinc-500">
+                    <Flame className="h-3.5 w-3.5 text-rose-400" />
+                    Longest streak
+                  </div>
+                  <p className="mt-2 font-mono text-base font-semibold tabular-nums text-white">
+                    {report.longest_streak_days ?? 14} days
+                  </p>
+                </div>
               </div>
-              <p className="mt-2 font-mono text-base font-semibold tabular-nums text-white">
-                {report.longest_streak_days ?? 14} days
-              </p>
+              <p className="text-xs text-zinc-400">{report.tier_note}</p>
             </div>
           </div>
-          <p className="text-xs text-zinc-400">{report.tier_note}</p>
+
+          {/* True Receiptify-Style Downloadable AI Receipt + Top AIs */}
+          <div className="grid gap-6 md:grid-cols-2 md:items-start">
+            <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 space-y-4">
+              <h3 className="text-sm font-semibold text-white">Your 2026 AI Receipt</h3>
+              <AIReceiptCard report={report} />
+            </div>
+
+            {report.provider_breakdown.length > 0 && (
+              <div className="rounded-[24px] border border-white/[0.11] bg-[#141418]/92 backdrop-blur-xl p-6 space-y-4">
+                <h3 className="text-sm font-semibold text-white">Your top AIs (weighted)</h3>
+                <div className="divide-y divide-white/[0.08]">
+                  {report.provider_breakdown.map((item, idx) => (
+                    <div key={`${item.provider}-${idx}`} className="py-3 first:pt-0 last:pb-0 space-y-2">
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="font-mono text-zinc-500 w-4 shrink-0">{idx + 1}</span>
+                          <span className="font-semibold text-white truncate">
+                            {item.display_name}
+                          </span>
+                        </div>
+                        <span className="font-mono tabular-nums text-zinc-300 shrink-0">
+                          {item.prompts_count > 0
+                            ? `${item.prompts_count} msgs (${item.share_pct}%)`
+                            : `${item.share_pct}%`}
+                        </span>
+                      </div>
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.max(4, item.share_pct)}%` }}
+                          transition={springFluid}
+                          className="h-full rounded-full bg-white"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {report.provider_breakdown.length > 0 && (
-        <div className="rounded-[24px] border border-white/[0.08] bg-[#161618]/85 backdrop-blur-xl p-6">
-          <h3 className="text-sm font-semibold text-white">Your top AIs</h3>
-          <div className="mt-4 divide-y divide-white/[0.08]">
-            {report.provider_breakdown.map((item, idx) => (
-              <div key={`${item.provider}-${idx}`} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-zinc-500 w-4">{idx + 1}</span>
-                    <span className="font-semibold text-white">{item.account_label}</span>
-                    <span className="font-mono text-[11px] uppercase text-zinc-500">
-                      {item.display_name} · {item.tier}
-                    </span>
-                  </div>
-                  <span className="font-mono tabular-nums text-zinc-300">
-                    {item.prompts_count > 0 ? `${item.prompts_count} (${item.share_pct}%)` : `${item.share_pct}%`}
-                  </span>
-                </div>
-                <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.max(4, item.share_pct)}%` }}
-                    transition={springFluid}
-                    className="h-full rounded-full bg-white"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Mobile CTA to toggle Breakdown below Full-Screen Story */}
+      <div className="lg:hidden text-center">
+        <button
+          type="button"
+          onClick={() => setShowMobileAnalytics((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#141418]/90 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
+        >
+          {showMobileAnalytics ? "Hide Full Breakdown & Receipt" : "See Full Breakdown, Timeline & Receipt"}
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${
+              showMobileAnalytics ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Full-Year Life Categories & Highlights Showcase */}
+      {report.life_categories && report.life_categories.length > 0 && (
+        <div className={showMobileAnalytics ? "block" : "hidden lg:block"}>
+          <CategoryVault
+            categories={report.life_categories}
+            seasonalEras={report.seasonal_eras}
+          />
         </div>
       )}
     </div>

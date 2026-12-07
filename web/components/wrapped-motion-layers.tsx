@@ -620,12 +620,44 @@ export function RelationshipStatusSlide({
   caption: string;
   detail?: string;
 }) {
+  const [revealed, setRevealed] = useState(false);
   const [locked, setLocked] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setLocked(true), 650);
+    if (!revealed) return;
+    const t = setTimeout(() => setLocked(true), 450);
     return () => clearTimeout(t);
-  }, []);
+  }, [revealed]);
+
+  if (!revealed) {
+    return (
+      <div
+        className="space-y-4 text-center py-4"
+        onClick={(e) => {
+          e.stopPropagation();
+          setRevealed(true);
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+      >
+        <p className="text-xs font-medium text-zinc-300">
+          Your 2026 AI Relationship Status is ready
+        </p>
+        <motion.button
+          type="button"
+          onClick={() => setRevealed(true)}
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ duration: 1.8, repeat: Infinity }}
+          className="mx-auto flex h-28 w-28 flex-col items-center justify-center rounded-full border border-white/30 bg-[linear-gradient(135deg,#4F46E5_0%,#2DD4BF_55%,#FB7185_100%)] shadow-[0_0_48px_rgba(99,102,241,0.48)]"
+        >
+          <Heart className="h-8 w-8 text-white fill-white/30" />
+          <span className="mt-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+            Tap to reveal
+          </span>
+        </motion.button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -634,6 +666,8 @@ export function RelationshipStatusSlide({
         e.stopPropagation();
         setLocked((l) => !l);
       }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
     >
       <p className="text-xs font-medium text-zinc-300">
         You and your AI had chemistry (tap emblem)
@@ -695,7 +729,7 @@ export function RelationshipStatusSlide({
 }
 
 /**
- * Rolling AI Thinking Age counter (13 -> target age animation matching contact_sheet_2 row 2).
+ * Rolling AI Thinking Age counter (13 -> target age on reveal, with transparent logic note).
  */
 export function ThinkingAgeSlide({
   age,
@@ -709,9 +743,11 @@ export function ThinkingAgeSlide({
   detail?: string;
 }) {
   const targetNum = Math.max(18, parseInt(age, 10) || 26);
+  const [revealed, setRevealed] = useState(false);
   const [displayAge, setDisplayAge] = useState(13);
 
   useEffect(() => {
+    if (!revealed) return;
     let raf = 0;
     const duration = 950;
     const start = performance.now();
@@ -725,7 +761,37 @@ export function ThinkingAgeSlide({
 
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [targetNum]);
+  }, [targetNum, revealed]);
+
+  if (!revealed) {
+    return (
+      <div
+        className="space-y-4 text-center py-4"
+        onClick={(e) => {
+          e.stopPropagation();
+          setRevealed(true);
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+      >
+        <p className="text-xs font-medium text-zinc-300">
+          {setupLine || "Ready to see how old your prompting style thinks?"}
+        </p>
+        <motion.button
+          type="button"
+          onClick={() => setRevealed(true)}
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ duration: 1.8, repeat: Infinity }}
+          className="mx-auto flex h-28 w-28 flex-col items-center justify-center rounded-full border border-indigo-300/40 bg-indigo-500/20 shadow-[0_0_40px_rgba(99,102,241,0.35)]"
+        >
+          <span className="text-3xl font-black text-indigo-200">?</span>
+          <span className="mt-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+            Tap to reveal
+          </span>
+        </motion.button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3 text-center py-2">
@@ -739,6 +805,9 @@ export function ThinkingAgeSlide({
         {caption}
       </p>
       {detail && <p className="font-mono text-xs text-zinc-400 line-clamp-1">{detail}</p>}
+      <p className="font-mono text-[10px] text-zinc-500 line-clamp-1">
+        Based on your topic breadth, depth &amp; peak focus hours
+      </p>
     </div>
   );
 }
@@ -875,13 +944,19 @@ const CARD_GRADIENTS = [
 export function TradingCardPackSlide({
   report,
   onInteract,
+  onCardChange,
 }: {
   report: WrappedReportPayload;
   onInteract?: () => void;
+  onCardChange?: (idx: number) => void;
 }) {
   const [packOpened, setPackOpened] = useState(false);
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    onCardChange?.(cardIdx);
+  }, [cardIdx, onCardChange]);
 
   useEffect(() => {
     const t = setTimeout(() => setPackOpened(true), 850);
@@ -1154,61 +1229,114 @@ export function TradingCardPackSlide({
   );
 }
 
-const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-const FULL_MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
   "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 /**
- * 12-month January to December activity bars inspired by Spotify Wrapped's "Print the receipt" frame.
+ * Smooth SVG spline area chart of January to December activity with peak marker and month axis.
  */
-export function MonthlyReceiptBars({ counts }: { counts: number[] }) {
+export function AITimelineChart({
+  counts,
+  peakMonth,
+}: {
+  counts: number[];
+  peakMonth?: string;
+}) {
   const safeCounts = counts.length === 12 ? counts : new Array<number>(12).fill(0);
   const maxVal = Math.max(1, ...safeCounts);
 
+  let peakIdx = 0;
+  safeCounts.forEach((v, idx) => {
+    if (v > safeCounts[peakIdx]) peakIdx = idx;
+  });
+
+  const width = 320;
+  const height = 100;
+  const padX = 12;
+  const padY = 16;
+  const usableW = width - padX * 2;
+  const usableH = height - padY * 2;
+
+  const pts = safeCounts.map((val, idx) => {
+    const x = padX + (idx / 11) * usableW;
+    const y = height - padY - (val / maxVal) * usableH;
+    return { x, y, val };
+  });
+
+  let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const curr = pts[i];
+    const next = pts[i + 1];
+    const cx = ((curr.x + next.x) / 2).toFixed(1);
+    linePath += ` C ${cx} ${curr.y.toFixed(1)}, ${cx} ${next.y.toFixed(1)}, ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+  }
+  const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${height} L ${pts[0].x.toFixed(1)} ${height} Z`;
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Monthly activity (2026)</span>
-        <span className="text-emerald-400">Green = busiest month</span>
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="text-zinc-400">2026 Usage Momentum</span>
+        <span className="font-mono font-semibold text-emerald-300">
+          Peak: {peakMonth || SHORT_MONTHS[peakIdx]}
+        </span>
       </div>
-      <div className="grid grid-cols-12 items-end gap-1.5 h-20 pt-2">
-        {safeCounts.map((val, idx) => {
-          const pct = val > 0 ? Math.max(14, Math.round((val / maxVal) * 100)) : 8;
-          const isPeak = val > 0 && val === maxVal;
-          return (
-            <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
-              <motion.div
-                initial={{ height: "8%" }}
-                animate={{ height: `${pct}%` }}
-                transition={{ ...springFluid, delay: idx * 0.03 }}
-                title={`${FULL_MONTHS[idx]}: ${val}`}
-                className={`w-full rounded-t-sm ${
-                  isPeak ? "bg-emerald-400" : val > 0 ? "bg-white/80" : "bg-white/12"
-                }`}
-              />
-              <span className="font-mono text-[10px] text-zinc-500">
-                {MONTH_LETTERS[idx]}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-between font-mono text-[10px] text-zinc-400">
-        <span>January</span>
-        <span>June</span>
-        <span>December</span>
+
+      <div className="relative rounded-xl border border-white/[0.08] bg-black/35 p-2">
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-24 overflow-visible">
+          <defs>
+            <linearGradient id="aiw-spline-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#34D399" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#34D399" stopOpacity="0.02" />
+            </linearGradient>
+            <linearGradient id="aiw-spline-stroke" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#6366F1" />
+              <stop offset="55%" stopColor="#34D399" />
+              <stop offset="100%" stopColor="#38BDF8" />
+            </linearGradient>
+          </defs>
+
+          <path d={areaPath} fill="url(#aiw-spline-fill)" />
+          <path
+            d={linePath}
+            fill="none"
+            stroke="url(#aiw-spline-stroke)"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+
+          {pts.map((p, idx) => (
+            <circle
+              key={idx}
+              cx={p.x}
+              cy={p.y}
+              r={idx === peakIdx ? 4.5 : 2}
+              fill={idx === peakIdx ? "#34D399" : "#E4E4E7"}
+              stroke="#0D0D0F"
+              strokeWidth={idx === peakIdx ? 1.5 : 0}
+            />
+          ))}
+        </svg>
+
+        <div className="mt-1 flex items-center justify-between px-1 font-mono text-[9px] text-zinc-400">
+          <span>Jan</span>
+          <span>Mar</span>
+          <span>May</span>
+          <span>Jul</span>
+          <span>Sep</span>
+          <span>Dec</span>
+        </div>
       </div>
     </div>
   );

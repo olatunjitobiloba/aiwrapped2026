@@ -207,6 +207,7 @@ export type WrappedSlideKind =
   | "globe_pulse"
   | "first_chat_zoom"
   | "escalating_counter"
+  | "global_rank"
   | "category_count"
   | "ranked_list"
   | "category_spotlight"
@@ -271,6 +272,12 @@ export interface WrappedReportPayload {
   prompt_style?: DeterministicStatus;
   twin?: { city: string; country: string; trait: string; shared: string[] };
   sanctuary?: { place: string; time: string; vibe: string };
+  global_rank?: {
+    percentile: string;
+    score: number;
+    top_category_rank: string;
+    badge: string;
+  };
   total_spend_usd?: number;
   verified_accounts_count?: number;
   monthly_activity?: number[];

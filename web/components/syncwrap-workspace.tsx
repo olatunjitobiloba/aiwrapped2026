@@ -27,12 +27,14 @@ import {
   classifyRelationshipStatus,
   classifyThinkingAge,
   cleanTag,
+  computeGlobalRank,
   mergeLifeCategories,
   normalizeLifeCategories,
 } from "@/lib/wrapped-classifier";
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
 import { ChromaShaderCanvas } from "./chroma-shader-canvas";
+import { BrandLogo } from "./brand-logo";
 
 type TabId = "accounts" | "wrapped";
 
@@ -126,7 +128,10 @@ function buildLocalWrappedReport(
     pct: c.share_pct,
   }));
 
-  const rawGolden = cleanTag(realInsights?.golden_hour, 3, 18);
+  const rawGolden = cleanTag(realInsights?.golden_hour, 6, 26).replace(
+    /\s+\b(to|at|from|and|-)\s*$/i,
+    ""
+  );
   const peakWindow = rawGolden || "11:15 PM";
   const isLateNight =
     /\b(10|11)\s*(:\d+)?\s*pm\b|\b(12|1|2|3|4)\s*(:\d+)?\s*am\b/i.test(peakWindow);
@@ -272,12 +277,10 @@ function buildLocalWrappedReport(
     cleanTag(realInsights?.first_seen_label, 5, 34) || earliestDates[0] || "January 2026";
   const firstSeenLabel = rawFirstSeen === "Jan 2026" ? "January 2026" : rawFirstSeen;
 
-  const freeAccountsCount = accounts.filter((a) => a.tier === "free").length;
-  const paidAccountsCount = accounts.filter((a) => a.tier !== "free").length;
   const spendSummaryLine =
     totalSpendUsd > 0
       ? `$${totalSpendUsd} across ${totalPaidMonths} paid mo and ${totalFreeMonths} free mo.`
-      : `${freeAccountsCount} Free and ${paidAccountsCount} Paid AI account(s).`;
+      : `${accounts.length} AI${accounts.length === 1 ? "" : "s"} combined · Private in your browser`;
 
   const displayTally =
     totalPrompts > 0
@@ -285,6 +288,15 @@ function buildLocalWrappedReport(
       : Math.max(480, lifeCategories.reduce((s, c) => s + c.chats_estimate * 6, 0));
   const displayHours = totalPrompts > 0 ? hoursSaved : Number((displayTally * 0.08).toFixed(1));
   const tallyUnit = totalPrompts > 0 ? "questions & messages" : "messages sent";
+
+  const globalRank =
+    realInsights?.global_rank ??
+    computeGlobalRank({
+      totalPrompts: displayTally,
+      categoryCount: lifeCategories.length,
+      longestStreakDays,
+      topCategoryName: lifeCategories[0]?.name || "AI workflows",
+    });
 
   const sanctuary = realInsights?.sanctuary ?? {
     place: isLateNight
@@ -363,9 +375,20 @@ function buildLocalWrappedReport(
       accent: "indigo",
     },
     {
+      id: "global_rank",
+      kind: "global_rank",
+      title: "05 · Global Rank",
+      setupLine: "Worldwide percentile",
+      stat: globalRank.percentile,
+      statusBadge: globalRank.badge,
+      subtitle: `${globalRank.score}/100 AI Mastery Score`,
+      detail: globalRank.top_category_rank,
+      accent: "emerald",
+    },
+    {
       id: "category_count",
       kind: "category_count",
-      title: "05 · Worlds Explored",
+      title: "06 · Worlds Explored",
       setupLine: "You jumped across",
       stat: String(lifeCategories.length),
       subtitle: "Distinct life categories in 2026",
@@ -376,7 +399,7 @@ function buildLocalWrappedReport(
     {
       id: "top_categories",
       kind: "ranked_list",
-      title: "06 · Top 5 Categories",
+      title: "07 · Top 5 Categories",
       setupLine: "Where your curiosity lived",
       stat: "Your Top 5",
       subtitle: "Ranked by full-year focus",
@@ -555,6 +578,7 @@ function buildLocalWrappedReport(
     prompt_style: promptStyle,
     twin,
     sanctuary,
+    global_rank: globalRank,
     total_spend_usd: totalSpendUsd,
     verified_accounts_count: verifiedAccountsCount,
     monthly_activity: finalMonthly,
@@ -582,8 +606,16 @@ export function SyncWrapWorkspace() {
   const [accounts, setAccounts] = useState<AIAccount[]>([]);
   const [realInsights, setRealInsights] = useState<Partial<WrappedReportPayload> | null>(null);
   const [wrappedReport, setWrappedReport] = useState<WrappedReportPayload | null>(null);
+  const [revealStage, setRevealStage] = useState<0 | 1 | 2 | 3>(0);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+
+  const triggerEmotionalIntro = useCallback(() => {
+    setRevealStage(1);
+    setTimeout(() => setRevealStage((s) => (s === 1 ? 2 : s)), 700);
+    setTimeout(() => setRevealStage((s) => (s === 2 ? 3 : s)), 1400);
+    setTimeout(() => setRevealStage(0), 2100);
+  }, []);
 
   const activateDemoStory = useCallback(() => {
     setErrorMsg(null);
@@ -1026,20 +1058,58 @@ export function SyncWrapWorkspace() {
         mergedMap.set(key, incoming);
       }
       const nextAccounts = Array.from(mergedMap.values());
+
+      // Weight category merging & preserve dominant AI's core narrative instead of overwriting it
+      const existingWeight = Math.max(
+        1,
+        accounts.reduce((s, a) => s + a.prompts_count, 0)
+      );
+      const incomingWeight = Math.max(
+        1,
+        syncedAccounts.reduce((s, a) => s + a.prompts_count, 0)
+      );
+      const incomingIsStronger = accounts.length === 0 || incomingWeight > existingWeight;
+
       const mergedCategories = mergeLifeCategories(
         realInsights?.life_categories,
-        insights?.life_categories
+        insights?.life_categories,
+        existingWeight,
+        incomingWeight
       );
+
+      let mergedMonthly: number[] | undefined = realInsights?.monthly_activity;
+      if (insights?.monthly_activity?.length === 12) {
+        if (realInsights?.monthly_activity?.length === 12) {
+          mergedMonthly = realInsights.monthly_activity.map(
+            (v, i) => v + (insights.monthly_activity?.[i] ?? 0)
+          );
+        } else {
+          mergedMonthly = insights.monthly_activity;
+        }
+      }
+
       const nextInsights: Partial<WrappedReportPayload> | null = insights
-        ? {
-            ...(realInsights ?? {}),
-            ...insights,
-            life_categories:
-              mergedCategories.length > 0
-                ? mergedCategories
-                : realInsights?.life_categories,
-          }
+        ? incomingIsStronger
+          ? {
+              ...(realInsights ?? {}),
+              ...insights,
+              monthly_activity: mergedMonthly,
+              life_categories:
+                mergedCategories.length > 0
+                  ? mergedCategories
+                  : realInsights?.life_categories,
+            }
+          : {
+              ...insights,
+              ...(realInsights ?? {}),
+              monthly_activity: mergedMonthly,
+              life_categories:
+                mergedCategories.length > 0
+                  ? mergedCategories
+                  : realInsights?.life_categories,
+            }
         : realInsights;
+
       if (nextInsights) {
         setRealInsights(nextInsights);
       }
@@ -1051,10 +1121,11 @@ export function SyncWrapWorkspace() {
         const report = buildLocalWrappedReport(nextAccounts, mode, nextInsights);
         setWrappedReport(report);
         localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(report));
+        triggerEmotionalIntro();
         setActiveTab("wrapped");
       }
     },
-    [accounts, mode, realInsights]
+    [accounts, mode, realInsights, triggerEmotionalIntro]
   );
 
   async function handleGenerateWrapped() {
@@ -1099,6 +1170,7 @@ export function SyncWrapWorkspace() {
       }
       setWrappedReport(report);
       localStorage.setItem(STORAGE_WRAPPED_KEY, JSON.stringify(report));
+      triggerEmotionalIntro();
       setActiveTab("wrapped");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Wrapped generation failed.");
@@ -1136,13 +1208,10 @@ export function SyncWrapWorkspace() {
         />
       </div>
 
-      <header className="border-b border-white/[0.08] bg-[#0D0D0F]/75 backdrop-blur-xl sticky top-0 z-30">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-white">
-              AIwrapped
-            </span>
-            <span className="font-mono text-[11px] text-zinc-500">/ 2026</span>
+      <header className="border-b border-white/[0.08] bg-[#0D0D0F]/80 backdrop-blur-xl sticky top-0 z-30">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
+          <Link href="/" className="flex items-center">
+            <BrandLogo />
           </Link>
 
           <button
@@ -1151,12 +1220,12 @@ export function SyncWrapWorkspace() {
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 active:scale-[0.98] transition"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            Play AIwrapped
+            Play AI-Wrapped
           </button>
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-[1280px] px-4 py-8 sm:px-8 space-y-8">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 py-6 sm:px-8 space-y-6">
         {errorMsg && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
             <div className="flex items-start gap-2.5">
@@ -1215,7 +1284,38 @@ export function SyncWrapWorkspace() {
           />
         )}
 
-        {activeTab === "wrapped" && (
+        {activeTab === "wrapped" && revealStage > 0 && (
+          <div className="mx-auto flex min-h-[68dvh] max-w-[420px] flex-col items-center justify-center rounded-[28px] border border-white/[0.12] bg-[#141418]/90 p-8 text-center backdrop-blur-xl space-y-6">
+            <motion.div
+              animate={{ scale: [0.95, 1.06, 0.95] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+              className="flex h-16 w-16 items-center justify-center rounded-full border border-indigo-400/40 bg-indigo-500/20 text-indigo-200"
+            >
+              <Sparkles className="h-7 w-7" />
+            </motion.div>
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400">
+                Building your 2026 Story
+              </p>
+              <h3 className="text-xl font-bold tracking-tight text-white">
+                {revealStage === 1
+                  ? "Reading your 2026 chapters..."
+                  : revealStage === 2
+                  ? "Ranking your top worlds & streak..."
+                  : "Warming up your AI-Wrapped..."}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRevealStage(0)}
+              className="rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 font-mono text-[11px] text-zinc-300 hover:text-white"
+            >
+              Skip intro
+            </button>
+          </div>
+        )}
+
+        {activeTab === "wrapped" && revealStage === 0 && (
           <WrappedDeck
             report={wrappedReport}
             loading={generatingWrapped}

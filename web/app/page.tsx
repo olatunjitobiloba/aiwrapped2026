@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { ChromaShaderCanvas } from "@/components/chroma-shader-canvas";
 import { HeroWrappedStage } from "@/components/hero-wrapped-stage";
 import { ProviderDock } from "@/components/provider-dock";
@@ -19,13 +20,8 @@ export default function HomePage() {
       <div className="relative z-10 mx-auto max-w-[1280px] px-5 py-6 sm:px-10 sm:py-8">
         {/* Clean Monochrome Nav */}
         <header className="flex items-center justify-between border-b border-white/[0.08] pb-5">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-white">
-              AIwrapped
-            </span>
-            <span className="hidden sm:inline font-mono text-[11px] text-zinc-500">
-              / 2026
-            </span>
+          <Link href="/" className="flex items-center">
+            <BrandLogo />
           </Link>
 
           <Link

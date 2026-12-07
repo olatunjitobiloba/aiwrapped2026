@@ -26,11 +26,11 @@ class WrappedAudioEngine {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 540;
+    filter.frequency.value = 1150;
 
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.045, this.ctx.currentTime + 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.14, this.ctx.currentTime + 0.35);
 
     filter.connect(gain);
     gain.connect(this.ctx.destination);
@@ -47,6 +47,7 @@ class WrappedAudioEngine {
       return osc;
     });
     this.playing = true;
+    this.chime();
   }
 
   chime(): void {
@@ -57,7 +58,7 @@ class WrappedAudioEngine {
     const notes = [440, 523.25, 659.25, 783.99];
     osc.type = "sine";
     osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], now);
-    g.gain.setValueAtTime(0.035, now);
+    g.gain.setValueAtTime(0.11, now);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
     osc.connect(g);
     g.connect(this.ctx.destination);
