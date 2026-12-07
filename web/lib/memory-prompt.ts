@@ -6,7 +6,7 @@ import {
   type SeasonalEra,
   type WrappedReportPayload,
 } from "./types";
-import { isMissingMonthTopic } from "./month-sanitizer";
+import { isMissingMonthTopic, sanitizeMemoryTree } from "./month-sanitizer";
 import {
   classifyPersona,
   classifyPromptStyle,
@@ -453,7 +453,7 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     created_at: new Date().toISOString(),
   };
 
-  return { account, insights };
+  return sanitizeMemoryTree({ account, insights });
 }
 
 const SIDEBAR_MONTH_MAP: Array<{ re: RegExp; monthIdx: number; label: string }> = [
@@ -540,7 +540,7 @@ export function parseSidebarTranscript(
   const displayName =
     providerId === "claude" ? "Claude" : providerId === "gemini" ? "Gemini" : "ChatGPT";
 
-  return {
+  return sanitizeMemoryTree({
     account: {
       id: crypto.randomUUID(),
       user_id: "sidebar",
@@ -564,5 +564,5 @@ export function parseSidebarTranscript(
       seasonal_eras: seasonalEras,
       first_seen_label: monthlyTopics[0][0] || allTitles[allTitles.length - 1],
     },
-  };
+  });
 }

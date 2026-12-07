@@ -17,7 +17,7 @@ import {
   scoreFriendChemistry,
   type FriendChallengePayload,
 } from "@/lib/invite-challenge";
-import { isMissingMonthTopic } from "@/lib/month-sanitizer";
+import { isMissingMonthTopic, sanitizeMemoryTree } from "@/lib/month-sanitizer";
 import {
   PROVIDERS,
   isPaidOnlyProvider,
@@ -46,7 +46,7 @@ import { BrandLogo } from "./brand-logo";
 
 type TabId = "accounts" | "wrapped";
 
-const STORAGE_ACCOUNTS_KEY = "aiwrapped_local_accounts_v1";
+const STORAGE_ACCOUNTS_KEY = "aiwrapped_local_accounts_v2";
 const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v3";
 
 function buildLocalWrappedReport(
@@ -1000,8 +1000,10 @@ export function SyncWrapWorkspace() {
         return;
       }
 
-      // Load local no-login state first with safe array validation
-      const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
+      // Load local no-login state first with safe array validation + deep sanitization
+      const localAccountsRaw =
+        localStorage.getItem(STORAGE_ACCOUNTS_KEY) ||
+        localStorage.getItem("aiwrapped_local_accounts_v1");
       const localWrappedRaw =
         localStorage.getItem(STORAGE_WRAPPED_KEY) ||
         localStorage.getItem("aiwrapped_local_report_v2") ||
@@ -1010,16 +1012,18 @@ export function SyncWrapWorkspace() {
       if (localAccountsRaw) {
         const parsedAcc = JSON.parse(localAccountsRaw);
         if (Array.isArray(parsedAcc)) {
-          loadedAccounts = parsedAcc
-            .filter(
-              (a): a is AIAccount =>
-                Boolean(a && typeof a.id === "string" && typeof a.account_label === "string")
-            )
-            .map((a) =>
-              isPaidOnlyProvider(a.provider) && a.tier === "free"
-                ? { ...a, tier: "paid" as TierType }
-                : a
-            );
+          loadedAccounts = sanitizeMemoryTree(
+            parsedAcc
+              .filter(
+                (a): a is AIAccount =>
+                  Boolean(a && typeof a.id === "string" && typeof a.account_label === "string")
+              )
+              .map((a) =>
+                isPaidOnlyProvider(a.provider) && a.tier === "free"
+                  ? { ...a, tier: "paid" as TierType }
+                  : a
+              )
+          );
         }
       }
       setAccounts(loadedAccounts);
@@ -1028,7 +1032,9 @@ export function SyncWrapWorkspace() {
         localStorage.removeItem(STORAGE_WRAPPED_KEY);
         setWrappedReport(null);
       } else if (localWrappedRaw) {
-        const parsedReport = JSON.parse(localWrappedRaw) as WrappedReportPayload;
+        const parsedReport = sanitizeMemoryTree(
+          JSON.parse(localWrappedRaw) as WrappedReportPayload
+        );
         if (parsedReport && typeof parsedReport.headline === "string") {
           const refreshed = buildLocalWrappedReport(
             loadedAccounts,
@@ -1208,7 +1214,7 @@ export function SyncWrapWorkspace() {
         : realInsights;
 
       if (nextInsights) {
-        setRealInsights(nextInsights);
+        setRealInsights(sanitizeMemoryTree(nextInsights));
       }
 
       setAccounts(nextAccounts);
