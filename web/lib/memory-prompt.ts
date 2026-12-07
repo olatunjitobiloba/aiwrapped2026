@@ -20,11 +20,10 @@ import {
 
 export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think step by step and do a deep, honest, full-year audit of EVERY conversation, saved memory, custom instruction, and project we shared from January 1 to December 7, 2026 (NOT just the last 2 weeks).
 
-SEARCH FIRST (CRITICAL):
-USE YOUR CHAT HISTORY / PAST CONVERSATIONS SEARCH TOOL AT LEAST 4 SEPARATE TIMES before writing JSON:
-- Search early-year topics (courses, exams, setup, career, code, writing, or projects) to uncover January, February, and March chats.
-- Search mid-year (May-Aug) and late-year (Sep-Dec) separately.
-You may write a brief 4-line Q1-Q4 search scratchpad first, then output ONE final \`\`\`json code block.
+RETRIEVAL INSTRUCTIONS (CRITICAL):
+- Scan EVERY \`[2026-MM-DD]\` timestamped entry in your Saved Memories / Model Set Context from \`[2026-01-...]\` to \`[2026-12-...]\`, Custom Instructions, Project memories, and your recent conversation buffer.
+- If you are Claude or Gemini with an active past-chat search tool, run separate searches for early-year (Jan-Mar), mid-year (May-Aug), and late-year (Sep-Dec) topics.
+You may write a brief 4-line Q1-Q4 scratchpad first, then output ONE final \`\`\`json code block.
 
 VIBE & VOICE (CRITICAL):
 Write this like two close friends flipping through a 2026 Time Machine / Rewind together, NOT a stiff coworker performance review! I treated you like a daily companion and confidant, so make "throwback_memories" and highlights sound warm, funny, nostalgic, and ultra-personal ("Remember when we...", "Be honest, did you ever finish...", "Our wildest midnight rabbit hole...").
@@ -32,9 +31,9 @@ Write this like two close friends flipping through a 2026 Time Machine / Rewind 
 ACCURACY RULES:
 1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (e.g. "Irukandji"). Never alter spellings.
 2. COUNT REAL VOLUME ACCURATELY: Do NOT guess low numbers or leave "estimated_chats" or "estimated_questions" at 0! Count ALL 2026 conversations across every month (usually 150-400+ threads for active users) and multiply by realistic user turns per thread (typically 10-20 user messages per thread -> often 1,500-4,500+ total questions). Set "history_coverage" to "FULL_YEAR" if you searched all of 2026, or "RECENT_ONLY" if you can only see recent weeks.
-3. STRICT CALENDAR SEASONS & MONTHLY SLOTS (NEVER MIX OR SKIP MONTHS):
+3. STRICT CALENDAR SEASONS & MONTHLY SLOTS (NEVER MIX OR INVENT):
    - Fill EVERY month in each season separately inside "months":
-     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if you cannot see that month in your memory/search results, write "Outside memory window" instead of guessing). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
+     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively. If no \`[2026-MM-DD]\` memory or chat is visible for a specific month, set that month to "" (empty string). NEVER write "Outside memory window", "Out of context window", "No chats", "Light chats", or any placeholder phrase, and NEVER let a busy February replace Jan or Mar.
      * Q2 ("Apr", "May", "Jun"): ONLY Apr, May, Jun topics (internships, courses, labs, projects).
      * Q3 ("Jul", "Aug", "Sep"): ONLY Jul, Aug, Sep topics.
      * Q4 ("Oct", "Nov", "Dec"): ONLY Oct, Nov, Dec topics (do NOT guess December as peak month unless December genuinely beats every earlier month).
@@ -246,13 +245,15 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
 
   const lifeCategories: LifeCategoryShowcase[] = normalizeLifeCategories(rawCategoriesInput);
 
-  // Parse 4 seasonal quarters strictly chronologically with explicit 3-month slots
+  // Parse 4 seasonal quarters strictly chronologically with explicit verified-only month slots
   const QUARTER_SLOTS: Record<"Q1" | "Q2" | "Q3" | "Q4", [string, string, string]> = {
     Q1: ["Jan", "Feb", "Mar"],
     Q2: ["Apr", "May", "Jun"],
     Q3: ["Jul", "Aug", "Sep"],
     Q4: ["Oct", "Nov", "Dec"],
   };
+  const MISSING_MONTH_RE =
+    /outside memory|context window|memory window|out of context|no chats|light chats|quiet month|cannot see|not visible|no record/i;
   const rawEras = Array.isArray(obj.quarterly_eras) ? obj.quarterly_eras : [];
   const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q) => {
     const match = rawEras.find(
@@ -269,28 +270,24 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
         : null;
 
     const slots = QUARTER_SLOTS[q];
-    const monthBreakdown = slots.map((mName, mIdx) => {
-      const candidate =
-        monthsMap?.[mName] ??
-        monthsMap?.[mName.toLowerCase()] ??
-        (mIdx === 1 ? match?.focus ?? match?.highlight : "");
-      const cleaned = cleanTag(candidate, 8, 56);
-      const safeTopic =
-        /^light chats$/i.test(cleaned) ? "No chats that month" : cleaned;
-      return {
-        month: mName,
-        topic:
-          safeTopic ||
-          (mIdx === 0 && match?.focus
-            ? cleanTag(match.focus, 8, 56)
-            : "No chats that month"),
-      };
-    });
+    const monthBreakdown = slots
+      .map((mName, mIdx) => {
+        const candidate =
+          monthsMap?.[mName] ??
+          monthsMap?.[mName.toLowerCase()] ??
+          (mIdx === 1 ? match?.focus ?? match?.highlight : "");
+        const cleaned = cleanTag(candidate, 8, 56);
+        if (!cleaned || MISSING_MONTH_RE.test(cleaned)) return null;
+        return { month: mName, topic: cleaned };
+      })
+      .filter((item): item is { month: string; topic: string } => item !== null);
 
+    const rawFocus = cleanTag(match?.focus || match?.highlight, 10, 68);
+    const safeFocus = rawFocus && !MISSING_MONTH_RE.test(rawFocus) ? rawFocus : "";
     const firstPopulated =
-      cleanTag(match?.focus || match?.highlight, 10, 68) ||
-      monthBreakdown.find((m) => m.topic !== "No chats that month")?.topic ||
-      (q === "Q1" ? "Getting started in early 2026" : "Regular conversations");
+      safeFocus ||
+      monthBreakdown[0]?.topic ||
+      (q === "Q1" ? "Picked up momentum in later months" : "Active conversations");
 
     return {
       quarter: q,
@@ -530,10 +527,12 @@ export function parseSidebarTranscript(
     months: QUARTER_MONTHS[q],
     headline_category: monthlyTopics[months[0].idx][0] || monthlyTopics[months[1].idx][0] || "Sidebar History",
     highlight: monthlyTopics[months[0].idx][0] || monthlyTopics[months[1].idx][0] || "Active chats",
-    month_breakdown: months.map((m) => ({
-      month: m.label,
-      topic: monthlyTopics[m.idx][0] || (monthlyActivity[m.idx] > 0 ? "Active chats" : "Outside memory window"),
-    })),
+    month_breakdown: months
+      .map((m) => {
+        const topic = monthlyTopics[m.idx][0] || (monthlyActivity[m.idx] > 0 ? "Active chats" : "");
+        return topic ? { month: m.label, topic } : null;
+      })
+      .filter((item): item is { month: string; topic: string } => item !== null),
   }));
 
   const displayName =

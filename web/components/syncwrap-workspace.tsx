@@ -228,20 +228,19 @@ function buildLocalWrappedReport(
     realInsights?.seasonal_eras && realInsights.seasonal_eras.length === 4
       ? realInsights.seasonal_eras.map((era) => {
           const slots = QUARTER_MONTH_NAMES[era.quarter] ?? ["Jan", "Feb", "Mar"];
+          const MISSING_MONTH_RE =
+            /outside memory|context window|memory window|out of context|no chats|light chats|quiet month|cannot see|not visible|no record/i;
           const rawBreakdown =
-            era.month_breakdown && era.month_breakdown.length === 3
+            era.month_breakdown && era.month_breakdown.length > 0
               ? era.month_breakdown
               : [
                   { month: slots[0], topic: era.headline_category || "Early focus" },
                   { month: slots[1], topic: era.highlight || "Mid-season chats" },
                   { month: slots[2], topic: "Follow-ups & deep dives" },
                 ];
-          const breakdown = rawBreakdown.map((item) => ({
-            ...item,
-            topic: /^light chats$/i.test(item.topic.trim())
-              ? "No chats that month"
-              : item.topic,
-          }));
+          const breakdown = rawBreakdown.filter(
+            (item) => item.topic.trim() && !MISSING_MONTH_RE.test(item.topic.trim())
+          );
           return {
             ...era,
             months: FULL_QUARTER_MONTHS[era.quarter] ?? era.months,
