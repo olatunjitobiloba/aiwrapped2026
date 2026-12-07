@@ -48,10 +48,9 @@ export default function HomePage() {
               See your AIwrapped from Any AI.
             </h1>
 
-            <p className="max-w-[48ch] text-base leading-relaxed text-zinc-400">
-              Copy one prompt, paste it into ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code,
-              or Cursor, and paste the reply back. Get your 9:16 story card in seconds with no
-              login.
+            <p className="max-w-[44ch] text-base leading-relaxed text-zinc-400">
+              Copy one prompt, paste it into any AI you use, and paste the reply back. Get your
+              2026 story in seconds with no login.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">

@@ -70,10 +70,10 @@ function buildLocalWrappedReport(
   const archetype =
     realInsights?.archetype ||
     (codingAgents.length >= 2 && mode === "technical"
-      ? "The Multi-Agent Builder"
+      ? "Multi-Agent Builder"
       : accounts.length >= 3
-      ? "The Curious Explorer"
-      : "The Focused Thinker");
+      ? "Curious Explorer"
+      : "Focused Thinker");
 
   const topPurposes =
     realInsights?.top_purposes?.length
@@ -91,9 +91,7 @@ function buildLocalWrappedReport(
           { label: "Everyday Quick Answers", pct: 10 },
         ];
 
-  const peakWindow =
-    realInsights?.golden_hour ||
-    (mode === "technical" ? "10:30 PM to 1:00 AM" : "8:00 PM to 10:30 PM");
+  const peakWindow = realInsights?.golden_hour || "11:15 PM";
   const longestStreakDays =
     realInsights?.longest_streak_days ||
     Math.min(45, Math.max(7, Math.round(totalSessions / 2) + 5));
@@ -101,21 +99,21 @@ function buildLocalWrappedReport(
   const biggestDay = realInsights?.biggest_day || "October 14";
   const overusedPhrase = realInsights?.overused_phrase || "Make it simpler";
   const repeatedCorrection =
-    realInsights?.repeated_correction || "No, that's not what I meant";
+    realInsights?.repeated_correction || "Keep it shorter";
   const timeMachine =
     realInsights?.time_machine ||
-    "A year ago: quick one-off questions. Now: running multi-step projects end to end.";
+    "Jan: quick questions. Dec: shipping full projects.";
   const bookTitle =
     realInsights?.book_title ||
-    "Hours Spent Building Things That Were Supposed to Save Me Hours";
-  const clubName = realInsights?.club_name || "Late Night Builders Club";
+    "One More Prompt Before Bed";
+  const clubName = realInsights?.club_name || "2 AM Builders Club";
   const discography = realInsights?.discography?.length
     ? realInsights.discography
-    : ["AIwrapped 2026", "Personal workflows", "Daily learning notes"];
+    : ["AIwrapped 2026", "Daily workflows", "Study notes"];
   const abandonedProject =
-    realInsights?.abandoned_project || "That one weekend automation you swore you'd finish";
+    realInsights?.abandoned_project || "Weekend Automation App";
 
-  const latestBedtime = realInsights?.latest_bedtime || "02:18 AM";
+  const latestBedtime = realInsights?.latest_bedtime || "2:18 AM";
   const correctionCount = realInsights?.correction_count ?? Math.max(8, Math.round(totalPrompts * 0.09));
   const topPhrases = realInsights?.top_phrases?.length
     ? realInsights.top_phrases
@@ -178,15 +176,19 @@ function buildLocalWrappedReport(
 
   const spendSummaryLine =
     totalSpendUsd > 0
-      ? `$${totalSpendUsd} spent across ${totalPaidMonths} paid month(s) and ${totalFreeMonths} free month(s).`
-      : `${freeAccountsCount} Free account(s) and ${paidAccountsCount} Paid account(s) connected.`;
+      ? `$${totalSpendUsd} across ${totalPaidMonths} paid mo and ${totalFreeMonths} free mo.`
+      : `${freeAccountsCount} Free and ${paidAccountsCount} Paid AI account(s).`;
+
+  const displayTally = totalPrompts > 0 ? totalPrompts : Math.max(420, accounts.length * 380);
+  const displayHours = totalPrompts > 0 ? hoursSaved : Number((displayTally * 0.08).toFixed(1));
+  const tallyUnit = totalPrompts > 0 ? "questions & turns" : "estimated turns";
 
   return {
     period_label: "2026 AIwrapped",
     mode,
     archetype,
     archetype_tagline:
-      "You use different AI accounts for what they do best: learning, writing, and building.",
+      "You match each AI to what you need most: learning, writing, and building.",
     headline: `2026 AIwrapped: ${archetype}`,
     top_provider: topProvider,
     top_tier: topTier,
@@ -220,70 +222,89 @@ function buildLocalWrappedReport(
     coding_agents: codingAgents,
     slides: [
       {
+        id: "intro_2026",
+        kind: "title_2026",
+        title: "01 · 2026 AIwrapped",
+        setupLine: "Your year with AI",
+        stat: "2026",
+        subtitle: `${accounts.length} AI${accounts.length === 1 ? "" : "s"} in one story`,
+        detail: `Top AI: ${topProvider}`,
+        accent: "indigo",
+      },
+      {
+        id: "counter",
+        kind: "escalating_counter",
+        counterTarget: displayTally,
+        counterUnit: tallyUnit,
+        title: "02 · Total Tally",
+        setupLine: "You talked to AI a lot",
+        stat: String(displayTally),
+        subtitle: `About ${displayHours} hours saved`,
+        detail: `Peak month: ${peakMonth}`,
+        accent: "violet",
+      },
+      {
         id: "archetype",
-        title: "01 · Your 2026 AI Persona",
-        setupLine: "We looked at how you leaned on AI all year...",
+        kind: "standard",
+        title: "03 · Your AI Persona",
+        setupLine: "How you used AI all year",
         stat: archetype,
-        subtitle: `Welcome to the ${clubName}.`,
-        detail: `${accounts.length} AI account(s) connected`,
+        subtitle: clubName,
+        detail: `Peak at ${peakWindow}`,
         accent: "indigo",
       },
       {
         id: "top_ai",
-        title: "02 · Golden Hour & Latest Bedtime",
-        setupLine: "One AI showed up more than any other...",
+        kind: "standard",
+        title: "04 · Late Night Rhythm",
+        setupLine: "Your number one go-to",
         stat: topProvider,
-        subtitle: `Peak at ${peakWindow} on ${favoriteDay}s. Latest late-night chat: ${latestBedtime}.`,
-        detail: tierMixDetail,
+        subtitle: `Most active ${favoriteDay}s at ${peakWindow}`,
+        detail: `Latest chat: ${latestBedtime}`,
         accent: "violet",
       },
       {
         id: "phrases",
-        title: "03 · Your Top Habit",
-        setupLine: "You didn't just ask once and leave...",
+        kind: "standard",
+        title: "05 · Signature Habit",
+        setupLine: "The line you typed most",
         stat: `"${topPhrases[0]}"`,
-        subtitle: `Top 3: ${topPhrases.join(", ")}. You corrected AI ${correctionCount} times.`,
-        detail: `Peak month: ${peakMonth}`,
+        subtitle: `Also: ${topPhrases.slice(1, 3).join(" · ")}`,
+        detail: `${correctionCount} course corrections`,
         accent: "emerald",
       },
       {
-        id: "time_machine",
-        title: "04 · Time Machine",
-        setupLine: "Compare January you to today...",
-        stat: "Then vs. Now",
-        subtitle: timeMachine,
-        detail: `${longestStreakDays}-day longest streak`,
-        accent: "amber",
-      },
-      {
-        id: "discography",
-        title: "05 · Most Ambitious Side Project",
-        setupLine: "Every builder has at least one...",
-        stat: abandonedProject,
-        subtitle: `Things you worked on: ${discography.join(", ")}.`,
-        detail: `${discography.length} highlights from this year`,
+        id: "trading_cards",
+        kind: "trading_cards",
+        title: "06 · Top 5 Pack",
+        setupLine: "Tap card to flip",
+        stat: "Your Top 5",
+        subtitle: "Swipe or tap arrows to browse",
+        detail: "2026 Trading Card Pack",
         accent: "indigo",
       },
       {
-        id: "tier_split",
-        title: "06 · Free vs Paid Mix",
-        setupLine: "How you balanced free and paid plans...",
-        stat: tierMixStat,
-        subtitle: spendSummaryLine,
-        detail: `${accounts.length} AI account(s) tracked`,
-        accent: "violet",
+        id: "time_machine",
+        kind: "standard",
+        title: "07 · Time Machine",
+        setupLine: `Side quest: ${abandonedProject}`,
+        stat: "Then vs Now",
+        subtitle: timeMachine,
+        detail: `${longestStreakDays}-day streak`,
+        accent: "amber",
       },
       {
         id: "collage",
-        title: "07 · 2026 Summary Poster",
-        setupLine: "If your 2026 AI life were a book title...",
+        kind: "standard",
+        title: "08 · Your 2026 Book",
+        setupLine: "If 2026 were a book",
         stat: `"${bookTitle}"`,
-        subtitle: `${archetype} · Top AI: ${topProvider}`,
-        detail: "Tap Share this story to save your 9:16 PNG",
+        subtitle: `${archetype} · ${topProvider}`,
+        detail: "Tap Share this story below",
         accent: "amber",
       },
     ],
-    share_card_text: `My 2026 AIwrapped\nBook Title: "${bookTitle}"\nPersona: ${archetype} (${clubName})\nTop AI: ${topProvider} | Peak Month: ${peakMonth}\n${totalPrompts} questions | about ${hoursSaved} hrs saved${totalSpendUsd > 0 ? ` | $${totalSpendUsd} spent` : ""}`,
+    share_card_text: `My 2026 AIwrapped\nBook: "${bookTitle}"\nPersona: ${archetype} (${clubName})\nTop AI: ${topProvider} | Peak: ${peakMonth}`,
   };
 }
 
@@ -304,6 +325,114 @@ export function SyncWrapWorkspace() {
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
 
+  const activateDemoStory = useCallback(() => {
+    setErrorMsg(null);
+    const demoAccounts: AIAccount[] = [
+      {
+        id: "demo-1",
+        user_id: "demo",
+        provider: "chatgpt",
+        surface: "chat",
+        tier: "paid",
+        paid_months: 3,
+        account_label: "ChatGPT",
+        sessions_count: 68,
+        prompts_count: 540,
+        tokens_estimated: 226800,
+        context_budget_tokens: 64000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "demo-2",
+        user_id: "demo",
+        provider: "claude",
+        surface: "chat",
+        tier: "free",
+        paid_months: 0,
+        account_label: "Claude",
+        sessions_count: 42,
+        prompts_count: 315,
+        tokens_estimated: 132300,
+        context_budget_tokens: 6000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "demo-3",
+        user_id: "demo",
+        provider: "claude_code",
+        surface: "coding_agent",
+        tier: "paid",
+        paid_months: 4,
+        account_label: "Claude Code",
+        sessions_count: 34,
+        prompts_count: 240,
+        tokens_estimated: 100800,
+        context_budget_tokens: 24000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "demo-4",
+        user_id: "demo",
+        provider: "gemini",
+        surface: "chat",
+        tier: "free",
+        paid_months: 0,
+        account_label: "Gemini",
+        sessions_count: 25,
+        prompts_count: 165,
+        tokens_estimated: 69300,
+        context_budget_tokens: 32000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "demo-5",
+        user_id: "demo",
+        provider: "deepseek",
+        surface: "chat",
+        tier: "free",
+        paid_months: 0,
+        account_label: "DeepSeek",
+        sessions_count: 14,
+        prompts_count: 92,
+        tokens_estimated: 38640,
+        context_budget_tokens: 32000,
+        sync_enabled: true,
+        last_synced_at: null,
+        created_at: new Date().toISOString(),
+      },
+    ];
+    const demoInsights: Partial<WrappedReportPayload> = {
+      archetype: "Midnight Builder",
+      club_name: "2 AM Ship Club",
+      golden_hour: "11:15 PM",
+      latest_bedtime: "2:41 AM",
+      favorite_day: "Thursday",
+      biggest_day: "October 14",
+      peak_month: "October",
+      correction_count: 37,
+      top_phrases: ["make it simpler", "step by step", "fix this bug"],
+      overused_phrase: "make it simpler",
+      repeated_correction: "Keep it shorter",
+      abandoned_project: "Weekend Tax Bot",
+      book_title: "One More Prompt Before Bed",
+      time_machine: "Jan: quick questions. Dec: shipping full apps.",
+      discography: ["AIwrapped 2026", "Newsletter Tool", "Study Flashcards"],
+    };
+    setAccounts(demoAccounts);
+    setRealInsights(demoInsights);
+    setWrappedReport(buildLocalWrappedReport(demoAccounts, "everyday", demoInsights));
+    setActiveTab("wrapped");
+    setLoading(false);
+  }, []);
+
   const loadWorkspace = useCallback(async () => {
     setErrorMsg(null);
     try {
@@ -312,75 +441,7 @@ export function SyncWrapWorkspace() {
         new URLSearchParams(window.location.search).get("demo") === "1";
 
       if (isDemo) {
-        const demoAccounts: AIAccount[] = [
-          {
-            id: "demo-1",
-            user_id: "demo",
-            provider: "chatgpt",
-            surface: "chat",
-            tier: "paid",
-            paid_months: 3,
-            account_label: "ChatGPT (demo@gmail.com)",
-            sessions_count: 68,
-            prompts_count: 540,
-            tokens_estimated: 226800,
-            context_budget_tokens: 64000,
-            sync_enabled: true,
-            last_synced_at: null,
-            created_at: new Date().toISOString(),
-          },
-          {
-            id: "demo-2",
-            user_id: "demo",
-            provider: "claude",
-            surface: "chat",
-            tier: "free",
-            paid_months: 0,
-            account_label: "Claude (demo.dev@gmail.com)",
-            sessions_count: 42,
-            prompts_count: 315,
-            tokens_estimated: 132300,
-            context_budget_tokens: 6000,
-            sync_enabled: true,
-            last_synced_at: null,
-            created_at: new Date().toISOString(),
-          },
-          {
-            id: "demo-3",
-            user_id: "demo",
-            provider: "gemini",
-            surface: "chat",
-            tier: "free",
-            paid_months: 0,
-            account_label: "Gemini (demo@gmail.com)",
-            sessions_count: 25,
-            prompts_count: 165,
-            tokens_estimated: 69300,
-            context_budget_tokens: 32000,
-            sync_enabled: true,
-            last_synced_at: null,
-            created_at: new Date().toISOString(),
-          },
-        ];
-        const demoInsights: Partial<WrappedReportPayload> = {
-          golden_hour: "11:15 PM",
-          latest_bedtime: "02:41 AM",
-          favorite_day: "Thursday",
-          biggest_day: "October 14",
-          correction_count: 37,
-          top_phrases: ["make it simpler", "step by step", "try again"],
-          overused_phrase: "make it simpler",
-          repeated_correction: "no, that's not what I meant",
-          abandoned_project: "Weekend Crypto Tax Bot",
-          book_title: "Hours Spent Building Things That Were Supposed to Save Me Hours",
-          club_name: "2 AM Builders Club",
-          discography: ["AIwrapped 2026", "Newsletter Summarizer", "Study Flashcards"],
-        };
-        setAccounts(demoAccounts);
-        setRealInsights(demoInsights);
-        setWrappedReport(buildLocalWrappedReport(demoAccounts, "everyday", demoInsights));
-        setActiveTab("wrapped");
-        setLoading(false);
+        activateDemoStory();
         return;
       }
 
@@ -485,6 +546,7 @@ export function SyncWrapWorkspace() {
 
   const handleMergeSyncedAccounts = useCallback(
     (syncedAccounts: AIAccount[], insights?: Partial<WrappedReportPayload>) => {
+      setErrorMsg(null);
       const mergedMap = new Map<string, AIAccount>();
       for (const existing of accounts) {
         const key = `${existing.provider}::${existing.email_address || existing.account_label}`;
@@ -517,7 +579,7 @@ export function SyncWrapWorkspace() {
     if (accounts.length === 0) {
       setWrappedReport(null);
       localStorage.removeItem(STORAGE_WRAPPED_KEY);
-      setErrorMsg("Add at least one email and AI service first to generate your AIwrapped.");
+      setErrorMsg("Paste your AI's reply below first, or tap Preview demo.");
       setActiveTab("accounts");
       return;
     }
@@ -614,9 +676,20 @@ export function SyncWrapWorkspace() {
 
       <div className="relative z-10 mx-auto max-w-[1280px] px-4 py-8 sm:px-8 space-y-8">
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>{errorMsg}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+            {accounts.length === 0 && (
+              <button
+                type="button"
+                onClick={activateDemoStory}
+                className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
+              >
+                Preview demo
+              </button>
+            )}
           </div>
         )}
 
@@ -628,7 +701,10 @@ export function SyncWrapWorkspace() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setErrorMsg(null);
+                  setActiveTab(tab.id);
+                }}
                 className={`relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                   active ? "text-[#0D0D0F]" : "text-zinc-400 hover:text-white"
                 }`}
@@ -652,6 +728,7 @@ export function SyncWrapWorkspace() {
             accounts={accounts}
             onMergeSyncedAccounts={handleMergeSyncedAccounts}
             onDeleteAccount={handleDeleteAccount}
+            onPreviewDemo={activateDemoStory}
             busy={busy}
           />
         )}
@@ -661,6 +738,7 @@ export function SyncWrapWorkspace() {
             report={wrappedReport}
             loading={generatingWrapped}
             onGenerate={handleGenerateWrapped}
+            onPreviewDemo={activateDemoStory}
             hasAccounts={accounts.length > 0}
           />
         )}

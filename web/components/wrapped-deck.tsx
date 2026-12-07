@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Share2,
@@ -13,24 +13,29 @@ import {
   Pause,
   Play,
   Receipt,
+  ArrowDown,
 } from "lucide-react";
 import type { WrappedReportPayload } from "@/lib/types";
 import { springFluid, springSnappy } from "@/lib/motion";
-import { ChromaShaderCanvas } from "./chroma-shader-canvas";
+import { ChromaShaderCanvas, type ChromaFraming } from "./chroma-shader-canvas";
 import {
-  KineticHeadline,
+  ChromaTitle2026,
+  EscalatingCounterSlide,
+  KineticChars,
   KineticStat,
   MonthlyReceiptBars,
+  TradingCardPackSlide,
 } from "./wrapped-motion-layers";
 
 interface WrappedDeckProps {
   report: WrappedReportPayload | null;
   loading: boolean;
   onGenerate: () => void;
+  onPreviewDemo?: () => void;
   hasAccounts: boolean;
 }
 
-const SLIDE_DURATION_MS = 6500;
+const SLIDE_DURATION_MS = 7500;
 
 async function captureStoryPngBlob(
   report: WrappedReportPayload,
@@ -136,8 +141,15 @@ async function captureStoryPngBlob(
   });
 }
 
-export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: WrappedDeckProps) {
+export function WrappedDeck({
+  report,
+  loading,
+  onGenerate,
+  onPreviewDemo,
+  hasAccounts,
+}: WrappedDeckProps) {
   const [slideIdx, setSlideIdx] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [autoPlay, setAutoPlay] = useState(true);
   const [isHolding, setIsHolding] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -145,13 +157,22 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
 
   const shaderCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const holdStartRef = useRef<number>(0);
+  const pointerStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const wheelLockRef = useRef<number>(0);
 
   const slides = report?.slides ?? [];
-  const isPlaying = autoPlay && !isHolding;
+  const activeKind = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))]?.kind;
+  const isPlaying = autoPlay && !isHolding && activeKind !== "trading_cards";
+
+  useEffect(() => {
+    setSlideIdx(0);
+    setDirection(1);
+  }, [report?.headline]);
 
   useEffect(() => {
     if (!isPlaying || slides.length <= 1) return;
     const timer = setTimeout(() => {
+      setDirection(1);
       setSlideIdx((prev) => (prev + 1) % slides.length);
     }, SLIDE_DURATION_MS);
     return () => clearTimeout(timer);
@@ -175,23 +196,46 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
         <p className="mx-auto mt-1.5 max-w-md text-sm text-zinc-400">
           {hasAccounts
             ? "Play your 9:16 story across every AI you imported."
-            : "Paste a reply from any AI first, or click below to preview."}
+            : "Paste a reply from any AI first, or preview a demo story."}
         </p>
-        <motion.button
-          type="button"
-          onClick={onGenerate}
-          whileTap={{ scale: 0.98 }}
-          transition={springSnappy}
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
-        >
-          <Sparkles className="h-4 w-4" />
-          Generate AIwrapped
-        </motion.button>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {hasAccounts ? (
+            <motion.button
+              type="button"
+              onClick={onGenerate}
+              whileTap={{ scale: 0.98 }}
+              transition={springSnappy}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
+            >
+              <Sparkles className="h-4 w-4" />
+              Play AIwrapped
+            </motion.button>
+          ) : (
+            onPreviewDemo && (
+              <motion.button
+                type="button"
+                onClick={onPreviewDemo}
+                whileTap={{ scale: 0.98 }}
+                transition={springSnappy}
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0D0D0F] hover:bg-zinc-200 transition-colors"
+              >
+                <Sparkles className="h-4 w-4" />
+                Preview demo story
+              </motion.button>
+            )
+          )}
+        </div>
       </div>
     );
   }
 
   const activeSlide = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))];
+
+  function goToSlide(nextIdx: number, dir = 1) {
+    if (slides.length <= 1) return;
+    setDirection(dir);
+    setSlideIdx((nextIdx + slides.length) % slides.length);
+  }
 
   async function handleCopyCard() {
     if (!report) return;
@@ -232,28 +276,62 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
     }
   }
 
-  function handlePointerDown() {
+  function handlePointerDown(e: PointerEvent<HTMLDivElement>) {
     holdStartRef.current = Date.now();
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
     setIsHolding(true);
   }
 
   function handlePointerUp(e: PointerEvent<HTMLDivElement>) {
     const elapsed = Date.now() - holdStartRef.current;
+    const dx = e.clientX - pointerStartRef.current.x;
+    const dy = e.clientY - pointerStartRef.current.y;
     setIsHolding(false);
 
-    // Quick tap (< 220ms) navigates left 35% -> prev, right 65% -> next
-    if (elapsed < 220 && slides.length > 1) {
-      const target = e.target as HTMLElement;
-      if (target.closest("button")) return;
+    if (slides.length <= 1) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button")) return;
+
+    // Vertical swipe gesture (Spotify Wrapped style)
+    if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
+      if (dy < 0) {
+        goToSlide(slideIdx + 1, 1);
+      } else {
+        goToSlide(slideIdx - 1, -1);
+      }
+      return;
+    }
+
+    // Quick tap (< 240ms) navigates left 30% -> prev, right 70% -> next
+    if (elapsed < 240 && Math.abs(dx) < 18 && Math.abs(dy) < 18) {
       const rect = e.currentTarget.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
-      if (relX < 0.35) {
-        setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
+      if (relX < 0.3) {
+        goToSlide(slideIdx - 1, -1);
       } else {
-        setSlideIdx((prev) => (prev + 1) % slides.length);
+        goToSlide(slideIdx + 1, 1);
       }
     }
   }
+
+  function handleWheel(e: WheelEvent<HTMLDivElement>) {
+    if (Math.abs(e.deltaY) < 28 || slides.length <= 1) return;
+    const now = Date.now();
+    if (now - wheelLockRef.current < 480) return;
+    wheelLockRef.current = now;
+    if (e.deltaY > 0) {
+      goToSlide(slideIdx + 1, 1);
+    } else {
+      goToSlide(slideIdx - 1, -1);
+    }
+  }
+
+  const framing: ChromaFraming =
+    activeSlide?.kind === "title_2026" || activeSlide?.kind === "standard" && slideIdx === 2
+      ? "sonar"
+      : slideIdx === 4 || slideIdx === 7
+      ? "ring"
+      : "edges";
 
   const monthlyCounts = report.monthly_activity ?? [2, 3, 4, 3, 5, 4, 6, 5, 7, 9, 8, 6];
 
@@ -266,7 +344,7 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
             {report.headline}
           </h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Tap left or right on the story, or press and hold to pause.
+            Swipe up, tap Next, or press and hold to pause.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -300,18 +378,58 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
       {/* Locked 9:16 Spotify Wrapped 2026 Story Player */}
       {activeSlide && (
         <div
+          tabIndex={0}
+          onKeyDown={(ev) => {
+            if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+              ev.preventDefault();
+              goToSlide(slideIdx + 1, 1);
+            } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
+              ev.preventDefault();
+              goToSlide(slideIdx - 1, -1);
+            }
+          }}
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
           onPointerLeave={() => setIsHolding(false)}
-          className="relative mx-auto flex aspect-[9/16] w-full max-w-[400px] select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#161618] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer"
+          onWheel={handleWheel}
+          style={{ touchAction: "pan-x" }}
+          className="relative mx-auto flex aspect-[9/16] w-full max-w-[400px] select-none flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#161618] p-6 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)] cursor-pointer focus:outline-none"
         >
-          {/* Edge-Framing Chroma Waves (or Stadium Ring on slides 4 & 7) */}
+          {/* SVG Liquid Melt Transition Filter */}
+          <svg aria-hidden="true" className="absolute h-0 w-0">
+            <defs>
+              <filter id="ae-liquid-melt">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.018"
+                  numOctaves="2"
+                  result="noise"
+                />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" />
+              </filter>
+            </defs>
+          </svg>
+
+          {/* WebGL Sonar / Edge-Chroma / Stadium-Ring Canvas */}
           <ChromaShaderCanvas
             ref={shaderCanvasRef}
             provider={report.top_provider}
-            framing={slideIdx === 3 || slideIdx === 6 ? "ring" : "edges"}
+            framing={framing}
             paused={!isPlaying}
           />
+
+          {/* Pre-rendered Seamless Motion Loop layered on Opening "2026" Slide */}
+          {activeSlide.kind === "title_2026" && (
+            <video
+              src="/animations/ae-wrapped-loop.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 mix-blend-screen"
+            />
+          )}
 
           {/* Top Segmented Progress Bars */}
           <div className="relative z-10 space-y-3">
@@ -324,7 +442,7 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
                     key={s.id}
                     type="button"
                     aria-label={`Slide ${i + 1}: ${s.title}`}
-                    onClick={() => setSlideIdx(i)}
+                    onClick={() => goToSlide(i, i >= slideIdx ? 1 : -1)}
                     className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
                   >
                     {isPast && <span className="absolute inset-0 bg-white" />}
@@ -362,65 +480,106 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
             </div>
           </div>
 
-          {/* Centered Spotify Wrapped 2026 Choreographed Reveal */}
+          {/* Centered Spotify Wrapped 2026 Choreographed Slide Content with Liquid Melt Switch */}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="relative z-10 my-auto space-y-4 py-8 text-center"
+              initial={{
+                opacity: 0,
+                y: direction >= 0 ? 32 : -32,
+                filter: "blur(5px)",
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                filter: "blur(0px)",
+              }}
+              exit={{
+                opacity: 0,
+                y: direction >= 0 ? -32 : 32,
+                filter: "blur(5px)",
+              }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 my-auto py-3"
             >
-              {/* Beat 1 (t = 0s): Setup Line */}
-              <motion.p
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-                className="text-sm font-medium text-zinc-300 leading-snug"
-              >
-                {activeSlide.setupLine || "Here is what your year looked like"}
-              </motion.p>
+              {activeSlide.kind === "title_2026" ? (
+                <ChromaTitle2026
+                  setupLine={activeSlide.setupLine}
+                  subtitle={activeSlide.subtitle}
+                  detail={activeSlide.detail}
+                />
+              ) : activeSlide.kind === "escalating_counter" ? (
+                <EscalatingCounterSlide
+                  target={activeSlide.counterTarget ?? 1200}
+                  unit={activeSlide.counterUnit ?? "questions & turns"}
+                  subtitle={activeSlide.subtitle}
+                  detail={activeSlide.detail}
+                />
+              ) : activeSlide.kind === "trading_cards" ? (
+                <TradingCardPackSlide
+                  report={report}
+                  onInteract={() => setAutoPlay(false)}
+                />
+              ) : (
+                <div className="space-y-4 text-center py-4">
+                  <motion.p
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28 }}
+                    className="text-sm font-medium text-zinc-300 leading-snug"
+                  >
+                    {activeSlide.setupLine || "Your 2026 AI story"}
+                  </motion.p>
 
-              {/* Beat 2 (t = 0.42s): Hard Centered Stat Reveal */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.94, y: 14 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ delay: 0.42, ...springFluid }}
-                className="text-[clamp(2rem,8vw,2.9rem)] font-bold tracking-[-0.035em] leading-[1.03] tabular-nums text-white"
-              >
-                {/^\d/.test(activeSlide.stat) ? (
-                  <KineticStat value={activeSlide.stat} />
-                ) : (
-                  <KineticHeadline text={activeSlide.stat} />
-                )}
-              </motion.div>
+                  <div className="text-[clamp(1.9rem,7.8vw,2.75rem)] font-bold tracking-[-0.035em] leading-[1.04] tabular-nums text-white">
+                    {/^\d/.test(activeSlide.stat) ? (
+                      <KineticStat value={activeSlide.stat} />
+                    ) : (
+                      <KineticChars text={activeSlide.stat} />
+                    )}
+                  </div>
 
-              {/* Beat 3 (t = 0.82s): Punchline & Detail */}
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.82, duration: 0.35 }}
-                className="mx-auto max-w-[30ch] text-sm text-zinc-300 leading-relaxed"
-              >
-                {activeSlide.subtitle}
-              </motion.p>
+                  <motion.p
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.25, duration: 0.28 }}
+                    className="mx-auto max-w-[28ch] text-sm text-zinc-300 leading-relaxed"
+                  >
+                    {activeSlide.subtitle}
+                  </motion.p>
 
-              {activeSlide.detail && (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 1.05, duration: 0.3 }}
-                  className="pt-1 font-mono text-xs text-indigo-300"
-                >
-                  {activeSlide.detail}
-                </motion.p>
+                  {activeSlide.detail && (
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.36, duration: 0.25 }}
+                      className="pt-1 font-mono text-xs text-indigo-300"
+                    >
+                      {activeSlide.detail}
+                    </motion.p>
+                  )}
+                </div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* Spotify-Style Centered White Share Pill at Bottom */}
-          <div className="relative z-10 flex flex-col items-center gap-3 pt-2">
+          {/* Bottom Bar: Left Next ↓ Pill + Center White Share Pill + Slide Count */}
+          <div className="relative z-10 flex items-center justify-between gap-2 pt-2">
+            <motion.button
+              type="button"
+              onClick={(ev) => {
+                ev.stopPropagation();
+                goToSlide(slideIdx + 1, 1);
+              }}
+              whileTap={{ scale: 0.94 }}
+              transition={springSnappy}
+              aria-label="Next slide"
+              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/65 transition-colors"
+            >
+              <span>Next</span>
+              <ArrowDown className="h-3 w-3" />
+            </motion.button>
+
             <motion.button
               type="button"
               onClick={(ev) => {
@@ -430,18 +589,15 @@ export function WrappedDeck({ report, loading, onGenerate, hasAccounts }: Wrappe
               disabled={sharing}
               whileTap={{ scale: 0.97 }}
               transition={springSnappy}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#0D0D0F] shadow-sm hover:bg-zinc-200 disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] shadow-sm hover:bg-zinc-200 disabled:opacity-60 transition-colors"
             >
               <Share2 className="h-3.5 w-3.5" />
-              {sharing ? "Preparing PNG..." : "Share this story"}
+              {sharing ? "Saving PNG..." : "Share this story"}
             </motion.button>
 
-            <div className="flex w-full items-center justify-between text-[11px] font-mono text-white/60">
-              <span>
-                {slideIdx + 1} / {slides.length}
-              </span>
-              <span>aiwrapped2026.vercel.app</span>
-            </div>
+            <span className="min-w-[34px] text-right font-mono text-[11px] text-white/70">
+              {slideIdx + 1}/{slides.length}
+            </span>
           </div>
         </div>
       )}

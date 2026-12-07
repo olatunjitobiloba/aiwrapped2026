@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-export type ChromaFraming = "edges" | "ring" | "ambient";
+export type ChromaFraming = "edges" | "ring" | "sonar" | "ambient";
 
 interface ChromaShaderCanvasProps {
   provider: string;
@@ -80,7 +80,7 @@ precision mediump float;
 varying vec2 v_uv;
 uniform float u_time;
 uniform vec2 u_res;
-uniform float u_mode; // 0.0 = edges, 1.0 = ring, 2.0 = ambient
+uniform float u_mode; // 0.0 = edges, 1.0 = ring, 2.0 = ambient, 3.0 = sonar
 uniform vec3 u_c0;
 uniform vec3 u_c1;
 uniform vec3 u_c2;
@@ -141,7 +141,7 @@ void main() {
   float mask = 0.0;
   if (u_mode < 0.5) {
     // Mode 0: Top & Bottom framing waves (clean matte charcoal center for razor-sharp type)
-    float edgeDist = abs(v_uv.y - 0.5) * 2.0; // 0 at center, 1 at top/bottom
+    float edgeDist = abs(v_uv.y - 0.5) * 2.0;
     float edgeFade = smoothstep(0.38, 0.96, edgeDist + n1 * 0.12);
     mask = edgeFade * (0.35 + 0.65 * waveField);
   } else if (u_mode < 1.5) {
@@ -150,16 +150,27 @@ void main() {
     float ringDist = length(max(box - vec2(0.42, 0.52), 0.0));
     float ringBand = smoothstep(0.10, 0.44, ringDist + n1 * 0.08);
     mask = ringBand * (0.38 + 0.62 * waveField);
-  } else {
-    // Mode 2: Subtle ambient site backdrop (top & bottom corners only, crisp dark center)
+  } else if (u_mode < 2.5) {
+    // Mode 2: Subtle ambient site backdrop
     float topGlow = exp(-dot(v_uv - vec2(0.15 + 0.08 * sin(u_time * 0.2), 0.95), v_uv - vec2(0.15 + 0.08 * sin(u_time * 0.2), 0.95)) * 4.5);
     float botGlow = exp(-dot(v_uv - vec2(0.85 + 0.08 * cos(u_time * 0.18), 0.05), v_uv - vec2(0.85 + 0.08 * cos(u_time * 0.18), 0.05)) * 4.5);
     mask = clamp((topGlow + botGlow) * (0.45 + 0.55 * waveField), 0.0, 0.85);
+  } else {
+    // Mode 3: Concentric Top/Bottom Sonar Arcs (replicated from AE Motion tutorial d4aMDPr24KM)
+    vec2 sonarPos = vec2((v_uv.x - 0.5) * aspect * 1.15, (v_uv.y - 0.5) * 0.85);
+    float arcField = 0.5 + 0.5 * sin(length(sonarPos) * 26.0 - u_time * 2.4 + n1 * 1.1);
+    float yBand = smoothstep(0.18, 0.55, abs(v_uv.y - 0.5));
+    float coneX = smoothstep(0.55, 0.10, abs(v_uv.x - 0.5) * (1.15 - abs(v_uv.y - 0.5)));
+    mask = clamp(yBand * coneX * pow(arcField, 1.35) * 1.15, 0.0, 1.0);
   }
 
   vec3 baseDark = vec3(0.086, 0.086, 0.094); // #161618 matte charcoal
   vec3 chromaCol = colorama(clamp(mask * 1.15, 0.0, 1.0));
   vec3 col = mix(baseDark, chromaCol, smoothstep(0.05, 0.65, mask));
+
+  // Optical Glow pass (After Effects ADBE Glo2 equivalent on bright crests)
+  vec3 bloom = pow(max(chromaCol - 0.42, 0.0), vec3(1.55)) * 0.88;
+  col += bloom * smoothstep(0.16, 0.78, mask);
 
   // Fine analog film grain
   float grain = (hashGrain(gl_FragCoord.xy + fract(u_time) * 19.0) - 0.5) * 0.032;
@@ -253,7 +264,14 @@ export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanv
         if (loc) gl.uniform3fv(loc, palette[idx]);
       });
 
-      const modeVal = framing === "ring" ? 1.0 : framing === "ambient" ? 2.0 : 0.0;
+      const modeVal =
+        framing === "sonar"
+          ? 3.0
+          : framing === "ambient"
+          ? 2.0
+          : framing === "ring"
+          ? 1.0
+          : 0.0;
       if (uMode) gl.uniform1f(uMode, modeVal);
 
       const reducedMotion =

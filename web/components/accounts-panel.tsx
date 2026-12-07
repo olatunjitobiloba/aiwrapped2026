@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Sparkles,
@@ -24,6 +23,7 @@ interface AccountsPanelProps {
     insights?: Partial<WrappedReportPayload>
   ) => void;
   onDeleteAccount: (id: string) => Promise<void>;
+  onPreviewDemo: () => void;
   busy: boolean;
 }
 
@@ -31,6 +31,7 @@ export function AccountsPanel({
   accounts,
   onMergeSyncedAccounts,
   onDeleteAccount,
+  onPreviewDemo,
   busy,
 }: AccountsPanelProps) {
   const [promptCopied, setPromptCopied] = useState(false);
@@ -130,13 +131,13 @@ export function AccountsPanel({
     <div className="grid gap-10 lg:grid-cols-12 items-start">
       {/* Primary Unified Flow: See your AIwrapped from Any AI */}
       <div className="lg:col-span-7 rounded-[24px] border border-white/[0.08] bg-[#161618]/85 backdrop-blur-xl p-6 sm:p-8 space-y-6">
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-white">
             See your AIwrapped from Any AI
           </h2>
-          <p className="text-sm text-zinc-400 leading-relaxed max-w-[56ch]">
-            Works with ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor, or any
-            AI you use. Copy the prompt, paste it into your AI, and paste the reply below.
+          <p className="text-sm text-zinc-400 leading-relaxed max-w-[46ch]">
+            Copy our prompt, paste it into ChatGPT, Claude, Gemini, or any AI, and paste the reply
+            back.
           </p>
         </div>
 
@@ -253,13 +254,14 @@ export function AccountsPanel({
               Paste a reply from one AI or combine replies from ChatGPT, Claude, Gemini, and coding
               agents into one story.
             </p>
-            <Link
-              href="/dashboard?demo=1"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.08] transition-colors"
+            <button
+              type="button"
+              onClick={onPreviewDemo}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.08] active:scale-[0.98] transition"
             >
               Preview demo story
               <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            </button>
           </div>
         ) : (
           <div className="divide-y divide-white/[0.08]">

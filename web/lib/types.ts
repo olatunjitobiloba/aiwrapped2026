@@ -186,6 +186,9 @@ export interface WrappedSlide {
   subtitle: string;
   detail?: string;
   accent: "indigo" | "violet" | "emerald" | "amber";
+  kind?: "standard" | "title_2026" | "escalating_counter" | "trading_cards";
+  counterTarget?: number;
+  counterUnit?: string;
 }
 
 export interface WrappedReportPayload {

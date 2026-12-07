@@ -5,30 +5,31 @@ import {
   type WrappedReportPayload,
 } from "./types";
 
-export const AIWRAPPED_MEMORY_PROMPT = `Look at everything you know about me from our past chats, coding sessions, and your saved memory. I want to generate my 2026 AIwrapped story.
+export const AIWRAPPED_MEMORY_PROMPT = `Look at everything you know about me from our past chats, coding sessions, and saved memory. I want to generate my 2026 AIwrapped story.
 
-Return ONLY one JSON code block with this exact structure (no extra commentary outside the code block, and be honest and specific to our real history):
+Return ONLY one JSON code block with this exact structure (keep every line short and punchy; never write "Unknown" or "no data available", leave a string "" or number 0 if unsure):
 
 \`\`\`json
 {
-  "ai_name": "Your exact AI name (e.g. ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
+  "ai_name": "Your name (e.g. ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
   "plan": "free or paid",
-  "archetype": "2 to 4 word title for how I use AI",
-  "club_name": "Fun club name for my AI style",
-  "book_title": "Funny book title summarizing my year with you",
-  "top_phrases": ["phrase I say often 1", "phrase 2", "phrase 3"],
-  "repeated_correction": "How I usually correct or steer you",
-  "abandoned_project": "My most ambitious side project or idea",
-  "discography": ["Real project or topic 1", "Project or topic 2", "Project or topic 3"],
-  "time_machine": "One sentence comparing how I used you earlier vs now",
-  "golden_hour": "Time of day I work with you most (e.g. 10:30 PM)",
-  "latest_bedtime": "Latest time I seem to chat or code (e.g. 02:15 AM)",
-  "favorite_day": "Day of week I use you most",
-  "peak_month": "Month we worked together most",
+  "estimated_questions": 0,
+  "archetype": "2 to 4 word persona title",
+  "club_name": "Short 3 to 4 word club name",
+  "book_title": "Funny 4 to 7 word book title",
+  "top_phrases": ["short phrase 1", "short phrase 2", "short phrase 3"],
+  "repeated_correction": "3 to 6 word correction I repeat",
+  "abandoned_project": "2 to 4 word side project",
+  "discography": ["Topic 1", "Topic 2", "Topic 3"],
+  "time_machine": "Short 8 to 12 word before-vs-now summary",
+  "golden_hour": "Time like 11:15 PM",
+  "latest_bedtime": "Time like 2:30 AM",
+  "favorite_day": "Weekday",
+  "peak_month": "Single month name like October",
   "top_purposes": [
     { "label": "Coding & Debugging", "pct": 45 },
-    { "label": "Learning & Explaining", "pct": 30 },
-    { "label": "Writing & Ideas", "pct": 25 }
+    { "label": "Learning & Ideas", "pct": 30 },
+    { "label": "Writing & Work", "pct": 25 }
   ]
 }
 \`\`\``;
@@ -38,15 +39,44 @@ export interface ParsedMemoryImport {
   insights: Partial<WrappedReportPayload>;
 }
 
-function cleanString(val: unknown, fallback = ""): string {
-  if (typeof val !== "string") return fallback;
-  return val.replace(/[\u2014\u2013]/g, "-").trim().slice(0, 220);
+const PLACEHOLDER_RE =
+  /\b(unknown|n\/a|not available|no usage|no data|blank slate|unspecified|none yet|unavailable)\b/i;
+
+export function isPlaceholderOrUnknown(val: string): boolean {
+  return PLACEHOLDER_RE.test(val.trim());
 }
 
-function cleanStringArray(val: unknown, maxItems = 4): string[] {
+export function clampWords(val: string, maxWords: number, maxChars: number): string {
+  const words = val.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
+  let clipped = words.slice(0, maxWords).join(" ");
+  if (clipped.length > maxChars) {
+    clipped = clipped.slice(0, maxChars).replace(/\s+\S*$/, "").trim() || clipped.slice(0, maxChars);
+  }
+  return clipped;
+}
+
+function cleanString(
+  val: unknown,
+  fallback = "",
+  maxWords = 16,
+  maxChars = 110
+): string {
+  if (typeof val !== "string") return fallback;
+  const cleaned = val.replace(/[\u2014\u2013]/g, "-").replace(/\s+/g, " ").trim();
+  if (!cleaned || isPlaceholderOrUnknown(cleaned)) return fallback;
+  return clampWords(cleaned, maxWords, maxChars);
+}
+
+function cleanStringArray(
+  val: unknown,
+  maxItems = 4,
+  maxWords = 5,
+  maxChars = 36
+): string[] {
   if (!Array.isArray(val)) return [];
   return val
-    .map((item) => cleanString(item))
+    .map((item) => cleanString(item, "", maxWords, maxChars))
     .filter((s) => s.length > 0)
     .slice(0, maxItems);
 }
@@ -57,7 +87,6 @@ function extractJsonObject(raw: string): Record<string, unknown> {
     throw new Error("Paste your AI's reply first.");
   }
 
-  // Strip ```json ... ``` or ``` ... ``` fences if present
   const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
 
@@ -65,7 +94,7 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   const lastBrace = candidate.lastIndexOf("}");
   if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
     throw new Error(
-      "Could not find the JSON block in that reply. Make sure you copied your AI's full response."
+      "Could not find the JSON block in that reply. Copy your AI's full reply and try again."
     );
   }
 
@@ -82,7 +111,7 @@ function extractJsonObject(raw: string): Record<string, unknown> {
     return parsed as Record<string, unknown>;
   } catch {
     throw new Error(
-      "That reply had invalid JSON formatting. Ask your AI to return only the JSON code block and paste it again."
+      "Invalid JSON formatting. Ask your AI for the JSON block only and paste again."
     );
   }
 }
@@ -90,13 +119,13 @@ function extractJsonObject(raw: string): Record<string, unknown> {
 export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
   const obj = extractJsonObject(rawReply);
 
-  const rawAiName = cleanString(obj.ai_name || obj.provider || obj.ai, "ChatGPT");
+  const rawAiName = cleanString(obj.ai_name || obj.provider || obj.ai, "ChatGPT", 4, 32);
   const serviceCheck = validateCustomAIService(rawAiName);
   const providerId = serviceCheck.valid ? serviceCheck.normalizedId : "chatgpt";
   const displayName = serviceCheck.valid ? serviceCheck.displayName : rawAiName;
   const surface = serviceCheck.valid ? serviceCheck.surface : "chat";
 
-  const rawPlan = cleanString(obj.plan || obj.tier, "free").toLowerCase();
+  const rawPlan = cleanString(obj.plan || obj.tier, "free", 3, 20).toLowerCase();
   const tier =
     isPaidOnlyProvider(providerId) ||
     rawPlan.includes("paid") ||
@@ -111,7 +140,7 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     .map((item) => {
       if (!item || typeof item !== "object") return null;
       const rec = item as Record<string, unknown>;
-      const label = cleanString(rec.label || rec.topic);
+      const label = cleanString(rec.label || rec.topic, "", 4, 28);
       const pct = Number(rec.pct ?? rec.percent ?? 0);
       if (!label || !Number.isFinite(pct) || pct <= 0) return null;
       return { label, pct: Math.min(100, Math.round(pct)) };
@@ -119,17 +148,17 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     .filter((x): x is { label: string; pct: number } => Boolean(x))
     .slice(0, 4);
 
-  const topPhrases = cleanStringArray(obj.top_phrases, 3);
-  const discography = cleanStringArray(obj.discography, 4);
+  const topPhrases = cleanStringArray(obj.top_phrases, 3, 5, 30);
+  const discography = cleanStringArray(obj.discography, 4, 4, 28);
 
   const insights: Partial<WrappedReportPayload> = {};
-  const archetype = cleanString(obj.archetype);
+  const archetype = cleanString(obj.archetype, "", 4, 28);
   if (archetype) insights.archetype = archetype;
 
-  const clubName = cleanString(obj.club_name);
+  const clubName = cleanString(obj.club_name, "", 5, 32);
   if (clubName) insights.club_name = clubName;
 
-  const bookTitle = cleanString(obj.book_title);
+  const bookTitle = cleanString(obj.book_title, "", 8, 54);
   if (bookTitle) insights.book_title = bookTitle;
 
   if (topPhrases.length > 0) {
@@ -137,30 +166,30 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     insights.overused_phrase = topPhrases[0];
   }
 
-  const repeatedCorrection = cleanString(obj.repeated_correction);
+  const repeatedCorrection = cleanString(obj.repeated_correction, "", 6, 40);
   if (repeatedCorrection) insights.repeated_correction = repeatedCorrection;
 
-  const abandonedProject = cleanString(obj.abandoned_project);
+  const abandonedProject = cleanString(obj.abandoned_project, "", 5, 36);
   if (abandonedProject) insights.abandoned_project = abandonedProject;
 
   if (discography.length > 0) insights.discography = discography;
 
-  const timeMachine = cleanString(obj.time_machine);
+  const timeMachine = cleanString(obj.time_machine, "", 16, 110);
   if (timeMachine) insights.time_machine = timeMachine;
 
-  const goldenHour = cleanString(obj.golden_hour);
+  const goldenHour = cleanString(obj.golden_hour, "", 3, 18);
   if (goldenHour) {
     insights.golden_hour = goldenHour;
     insights.peak_window = goldenHour;
   }
 
-  const latestBedtime = cleanString(obj.latest_bedtime);
+  const latestBedtime = cleanString(obj.latest_bedtime, "", 3, 18);
   if (latestBedtime) insights.latest_bedtime = latestBedtime;
 
-  const favoriteDay = cleanString(obj.favorite_day);
+  const favoriteDay = cleanString(obj.favorite_day, "", 2, 16);
   if (favoriteDay) insights.favorite_day = favoriteDay;
 
-  const peakMonth = cleanString(obj.peak_month);
+  const peakMonth = cleanString(obj.peak_month, "", 2, 16);
   if (peakMonth) insights.peak_month = peakMonth;
 
   if (topPurposes.length > 0) insights.top_purposes = topPurposes;
@@ -179,8 +208,8 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     tier,
     paid_months: tier === "paid" ? 12 : 0,
     verified_source: "export",
-    purpose: topPurposes[0]?.label || "Memory Import",
-    account_label: `${displayName} (From AI memory)`,
+    purpose: topPurposes[0]?.label || "AI Memory",
+    account_label: displayName,
     sessions_count: safeChats,
     prompts_count: safeQuestions,
     tokens_estimated: safeQuestions * 420,
