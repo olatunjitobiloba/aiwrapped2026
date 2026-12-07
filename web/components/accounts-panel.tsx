@@ -107,7 +107,7 @@ export function AccountsPanel({
           created_at: new Date().toISOString(),
         };
         setUploadStatus(
-          `Scanned ${jsonlFiles.length} session log(s): ${totalTurns.toLocaleString()} turns, ${realTokens.toLocaleString()} tokens.`
+          `Scanned ${jsonlFiles.length} session log(s): ${totalTurns.toLocaleString()} messages, ${realTokens.toLocaleString()} tokens.`
         );
         onMergeSyncedAccounts([agentAccount]);
       } else {

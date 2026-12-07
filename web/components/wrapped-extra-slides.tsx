@@ -42,7 +42,7 @@ export function GlobePulseSlide({ userTurns }: { userTurns: number }) {
           {globalCount.toLocaleString()}
         </div>
         <p className="text-xs text-zinc-300">
-          prompts sparked worldwide, including your{" "}
+          questions &amp; messages sent worldwide, including your{" "}
           <span className="font-semibold text-white">{userTurns.toLocaleString()}</span>.
         </p>
       </div>

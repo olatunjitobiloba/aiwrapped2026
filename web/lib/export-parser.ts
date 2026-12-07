@@ -379,10 +379,10 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
   );
 
   const QUARTER_MONTHS: Record<"Q1" | "Q2" | "Q3" | "Q4", string> = {
-    Q1: "Jan - Mar",
-    Q2: "Apr - Jun",
-    Q3: "Jul - Sep",
-    Q4: "Oct - Dec",
+    Q1: "January to March",
+    Q2: "April to June",
+    Q3: "July to September",
+    Q4: "October to December",
   };
   const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q, idx) => {
     const sortedQ = Array.from(quarterBuckets[q].entries()).sort((a, b) => b[1].count - a[1].count);

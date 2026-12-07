@@ -184,31 +184,41 @@ function buildLocalWrappedReport(
       ? realInsights.top_phrases.map((p) => cleanTag(p, 4, 28)).filter(Boolean)
       : [overusedPhrase, "step by step", "make it cleaner"];
 
+  const FULL_QUARTER_MONTHS: Record<"Q1" | "Q2" | "Q3" | "Q4", string> = {
+    Q1: "January to March",
+    Q2: "April to June",
+    Q3: "July to September",
+    Q4: "October to December",
+  };
+
   const seasonalEras: SeasonalEra[] =
     realInsights?.seasonal_eras && realInsights.seasonal_eras.length === 4
-      ? realInsights.seasonal_eras
+      ? realInsights.seasonal_eras.map((era) => ({
+          ...era,
+          months: FULL_QUARTER_MONTHS[era.quarter] ?? era.months,
+        }))
       : [
           {
             quarter: "Q1",
-            months: "Jan - Mar",
+            months: "January to March",
             headline_category: lifeCategories[0]?.name || "Learning & Study",
             highlight: lifeCategories[0]?.highlights[0] || "First big questions",
           },
           {
             quarter: "Q2",
-            months: "Apr - Jun",
+            months: "April to June",
             headline_category: lifeCategories[1]?.name || lifeCategories[0]?.name || "Projects",
             highlight: lifeCategories[1]?.highlights[0] || "Building daily momentum",
           },
           {
             quarter: "Q3",
-            months: "Jul - Sep",
+            months: "July to September",
             headline_category: lifeCategories[2]?.name || lifeCategories[0]?.name || "Lifestyle",
             highlight: lifeCategories[2]?.highlights[0] || "Exploring new worlds",
           },
           {
             quarter: "Q4",
-            months: "Oct - Dec",
+            months: "October to December",
             headline_category: lifeCategories[0]?.name || "Full Momentum",
             highlight: lifeCategories[0]?.highlights[1] || "Year-end deep dives",
           },
@@ -216,7 +226,7 @@ function buildLocalWrappedReport(
 
   const timeMachine =
     cleanTag(realInsights?.time_machine, 14, 96) ||
-    `Q1: ${seasonalEras[0].headline_category} -> Q4: ${seasonalEras[3].headline_category}.`;
+    `Early 2026: ${seasonalEras[0].headline_category} -> Late 2026: ${seasonalEras[3].headline_category}.`;
 
   const totalSpendUsd = Number(
     accounts.reduce((sum, a) => sum + (a.spend_usd ?? 0), 0).toFixed(2)
@@ -258,7 +268,9 @@ function buildLocalWrappedReport(
     .map((a) => a.first_seen_date)
     .filter((d): d is string => Boolean(d))
     .sort();
-  const firstSeenLabel = cleanTag(realInsights?.first_seen_label, 5, 34) || earliestDates[0] || "Jan 2026";
+  const rawFirstSeen =
+    cleanTag(realInsights?.first_seen_label, 5, 34) || earliestDates[0] || "January 2026";
+  const firstSeenLabel = rawFirstSeen === "Jan 2026" ? "January 2026" : rawFirstSeen;
 
   const freeAccountsCount = accounts.filter((a) => a.tier === "free").length;
   const paidAccountsCount = accounts.filter((a) => a.tier !== "free").length;
@@ -272,7 +284,7 @@ function buildLocalWrappedReport(
       ? totalPrompts
       : Math.max(480, lifeCategories.reduce((s, c) => s + c.chats_estimate * 6, 0));
   const displayHours = totalPrompts > 0 ? hoursSaved : Number((displayTally * 0.08).toFixed(1));
-  const tallyUnit = totalPrompts > 0 ? "questions & turns" : "estimated turns";
+  const tallyUnit = totalPrompts > 0 ? "questions & messages" : "messages sent";
 
   const sanctuary = realInsights?.sanctuary ?? {
     place: isLateNight
@@ -325,7 +337,7 @@ function buildLocalWrappedReport(
       setupLine: "309M+ thinkers worldwide",
       stat: "2026",
       subtitle: "You added your voice to the global wave",
-      detail: `${displayTally.toLocaleString()} turns from you`,
+      detail: `${displayTally.toLocaleString()} messages from you`,
       accent: "indigo",
     },
     {
@@ -386,21 +398,21 @@ function buildLocalWrappedReport(
       title: `${String(slides.length + 1).padStart(2, "0")} · #${idx + 1} World`,
       setupLine: `${cat.share_pct}% of your 2026 conversations`,
       stat: cat.name,
-      subtitle: `#${idx + 1} Category`,
+      subtitle: `#${idx + 1}`,
       pills: cat.highlights.slice(0, 5),
       detail: `${cat.highlights.length} highlights saved below`,
       accent: idx === 0 ? "violet" : idx === 1 ? "emerald" : "amber",
     });
   });
 
-  // 4-Season Evolution (Q1..Q4)
+  // 4-Season Evolution (Early to Late 2026)
   slides.push({
     id: "seasonal_eras",
     kind: "seasonal_eras",
     title: `${String(slides.length + 1).padStart(2, "0")} · Four Seasons`,
-    setupLine: "How your focus evolved",
-    stat: "Jan to Dec",
-    subtitle: "Your 2026 arc by quarter",
+    setupLine: "How your interests shifted",
+    stat: "Full Year 2026",
+    subtitle: "How your year evolved",
     eras: seasonalEras,
     accent: "indigo",
   });
@@ -670,10 +682,10 @@ export function SyncWrapWorkspace() {
       repeated_correction: "Keep it shorter",
       abandoned_project: "Weekend Tax Bot",
       seasonal_eras: [
-        { quarter: "Q1", months: "Jan - Mar", headline_category: "Career & Business", highlight: "Interview prep & pitch decks" },
-        { quarter: "Q2", months: "Apr - Jun", headline_category: "Fashion & Style", highlight: "Summer capsule & sneakers" },
-        { quarter: "Q3", months: "Jul - Sep", headline_category: "Finance & Money", highlight: "Index ETFs & tax rules" },
-        { quarter: "Q4", months: "Oct - Dec", headline_category: "Technology & Coding", highlight: "Shipping full-stack apps" },
+        { quarter: "Q1", months: "January to March", headline_category: "Career & Business", highlight: "Interview prep & pitch decks" },
+        { quarter: "Q2", months: "April to June", headline_category: "Fashion & Style", highlight: "Summer capsule & sneakers" },
+        { quarter: "Q3", months: "July to September", headline_category: "Finance & Money", highlight: "Index ETFs & tax rules" },
+        { quarter: "Q4", months: "October to December", headline_category: "Technology & Coding", highlight: "Shipping full-stack apps" },
       ],
       life_categories: [
         {
@@ -704,7 +716,7 @@ export function SyncWrapWorkspace() {
             "Senior engineer mock interview",
             "Cold outreach email rewrites",
             "Salary negotiation prep",
-            "Q2 client proposal deck",
+            "Spring client proposal deck",
             "Freelance contract checklist",
             "Portfolio case study bullets",
             "Product launch checklist",

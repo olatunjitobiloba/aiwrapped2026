@@ -119,7 +119,7 @@ export function DevAgentPanel({
         tokens_estimated: realTokens,
       });
       setLogStatus(
-        `Scanned ${files.length} real log file(s): ${totalTurns.toLocaleString()} turns, ${realTokens.toLocaleString()} tokens.`
+        `Scanned ${files.length} real log file(s): ${totalTurns.toLocaleString()} messages, ${realTokens.toLocaleString()} tokens.`
       );
     } catch {
       setErrorMsg("Could not read those log files.");
@@ -351,7 +351,7 @@ export function DevAgentPanel({
                       </div>
                       <p className="mt-1 font-mono text-xs tabular-nums text-white/65">
                         {hasRealStats
-                          ? `${acc.sessions_count} sessions · ${acc.prompts_count} turns · ${acc.tokens_estimated.toLocaleString()} tokens`
+                          ? `${acc.sessions_count} sessions · ${acc.prompts_count} messages · ${acc.tokens_estimated.toLocaleString()} tokens`
                           : "No fake stats · Upload .jsonl logs for exact counts"}
                       </p>
                     </div>

@@ -73,10 +73,10 @@ const MONTH_NAMES = [
 ];
 
 const QUARTER_MONTHS: Record<"Q1" | "Q2" | "Q3" | "Q4", string> = {
-  Q1: "Jan - Mar",
-  Q2: "Apr - Jun",
-  Q3: "Jul - Sep",
-  Q4: "Oct - Dec",
+  Q1: "January to March",
+  Q2: "April to June",
+  Q3: "July to September",
+  Q4: "October to December",
 };
 
 const VALID_BEHAVIORS = new Set<BehaviorCode>([

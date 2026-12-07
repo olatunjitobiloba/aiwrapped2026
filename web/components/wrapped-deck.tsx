@@ -182,7 +182,7 @@ async function captureStoryPngBlob(
   ctx.fillStyle = "#A1A1AA";
   ctx.font = "500 26px monospace";
   ctx.fillText(
-    `${report.total_prompts.toLocaleString()} turns  ·  Peak: ${report.peak_month || "October"}`,
+    `${report.total_prompts.toLocaleString()} messages  ·  Busiest: ${report.peak_month || "October"}`,
     104,
     1705
   );
@@ -724,7 +724,7 @@ export function WrappedDeck({
               ) : activeSlide.kind === "escalating_counter" ? (
                 <EscalatingCounterSlide
                   target={activeSlide.counterTarget ?? 1200}
-                  unit={activeSlide.counterUnit ?? "questions & turns"}
+                  unit={activeSlide.counterUnit ?? "questions & messages"}
                   subtitle={activeSlide.subtitle}
                   detail={activeSlide.detail}
                 />

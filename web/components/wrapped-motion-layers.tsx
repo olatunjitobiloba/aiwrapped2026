@@ -164,27 +164,27 @@ export function ChromaTitle2026({
       {/* Horizontal [Emblem] 2026WRAPPED Gooey Unmerge Lockup */}
       <div
         style={!settled ? { filter: "url(#ae-gooey-morph)" } : undefined}
-        className="flex items-center justify-center gap-2 py-2 select-none"
+        className="flex flex-wrap items-center justify-center gap-2 px-1 py-2 select-none"
       >
         <motion.div
           initial={{ scale: 0.4, x: 46, opacity: 0 }}
           animate={{ scale: 1, x: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 20, mass: 0.9 }}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/50"
         >
-          <LottieVectorPlayer src="/animations/sonar-pulse.json" className="h-11 w-11" />
+          <LottieVectorPlayer src="/animations/sonar-pulse.json" className="h-9 w-9" />
         </motion.div>
 
         <motion.div
           initial={{ opacity: 0, x: -24, letterSpacing: "-0.16em" }}
           animate={{ opacity: 1, x: 0, letterSpacing: "-0.05em" }}
           transition={{ ...springFluid, delay: 0.16 }}
-          className="flex items-baseline overflow-hidden"
+          className="flex flex-wrap items-baseline justify-center overflow-visible"
         >
           <motion.span
             animate={{ backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
             transition={{ duration: 5.5, repeat: Infinity, ease: "linear" }}
-            className="bg-[linear-gradient(120deg,#A5B4FC_0%,#4ADE80_34%,#38BDF8_66%,#FB7185_100%)] bg-[length:220%_220%] bg-clip-text text-[clamp(2.8rem,11.5vw,3.5rem)] font-black italic leading-none text-transparent"
+            className="inline-block pr-[0.22em] pl-[0.04em] py-1 bg-[linear-gradient(120deg,#A5B4FC_0%,#4ADE80_34%,#38BDF8_66%,#FB7185_100%)] bg-[length:220%_220%] bg-clip-text text-[clamp(2.35rem,9.8vw,3.2rem)] font-black italic leading-none text-transparent"
           >
             2026
           </motion.span>
@@ -192,7 +192,7 @@ export function ChromaTitle2026({
             initial={{ opacity: 0, x: -18 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ ...springFluid, delay: 0.28 }}
-            className="ml-0.5 text-[clamp(1.25rem,5vw,1.6rem)] font-light italic tracking-tight text-white/95"
+            className="inline-block ml-0.5 pr-[0.16em] py-0.5 text-[clamp(1.1rem,4.4vw,1.45rem)] font-light italic tracking-tight text-white/95"
           >
             WRAPPED
           </motion.span>
@@ -461,7 +461,9 @@ export function CategorySpotlightSlide({
         transition={springFluid}
         className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-[linear-gradient(135deg,#4F46E5_0%,#10B981_55%,#38BDF8_100%)] shadow-[0_12px_32px_rgba(79,70,229,0.35)]"
       >
-        <span className="font-mono text-lg font-black text-white">{rankLabel}</span>
+        <span className="font-mono text-lg font-black text-white">
+          {rankLabel.split(" ")[0]}
+        </span>
       </motion.div>
 
       <div className="space-y-0.5">
@@ -491,8 +493,18 @@ export function CategorySpotlightSlide({
   );
 }
 
+const SEASON_META: Record<
+  SeasonalEra["quarter"],
+  { label: string; title: string; fullMonths: string }
+> = {
+  Q1: { label: "Early", title: "Early 2026", fullMonths: "January to March" },
+  Q2: { label: "Spring", title: "Spring 2026", fullMonths: "April to June" },
+  Q3: { label: "Summer", title: "Summer 2026", fullMonths: "July to September" },
+  Q4: { label: "Late", title: "Late 2026", fullMonths: "October to December" },
+};
+
 /**
- * Interactive Q1..Q4 Quarter Switcher with overlapping colored orbital bubbles (contact_sheet_4).
+ * Interactive Early/Spring/Summer/Late Season Switcher with overlapping colored orbital bubbles.
  */
 export function SeasonalErasSlide({
   subtitle,
@@ -504,6 +516,7 @@ export function SeasonalErasSlide({
   const [selectedQ, setSelectedQ] = useState(0);
   const safeEras = eras.slice(0, 4);
   const active = safeEras[selectedQ];
+  const activeSeason = active ? SEASON_META[active.quarter] : null;
   const orbColors = ["#818CF8", "#F472B6", "#34D399", "#38BDF8"];
 
   return (
@@ -515,7 +528,7 @@ export function SeasonalErasSlide({
     >
       <div className="space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          2026 Timeline · Tap quarter
+          2026 Timeline · Tap a season
         </p>
         <h3 className="text-lg font-bold tracking-tight text-white">{subtitle}</h3>
       </div>
@@ -524,6 +537,7 @@ export function SeasonalErasSlide({
       <div className="relative mx-auto flex h-20 items-center justify-center">
         {safeEras.map((era, idx) => {
           const isCurrent = idx === selectedQ;
+          const season = SEASON_META[era.quarter];
           return (
             <motion.button
               key={era.quarter}
@@ -538,23 +552,23 @@ export function SeasonalErasSlide({
               style={{
                 background: `radial-gradient(circle at 30% 30%, ${orbColors[idx]}, rgba(22,22,24,0.9))`,
               }}
-              className={`-mx-1.5 flex h-14 w-14 items-center justify-center rounded-full border font-mono text-xs font-bold text-white shadow-lg ${
+              className={`-mx-1.5 flex h-14 w-14 items-center justify-center rounded-full border font-mono text-[11px] font-bold text-white shadow-lg ${
                 isCurrent ? "z-20 border-white/60" : "z-10 border-white/20"
               }`}
             >
-              {era.quarter}
+              {season?.label ?? era.quarter}
             </motion.button>
           );
         })}
       </div>
 
-      {active && (
+      {active && activeSeason && (
         <div className="rounded-xl border border-white/[0.12] bg-black/45 px-4 py-3 text-left backdrop-blur-sm space-y-1">
-          <div className="flex items-center justify-between font-mono text-[11px]">
-            <span style={{ color: orbColors[selectedQ] }} className="font-bold">
-              {active.quarter} · {active.months}
+          <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+            <span style={{ color: orbColors[selectedQ] }} className="font-bold truncate">
+              {activeSeason.title} · {activeSeason.fullMonths}
             </span>
-            <span className="text-zinc-400 truncate max-w-[140px]">
+            <span className="text-zinc-400 truncate max-w-[120px] shrink-0">
               {active.headline_category}
             </span>
           </div>
@@ -562,10 +576,11 @@ export function SeasonalErasSlide({
         </div>
       )}
 
-      {/* Quarter Pill Selector Bar */}
+      {/* Season Pill Selector Bar */}
       <div className="inline-flex rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-sm">
         {safeEras.map((era, idx) => {
           const isCurrent = idx === selectedQ;
+          const season = SEASON_META[era.quarter];
           return (
             <button
               key={era.quarter}
@@ -582,7 +597,7 @@ export function SeasonalErasSlide({
                   className="absolute inset-0 -z-10 rounded-full bg-white"
                 />
               )}
-              {era.quarter}
+              {season?.label ?? era.quarter}
             </button>
           );
         })}
@@ -801,7 +816,7 @@ export function SummaryPosterSlide({
 
         <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2 text-[11px]">
           <div>
-            <span className="font-mono text-[9px] uppercase text-zinc-400">Total Tally</span>
+            <span className="font-mono text-[9px] uppercase text-zinc-400">Messages Sent</span>
             <p className="font-mono font-bold text-white tabular-nums">
               {report.total_prompts.toLocaleString()}
             </p>
@@ -1140,36 +1155,61 @@ export function TradingCardPackSlide({
 }
 
 const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const FULL_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 /**
- * 12-month J..D activity bars inspired by Spotify Wrapped's "Print the receipt" frame.
+ * 12-month January to December activity bars inspired by Spotify Wrapped's "Print the receipt" frame.
  */
 export function MonthlyReceiptBars({ counts }: { counts: number[] }) {
   const safeCounts = counts.length === 12 ? counts : new Array<number>(12).fill(0);
   const maxVal = Math.max(1, ...safeCounts);
 
   return (
-    <div className="grid grid-cols-12 items-end gap-1.5 h-20 pt-2">
-      {safeCounts.map((val, idx) => {
-        const pct = val > 0 ? Math.max(14, Math.round((val / maxVal) * 100)) : 8;
-        const isPeak = val > 0 && val === maxVal;
-        return (
-          <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
-            <motion.div
-              initial={{ height: "8%" }}
-              animate={{ height: `${pct}%` }}
-              transition={{ ...springFluid, delay: idx * 0.03 }}
-              title={`${MONTH_LETTERS[idx]}: ${val}`}
-              className={`w-full rounded-t-sm ${
-                isPeak ? "bg-emerald-400" : val > 0 ? "bg-white/80" : "bg-white/12"
-              }`}
-            />
-            <span className="font-mono text-[10px] text-zinc-500">
-              {MONTH_LETTERS[idx]}
-            </span>
-          </div>
-        );
-      })}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-[11px] text-zinc-400">
+        <span>Monthly activity (2026)</span>
+        <span className="text-emerald-400">Green = busiest month</span>
+      </div>
+      <div className="grid grid-cols-12 items-end gap-1.5 h-20 pt-2">
+        {safeCounts.map((val, idx) => {
+          const pct = val > 0 ? Math.max(14, Math.round((val / maxVal) * 100)) : 8;
+          const isPeak = val > 0 && val === maxVal;
+          return (
+            <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
+              <motion.div
+                initial={{ height: "8%" }}
+                animate={{ height: `${pct}%` }}
+                transition={{ ...springFluid, delay: idx * 0.03 }}
+                title={`${FULL_MONTHS[idx]}: ${val}`}
+                className={`w-full rounded-t-sm ${
+                  isPeak ? "bg-emerald-400" : val > 0 ? "bg-white/80" : "bg-white/12"
+                }`}
+              />
+              <span className="font-mono text-[10px] text-zinc-500">
+                {MONTH_LETTERS[idx]}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between font-mono text-[10px] text-zinc-400">
+        <span>January</span>
+        <span>June</span>
+        <span>December</span>
+      </div>
     </div>
   );
 }

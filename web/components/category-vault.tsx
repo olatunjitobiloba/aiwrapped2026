@@ -150,23 +150,33 @@ export function CategoryVault({ categories, seasonalEras = [] }: CategoryVaultPr
         <div className="rounded-[24px] border border-white/[0.08] bg-[#161618]/85 backdrop-blur-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-semibold text-white">Your 2026 in 4 Seasons</h4>
-            <span className="font-mono text-[11px] text-zinc-500">Jan to Dec</span>
+            <span className="font-mono text-[11px] text-zinc-500">January to December 2026</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {seasonalEras.map((era) => (
-              <div
-                key={era.quarter}
-                className="border-t border-white/[0.08] pt-3 space-y-1"
-              >
-                <p className="font-mono text-[11px] text-indigo-300">
-                  {era.quarter} · {era.months}
-                </p>
-                <p className="text-sm font-semibold text-white truncate">
-                  {era.headline_category}
-                </p>
-                <p className="text-xs text-zinc-400 line-clamp-2">{era.highlight}</p>
-              </div>
-            ))}
+            {seasonalEras.map((era) => {
+              const seasonLabel =
+                era.quarter === "Q1"
+                  ? "Early 2026 · January to March"
+                  : era.quarter === "Q2"
+                  ? "Spring 2026 · April to June"
+                  : era.quarter === "Q3"
+                  ? "Summer 2026 · July to September"
+                  : "Late 2026 · October to December";
+              return (
+                <div
+                  key={era.quarter}
+                  className="border-t border-white/[0.08] pt-3 space-y-1"
+                >
+                  <p className="font-mono text-[11px] text-indigo-300">
+                    {seasonLabel}
+                  </p>
+                  <p className="text-sm font-semibold text-white truncate">
+                    {era.headline_category}
+                  </p>
+                  <p className="text-xs text-zinc-400 line-clamp-2">{era.highlight}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
