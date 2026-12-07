@@ -218,6 +218,7 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
   const hourCounts = new Array<number>(24).fill(0);
   const dayCounts = new Array<number>(7).fill(0);
   const monthlyActivity = new Array<number>(12).fill(0);
+  const monthlyTopics: string[] = new Array<string>(12).fill("");
   const activeDates = new Set<string>();
   const categoryBuckets = new Map<
     string,
@@ -305,6 +306,9 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
       hourCounts[hr] += 1;
       dayCounts[dt.getDay()] += 1;
       monthlyActivity[monthIdx] += 1;
+      if (!monthlyTopics[monthIdx] && cleanHighlight) {
+        monthlyTopics[monthIdx] = cleanHighlight;
+      }
       activeDates.add(dt.toISOString().slice(0, 10));
 
       const q: "Q1" | "Q2" | "Q3" | "Q4" =
@@ -384,15 +388,47 @@ export async function parseAIExportFile(file: File): Promise<ExportParseResult> 
     Q3: "July to September",
     Q4: "October to December",
   };
+  const QUARTER_SLOT_META: Record<
+    "Q1" | "Q2" | "Q3" | "Q4",
+    Array<{ idx: number; month: string }>
+  > = {
+    Q1: [
+      { idx: 0, month: "Jan" },
+      { idx: 1, month: "Feb" },
+      { idx: 2, month: "Mar" },
+    ],
+    Q2: [
+      { idx: 3, month: "Apr" },
+      { idx: 4, month: "May" },
+      { idx: 5, month: "Jun" },
+    ],
+    Q3: [
+      { idx: 6, month: "Jul" },
+      { idx: 7, month: "Aug" },
+      { idx: 8, month: "Sep" },
+    ],
+    Q4: [
+      { idx: 9, month: "Oct" },
+      { idx: 10, month: "Nov" },
+      { idx: 11, month: "Dec" },
+    ],
+  };
   const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q, idx) => {
     const sortedQ = Array.from(quarterBuckets[q].entries()).sort((a, b) => b[1].count - a[1].count);
     const topQ = sortedQ[0];
     const fallback = lifeCategories[idx % Math.max(1, lifeCategories.length)];
+    const monthBreakdown = QUARTER_SLOT_META[q].map(({ idx: mIdx, month }) => ({
+      month,
+      topic:
+        monthlyTopics[mIdx] ||
+        (monthlyActivity[mIdx] > 0 ? topQ?.[0] || "Active chats" : "Quiet month"),
+    }));
     return {
       quarter: q,
       months: QUARTER_MONTHS[q],
       headline_category: topQ?.[0] || fallback?.name || "Everyday AI",
       highlight: topQ?.[1]?.sample || fallback?.highlights?.[0] || "Steady AI chats",
+      month_breakdown: monthBreakdown,
     };
   });
 

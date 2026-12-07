@@ -575,7 +575,7 @@ export function SeasonalErasSlide({
       </div>
 
       {active && activeSeason && (
-        <div className="rounded-xl border border-white/[0.12] bg-black/45 px-4 py-3 text-left backdrop-blur-sm space-y-1">
+        <div className="rounded-xl border border-white/[0.12] bg-black/45 px-4 py-3 text-left backdrop-blur-sm space-y-2">
           <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
             <span style={{ color: orbColors[selectedQ] }} className="font-bold truncate">
               {activeSeason.title} · {activeSeason.fullMonths}
@@ -584,7 +584,25 @@ export function SeasonalErasSlide({
               {active.headline_category}
             </span>
           </div>
-          <p className="text-sm font-semibold text-white line-clamp-1">{active.highlight}</p>
+          {active.month_breakdown && active.month_breakdown.length > 0 ? (
+            <div className="space-y-1.5 pt-0.5">
+              {active.month_breakdown.slice(0, 3).map((m) => (
+                <div key={m.month} className="flex items-start gap-2 text-xs">
+                  <span
+                    style={{ color: orbColors[selectedQ] }}
+                    className="w-7 shrink-0 font-mono text-[11px] font-bold uppercase"
+                  >
+                    {m.month}
+                  </span>
+                  <span className="text-white/95 font-medium leading-snug line-clamp-1">
+                    {m.topic}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm font-semibold text-white line-clamp-1">{active.highlight}</p>
+          )}
         </div>
       )}
 

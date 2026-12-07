@@ -25,12 +25,13 @@ Write this like two close friends flipping through a 2026 Time Machine / Rewind 
 
 ACCURACY RULES:
 1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (e.g. "Irukandji"). Never alter spellings.
-2. ESTIMATE VOLUME HONESTLY: Never leave "estimated_chats" or "estimated_questions" at 0; give your honest integer estimate across all of 2026.
-3. STRICT CALENDAR SEASONS (DO NOT MIX MONTHS):
-   - Q1 (Jan-Mar): ONLY topics/courses discussed in Jan-Mar. NEVER move an October project into Q1! If Q1 was quiet, leave "".
-   - Q2 (Apr-Jun): ONLY Apr-Jun chats (internships, spring labs, courses).
-   - Q3 (Jul-Sep): ONLY Jul-Sep chats.
-   - Q4 (Oct-Dec): ONLY Oct-Dec chats (do NOT guess December as peak month unless December genuinely beats every earlier month).
+2. COUNT REAL VOLUME: Do NOT leave "estimated_chats" or "estimated_questions" at 0 or undercount! Estimate all conversations and total user questions sent across the whole year honestly (most active users have 100-400 chats and 1,000-4,000+ user messages).
+3. STRICT CALENDAR SEASONS & MONTHLY SLOTS (NEVER MIX OR SKIP MONTHS):
+   - Fill EVERY month in each season separately inside "months":
+     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if a month was quiet, write "Light chats"). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
+     * Q2 ("Apr", "May", "Jun"): ONLY Apr, May, Jun topics (internships, courses, labs, projects).
+     * Q3 ("Jul", "Aug", "Sep"): ONLY Jul, Aug, Sep topics.
+     * Q4 ("Oct", "Nov", "Dec"): ONLY Oct, Nov, Dec topics (do NOT guess December as peak month unless December genuinely beats every earlier month).
 4. FULL-YEAR REWIND MEMORIES: Pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across totally different topics that will make me laugh and say "Bro, we actually did that!"
 5. COMPLETE THOUGHTS & ZERO GUESSING: Write complete 3-to-8-word highlights (never stop mid-phrase on "and"/"of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
 
@@ -39,8 +40,8 @@ Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unk
 \`\`\`json
 {
   "ai_name": "Your exact name (ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
-  "estimated_chats": 60,
-  "estimated_questions": 420,
+  "estimated_chats": 180,
+  "estimated_questions": 1650,
   "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
   "style_code": "ONE OF: DIRECT | DEEP_SOCRATIC | ITERATIVE_CRITIC | BRAINSTORMER | VOICE_STREAM | FACT_CHECKER",
   "peak_hour_24": null,
@@ -56,10 +57,26 @@ Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unk
   "top_phrases": ["my real catchphrase 1", "my real catchphrase 2"],
   "unfinished_project": "Specific real side project/idea left open",
   "quarterly_eras": [
-    { "q": "Q1", "category": "Jan-Mar real topic (or '' if inactive)", "focus": "Specific Jan-Mar work" },
-    { "q": "Q2", "category": "Apr-Jun real topic", "focus": "Specific Apr-Jun work" },
-    { "q": "Q3", "category": "Jul-Sep real topic", "focus": "Specific Jul-Sep work" },
-    { "q": "Q4", "category": "Oct-Dec real topic", "focus": "Specific Oct-Dec work" }
+    {
+      "q": "Q1",
+      "category": "Main Jan-Mar theme",
+      "months": { "Jan": "Specific Jan topic", "Feb": "Specific Feb topic", "Mar": "Specific Mar topic" }
+    },
+    {
+      "q": "Q2",
+      "category": "Main Apr-Jun theme",
+      "months": { "Apr": "Specific Apr topic", "May": "Specific May topic", "Jun": "Specific Jun topic" }
+    },
+    {
+      "q": "Q3",
+      "category": "Main Jul-Sep theme",
+      "months": { "Jul": "Specific Jul topic", "Aug": "Specific Aug topic", "Sep": "Specific Sep topic" }
+    },
+    {
+      "q": "Q4",
+      "category": "Main Oct-Dec theme",
+      "months": { "Oct": "Specific Oct topic", "Nov": "Specific Nov topic", "Dec": "Specific Dec topic" }
+    }
   ],
   "categories": [
     {
@@ -201,7 +218,13 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
 
   const lifeCategories: LifeCategoryShowcase[] = normalizeLifeCategories(rawCategoriesInput);
 
-  // Parse 4 seasonal quarters strictly chronologically (never invent Q4 projects into Q1)
+  // Parse 4 seasonal quarters strictly chronologically with explicit 3-month slots
+  const QUARTER_SLOTS: Record<"Q1" | "Q2" | "Q3" | "Q4", [string, string, string]> = {
+    Q1: ["Jan", "Feb", "Mar"],
+    Q2: ["Apr", "May", "Jun"],
+    Q3: ["Jul", "Aug", "Sep"],
+    Q4: ["Oct", "Nov", "Dec"],
+  };
   const rawEras = Array.isArray(obj.quarterly_eras) ? obj.quarterly_eras : [];
   const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q) => {
     const match = rawEras.find(
@@ -212,15 +235,35 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
     ) as Record<string, unknown> | undefined;
 
     const headlineCategory = cleanTag(match?.category, 5, 36);
-    const highlight = cleanTag(match?.focus || match?.highlight, 10, 68);
+    const monthsMap =
+      match?.months && typeof match.months === "object" && !Array.isArray(match.months)
+        ? (match.months as Record<string, unknown>)
+        : null;
+
+    const slots = QUARTER_SLOTS[q];
+    const monthBreakdown = slots.map((mName, mIdx) => {
+      const candidate =
+        monthsMap?.[mName] ??
+        monthsMap?.[mName.toLowerCase()] ??
+        (mIdx === 1 ? match?.focus ?? match?.highlight : "");
+      const cleaned = cleanTag(candidate, 8, 56);
+      return {
+        month: mName,
+        topic: cleaned || (mIdx === 0 && match?.focus ? cleanTag(match.focus, 8, 56) : "Light chats"),
+      };
+    });
+
+    const firstPopulated =
+      cleanTag(match?.focus || match?.highlight, 10, 68) ||
+      monthBreakdown.find((m) => m.topic !== "Light chats")?.topic ||
+      (q === "Q1" ? "Getting started in early 2026" : "Regular conversations");
 
     return {
       quarter: q,
       months: QUARTER_MONTHS[q],
-      headline_category: headlineCategory || (q === "Q1" ? "Quiet Start" : "Active Period"),
-      highlight:
-        highlight ||
-        (q === "Q1" ? "Getting started in early 2026" : "Regular conversations"),
+      headline_category: headlineCategory || (q === "Q1" ? "Early 2026" : "Active Period"),
+      highlight: firstPopulated,
+      month_breakdown: monthBreakdown,
     };
   });
 
@@ -310,10 +353,10 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
   const rawChats = Number.isFinite(estChats) && estChats > 0 ? Math.round(estChats) : 0;
   const rawQuestions =
     Number.isFinite(estQuestions) && estQuestions > 0 ? Math.round(estQuestions) : 0;
-  const highlightCount = lifeCategories.reduce((s, c) => s + Math.max(1, c.highlights.length), 0);
   const safeChats = rawChats > 0 ? rawChats : Math.max(12, lifeCategories.length * 4);
+  // Preserve real count if provided, scale realistic ~14 turns/chat if only chats provided, or leave 0 so displayTally uses full-year category baseline (never collapsing 2k -> 280)
   const safeQuestions =
-    rawQuestions > 0 ? rawQuestions : Math.max(rawChats * 6, highlightCount * 7, 48);
+    rawQuestions > 0 ? rawQuestions : rawChats > 0 ? rawChats * 14 : 0;
 
   const insights: Partial<WrappedReportPayload> = {
     archetype: persona.title,

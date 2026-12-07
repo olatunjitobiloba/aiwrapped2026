@@ -62,12 +62,12 @@ function buildLocalWrappedReport(
     a.prompts_count > 0
       ? a.prompts_count
       : a.sessions_count > 0
-      ? a.sessions_count * 6
+      ? a.sessions_count * 14
       : a.tokens_estimated > 0
       ? Math.max(10, Math.round(a.tokens_estimated / 400))
       : a.monthly_activity?.some((v) => v > 0)
-      ? a.monthly_activity.reduce((s, v) => s + v, 0) * 6
-      : 60;
+      ? a.monthly_activity.reduce((s, v) => s + v, 0) * 14
+      : 120;
 
   const sorted = [...accounts].sort((a, b) => getAccountWeight(b) - getAccountWeight(a));
   const top = sorted[0];
@@ -217,37 +217,75 @@ function buildLocalWrappedReport(
     Q3: "July to September",
     Q4: "October to December",
   };
+  const QUARTER_MONTH_NAMES: Record<"Q1" | "Q2" | "Q3" | "Q4", [string, string, string]> = {
+    Q1: ["Jan", "Feb", "Mar"],
+    Q2: ["Apr", "May", "Jun"],
+    Q3: ["Jul", "Aug", "Sep"],
+    Q4: ["Oct", "Nov", "Dec"],
+  };
 
   const seasonalEras: SeasonalEra[] =
     realInsights?.seasonal_eras && realInsights.seasonal_eras.length === 4
-      ? realInsights.seasonal_eras.map((era) => ({
-          ...era,
-          months: FULL_QUARTER_MONTHS[era.quarter] ?? era.months,
-        }))
+      ? realInsights.seasonal_eras.map((era) => {
+          const slots = QUARTER_MONTH_NAMES[era.quarter] ?? ["Jan", "Feb", "Mar"];
+          const breakdown =
+            era.month_breakdown && era.month_breakdown.length === 3
+              ? era.month_breakdown
+              : [
+                  { month: slots[0], topic: era.headline_category || "Early focus" },
+                  { month: slots[1], topic: era.highlight || "Mid-season chats" },
+                  { month: slots[2], topic: "Follow-ups & deep dives" },
+                ];
+          return {
+            ...era,
+            months: FULL_QUARTER_MONTHS[era.quarter] ?? era.months,
+            month_breakdown: breakdown,
+          };
+        })
       : [
           {
             quarter: "Q1",
             months: "January to March",
             headline_category: lifeCategories[0]?.name || "Learning & Study",
             highlight: lifeCategories[0]?.highlights[0] || "First big questions",
+            month_breakdown: [
+              { month: "Jan", topic: lifeCategories[0]?.highlights[0] || "Early 2026 kickoff" },
+              { month: "Feb", topic: lifeCategories[0]?.highlights[1] || "Course & concept deep dives" },
+              { month: "Mar", topic: lifeCategories[1]?.highlights[0] || "Spring planning & ideas" },
+            ],
           },
           {
             quarter: "Q2",
             months: "April to June",
             headline_category: lifeCategories[1]?.name || lifeCategories[0]?.name || "Projects",
             highlight: lifeCategories[1]?.highlights[0] || "Building daily momentum",
+            month_breakdown: [
+              { month: "Apr", topic: lifeCategories[1]?.highlights[0] || "Daily workflows" },
+              { month: "May", topic: lifeCategories[1]?.highlights[1] || "Mid-year projects" },
+              { month: "Jun", topic: lifeCategories[2]?.highlights[0] || "New focus areas" },
+            ],
           },
           {
             quarter: "Q3",
             months: "July to September",
             headline_category: lifeCategories[2]?.name || lifeCategories[0]?.name || "Lifestyle",
             highlight: lifeCategories[2]?.highlights[0] || "Exploring new worlds",
+            month_breakdown: [
+              { month: "Jul", topic: lifeCategories[2]?.highlights[0] || "Summer deep dives" },
+              { month: "Aug", topic: lifeCategories[2]?.highlights[1] || "Research & creative sparks" },
+              { month: "Sep", topic: lifeCategories[0]?.highlights[2] || "Back-in-motion builds" },
+            ],
           },
           {
             quarter: "Q4",
             months: "October to December",
             headline_category: lifeCategories[0]?.name || "Full Momentum",
             highlight: lifeCategories[0]?.highlights[1] || "Year-end deep dives",
+            month_breakdown: [
+              { month: "Oct", topic: lifeCategories[0]?.highlights[1] || "Peak project sprint" },
+              { month: "Nov", topic: lifeCategories[0]?.highlights[2] || "Shipping & polishing" },
+              { month: "Dec", topic: "Year-end wrap-up" },
+            ],
           },
         ];
 
@@ -1114,7 +1152,17 @@ export function SyncWrapWorkspace() {
       }
       for (const incoming of syncedAccounts) {
         const key = `${incoming.provider}::${incoming.email_address || incoming.account_label}`;
-        mergedMap.set(key, incoming);
+        const prev = mergedMap.get(key);
+        if (prev && incoming.prompts_count === 0 && prev.prompts_count > 0) {
+          mergedMap.set(key, {
+            ...incoming,
+            sessions_count: Math.max(prev.sessions_count, incoming.sessions_count),
+            prompts_count: prev.prompts_count,
+            tokens_estimated: Math.max(prev.tokens_estimated, incoming.tokens_estimated),
+          });
+        } else {
+          mergedMap.set(key, incoming);
+        }
       }
       const nextAccounts = Array.from(mergedMap.values());
 

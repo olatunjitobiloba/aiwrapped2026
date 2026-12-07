@@ -192,6 +192,7 @@ export interface SeasonalEra {
   months: string;
   headline_category: string;
   highlight: string;
+  month_breakdown?: Array<{ month: string; topic: string }>;
 }
 
 export interface DeterministicStatus {

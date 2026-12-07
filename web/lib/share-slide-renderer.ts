@@ -642,17 +642,26 @@ export async function renderActiveSlidePngBlob({
       ctx.textAlign = "left";
       ctx.fillStyle = meta.color;
       ctx.font = "700 26px monospace";
-      ctx.fillText(`${meta.title}  ·  ${meta.months}`, 140, y + 58, 520);
+      ctx.fillText(`${meta.title}  ·  ${meta.months}`, 140, y + 54, 520);
 
       ctx.textAlign = "right";
       ctx.fillStyle = "#A1A1AA";
       ctx.font = "600 24px monospace";
-      ctx.fillText(era.headline_category, 940, y + 58, 280);
+      ctx.fillText(era.headline_category, 940, y + 54, 280);
 
       ctx.textAlign = "left";
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 34px sans-serif";
-      drawWrappedText(ctx, era.highlight, 140, y + 118, 800, 42, 2);
+      if (era.month_breakdown && era.month_breakdown.length > 0) {
+        const line = era.month_breakdown
+          .slice(0, 3)
+          .map((m) => `${m.month}: ${m.topic}`)
+          .join("  ·  ");
+        ctx.font = "600 26px sans-serif";
+        drawWrappedText(ctx, line, 140, y + 108, 800, 36, 2);
+      } else {
+        ctx.font = "700 34px sans-serif";
+        drawWrappedText(ctx, era.highlight, 140, y + 118, 800, 42, 2);
+      }
     });
   } else if (slide.kind === "relationship_status") {
     ctx.fillStyle = "#D4D4D8";
