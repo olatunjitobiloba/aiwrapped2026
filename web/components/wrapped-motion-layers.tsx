@@ -13,6 +13,7 @@ import {
   Play,
 } from "lucide-react";
 import { springFluid, springSnappy } from "@/lib/motion";
+import { isMissingMonthTopic } from "@/lib/month-sanitizer";
 import type { SeasonalEra, WrappedReportPayload, WrappedSlide } from "@/lib/types";
 import { LottieVectorPlayer } from "./lottie-vector-player";
 
@@ -584,9 +585,13 @@ export function SeasonalErasSlide({
               {active.headline_category}
             </span>
           </div>
-          {active.month_breakdown && active.month_breakdown.length > 0 ? (
+          {active.month_breakdown &&
+          active.month_breakdown.filter((m) => !isMissingMonthTopic(m.topic)).length > 0 ? (
             <div className="space-y-1.5 pt-0.5">
-              {active.month_breakdown.slice(0, 3).map((m) => (
+              {active.month_breakdown
+                .filter((m) => !isMissingMonthTopic(m.topic))
+                .slice(0, 3)
+                .map((m) => (
                 <div key={m.month} className="flex items-start gap-2 text-xs">
                   <span
                     style={{ color: orbColors[selectedQ] }}
@@ -601,7 +606,11 @@ export function SeasonalErasSlide({
               ))}
             </div>
           ) : (
-            <p className="text-sm font-semibold text-white line-clamp-1">{active.highlight}</p>
+            <p className="text-sm font-semibold text-white line-clamp-1">
+              {isMissingMonthTopic(active.highlight)
+                ? "Picked up momentum in later months"
+                : active.highlight}
+            </p>
           )}
         </div>
       )}

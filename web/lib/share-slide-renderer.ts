@@ -3,6 +3,7 @@
 import type { WrappedReportPayload, WrappedSlide } from "./types";
 import type { ChromaFraming } from "@/components/chroma-shader-canvas";
 import { buildFriendChallengeData } from "./invite-challenge";
+import { isMissingMonthTopic } from "./month-sanitizer";
 
 export type StoryThemeId = "auto" | "chroma" | "emerald" | "coral" | "noir";
 
@@ -651,8 +652,11 @@ export async function renderActiveSlidePngBlob({
 
       ctx.textAlign = "left";
       ctx.fillStyle = "#FFFFFF";
-      if (era.month_breakdown && era.month_breakdown.length > 0) {
-        const line = era.month_breakdown
+      const verifiedMonths = (era.month_breakdown ?? []).filter(
+        (m) => !isMissingMonthTopic(m.topic)
+      );
+      if (verifiedMonths.length > 0) {
+        const line = verifiedMonths
           .slice(0, 3)
           .map((m) => `${m.month}: ${m.topic}`)
           .join("  ·  ");
@@ -660,7 +664,10 @@ export async function renderActiveSlidePngBlob({
         drawWrappedText(ctx, line, 140, y + 108, 800, 36, 2);
       } else {
         ctx.font = "700 34px sans-serif";
-        drawWrappedText(ctx, era.highlight, 140, y + 118, 800, 42, 2);
+        const safeHl = isMissingMonthTopic(era.highlight)
+          ? "Picked up momentum in later months"
+          : era.highlight;
+        drawWrappedText(ctx, safeHl, 140, y + 118, 800, 42, 2);
       }
     });
   } else if (slide.kind === "relationship_status") {

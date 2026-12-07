@@ -17,6 +17,7 @@ import {
   scoreFriendChemistry,
   type FriendChallengePayload,
 } from "@/lib/invite-challenge";
+import { isMissingMonthTopic } from "@/lib/month-sanitizer";
 import {
   PROVIDERS,
   isPaidOnlyProvider,
@@ -46,7 +47,7 @@ import { BrandLogo } from "./brand-logo";
 type TabId = "accounts" | "wrapped";
 
 const STORAGE_ACCOUNTS_KEY = "aiwrapped_local_accounts_v1";
-const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v2";
+const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v3";
 
 function buildLocalWrappedReport(
   accounts: AIAccount[],
@@ -228,8 +229,6 @@ function buildLocalWrappedReport(
     realInsights?.seasonal_eras && realInsights.seasonal_eras.length === 4
       ? realInsights.seasonal_eras.map((era) => {
           const slots = QUARTER_MONTH_NAMES[era.quarter] ?? ["Jan", "Feb", "Mar"];
-          const MISSING_MONTH_RE =
-            /outside memory|context window|memory window|out of context|no chats|light chats|quiet month|cannot see|not visible|no record/i;
           const rawBreakdown =
             era.month_breakdown && era.month_breakdown.length > 0
               ? era.month_breakdown
@@ -239,10 +238,14 @@ function buildLocalWrappedReport(
                   { month: slots[2], topic: "Follow-ups & deep dives" },
                 ];
           const breakdown = rawBreakdown.filter(
-            (item) => item.topic.trim() && !MISSING_MONTH_RE.test(item.topic.trim())
+            (item) => !isMissingMonthTopic(item.topic)
           );
+          const safeHighlight = isMissingMonthTopic(era.highlight)
+            ? breakdown[0]?.topic || "Picked up momentum in later months"
+            : era.highlight;
           return {
             ...era,
+            highlight: safeHighlight,
             months: FULL_QUARTER_MONTHS[era.quarter] ?? era.months,
             month_breakdown: breakdown,
           };
@@ -1001,6 +1004,7 @@ export function SyncWrapWorkspace() {
       const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
       const localWrappedRaw =
         localStorage.getItem(STORAGE_WRAPPED_KEY) ||
+        localStorage.getItem("aiwrapped_local_report_v2") ||
         localStorage.getItem("aiwrapped_local_report_v1");
       let loadedAccounts: AIAccount[] = [];
       if (localAccountsRaw) {
