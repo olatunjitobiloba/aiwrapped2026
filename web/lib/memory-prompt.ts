@@ -5,14 +5,14 @@ import {
   type WrappedReportPayload,
 } from "./types";
 
-export const AIWRAPPED_MEMORY_PROMPT = `Look at everything you know about me from our past chats and your saved memory. I want to generate my 2026 AIwrapped story.
+export const AIWRAPPED_MEMORY_PROMPT = `Look at everything you know about me from our past chats, coding sessions, and your saved memory. I want to generate my 2026 AIwrapped story.
 
-Return ONLY one JSON code block with this exact structure (no extra commentary outside the code block, and be honest and specific to our real chats):
+Return ONLY one JSON code block with this exact structure (no extra commentary outside the code block, and be honest and specific to our real history):
 
 \`\`\`json
 {
-  "ai_name": "ChatGPT",
-  "plan": "free",
+  "ai_name": "Your exact AI name (e.g. ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
+  "plan": "free or paid",
   "archetype": "2 to 4 word title for how I use AI",
   "club_name": "Fun club name for my AI style",
   "book_title": "Funny book title summarizing my year with you",
@@ -21,9 +21,9 @@ Return ONLY one JSON code block with this exact structure (no extra commentary o
   "abandoned_project": "My most ambitious side project or idea",
   "discography": ["Real project or topic 1", "Project or topic 2", "Project or topic 3"],
   "time_machine": "One sentence comparing how I used you earlier vs now",
-  "golden_hour": "Time of day I chat most (e.g. 10:30 PM)",
-  "latest_bedtime": "Latest time I seem to chat (e.g. 02:15 AM)",
-  "favorite_day": "Day of week I chat most",
+  "golden_hour": "Time of day I work with you most (e.g. 10:30 PM)",
+  "latest_bedtime": "Latest time I seem to chat or code (e.g. 02:15 AM)",
+  "favorite_day": "Day of week I use you most",
   "peak_month": "Month we worked together most",
   "top_purposes": [
     { "label": "Coding & Debugging", "pct": 45 },

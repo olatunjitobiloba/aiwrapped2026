@@ -2,57 +2,64 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
+export type ChromaFraming = "edges" | "ring" | "ambient";
+
 interface ChromaShaderCanvasProps {
   provider: string;
+  framing?: ChromaFraming;
   paused?: boolean;
   className?: string;
 }
 
 type RGB = [number, number, number];
 
+// Authentic Spotify Wrapped 2026 thermal iridescent ramps:
+// Deep charcoal base -> electric violet/cobalt -> emerald/cyan -> coral/rose -> ice white
 const AI_PALETTES: Record<string, [RGB, RGB, RGB, RGB, RGB]> = {
   chatgpt: [
-    [0.039, 0.059, 0.051], // #0A0F0D
-    [0.051, 0.290, 0.243], // #0D4A3E
+    [0.086, 0.086, 0.094], // #161618
+    [0.145, 0.251, 0.690], // #2540B0
     [0.063, 0.725, 0.506], // #10B981
-    [0.431, 0.906, 0.718], // #6EE7B7
-    [0.957, 0.984, 0.969], // #F4FBF7
+    [0.220, 0.741, 0.973], // #38BDF8
+    [0.925, 0.988, 0.969], // #ECFCF7
   ],
   claude: [
-    [0.078, 0.063, 0.055], // #14100E
-    [0.420, 0.173, 0.106], // #6B2C1B
-    [0.886, 0.329, 0.212], // #E25436
-    [0.961, 0.620, 0.043], // #F59E0B
-    [0.984, 0.973, 0.953], // #FBF8F3
+    [0.086, 0.086, 0.094], // #161618
+    [0.369, 0.180, 0.780], // #5E2EC7
+    [0.957, 0.369, 0.435], // #F45E6F
+    [0.290, 0.871, 0.502], // #4ADE80
+    [0.953, 0.961, 0.988], // #F3F5FC
   ],
   gemini: [
-    [0.043, 0.055, 0.102], // #0B0E1A
-    [0.118, 0.227, 0.541], // #1E3A8A
+    [0.086, 0.086, 0.094], // #161618
+    [0.247, 0.224, 0.784], // #3F39C8
     [0.231, 0.510, 0.965], // #3B82F6
-    [0.545, 0.361, 0.965], // #8B5CF6
-    [0.878, 0.906, 1.000], // #E0E7FF
+    [0.647, 0.706, 0.988], // #A5B4FC
+    [0.933, 0.949, 1.000], // #EEF2FF
   ],
   deepseek: [
-    [0.035, 0.055, 0.078], // #090E14
-    [0.086, 0.306, 0.388], // #164E63
+    [0.086, 0.086, 0.094], // #161618
+    [0.118, 0.251, 0.686], // #1E40AF
     [0.024, 0.714, 0.831], // #06B6D4
-    [0.220, 0.741, 0.973], // #38BDF8
+    [0.290, 0.871, 0.502], // #4ADE80
     [0.925, 0.996, 1.000], // #ECFEFF
   ],
   default: [
-    [0.078, 0.078, 0.086], // #141416
-    [0.298, 0.114, 0.584], // #4C1D95
-    [0.886, 0.329, 0.212], // #E25436
-    [0.961, 0.620, 0.043], // #F59E0B
-    [0.984, 0.973, 0.953], // #FBF8F3
+    [0.086, 0.086, 0.094], // #161618
+    [0.388, 0.400, 0.945], // #6366F1 (Electric Violet)
+    [0.290, 0.871, 0.502], // #4ADE80 (Spotify Lime/Emerald)
+    [0.984, 0.443, 0.522], // #FB7185 (Coral Rose)
+    [0.878, 0.949, 0.996], // #E0F2FE (Ice White)
   ],
 };
 
 function getPaletteForProvider(provider: string): [RGB, RGB, RGB, RGB, RGB] {
   const key = provider.toLowerCase();
-  if (key.includes("chatgpt") || key.includes("openai")) return AI_PALETTES.chatgpt;
+  if (key.includes("chatgpt") || key.includes("openai") || key.includes("codex")) {
+    return AI_PALETTES.chatgpt;
+  }
   if (key.includes("claude")) return AI_PALETTES.claude;
-  if (key.includes("gemini")) return AI_PALETTES.gemini;
+  if (key.includes("gemini") || key.includes("antigravity")) return AI_PALETTES.gemini;
   if (key.includes("deepseek")) return AI_PALETTES.deepseek;
   return AI_PALETTES.default;
 }
@@ -66,16 +73,14 @@ void main() {
 }
 `;
 
-// Replicates Spotify Wrapped Chroma Gradients:
-// 1) 2D Simplex Noise UV warp (Turbulent Displace)
-// 2) Smooth metaball/ring scalar field
-// 3) 5-stop Colorama lookup ramp
-// 4) Procedural film grain
+// Replicates Spotify Wrapped 2026 edge-framing Chroma Waves & Stadium Ring:
+// Clean matte charcoal center (#161618) + iridescent thermal contour ripples at top/bottom or perimeter
 const FRAGMENT_SRC = `
 precision mediump float;
 varying vec2 v_uv;
 uniform float u_time;
 uniform vec2 u_res;
+uniform float u_mode; // 0.0 = edges, 1.0 = ring, 2.0 = ambient
 uniform vec3 u_c0;
 uniform vec3 u_c1;
 uniform vec3 u_c2;
@@ -111,10 +116,10 @@ float snoise(vec2 v) {
 
 vec3 colorama(float t) {
   float x = clamp(t, 0.0, 1.0);
-  if (x < 0.25) return mix(u_c0, u_c1, smoothstep(0.0, 0.25, x));
-  if (x < 0.52) return mix(u_c1, u_c2, smoothstep(0.25, 0.52, x));
-  if (x < 0.78) return mix(u_c2, u_c3, smoothstep(0.52, 0.78, x));
-  return mix(u_c3, u_c4, smoothstep(0.78, 1.0, x));
+  if (x < 0.24) return mix(u_c0, u_c1, smoothstep(0.0, 0.24, x));
+  if (x < 0.52) return mix(u_c1, u_c2, smoothstep(0.24, 0.52, x));
+  if (x < 0.80) return mix(u_c2, u_c3, smoothstep(0.52, 0.80, x));
+  return mix(u_c3, u_c4, smoothstep(0.80, 1.0, x));
 }
 
 float hashGrain(vec2 p) {
@@ -123,28 +128,41 @@ float hashGrain(vec2 p) {
 
 void main() {
   float aspect = u_res.x / max(1.0, u_res.y);
-  vec2 uv = vec2((v_uv.x - 0.5) * aspect + 0.5, v_uv.y);
+  vec2 centered = vec2((v_uv.x - 0.5) * aspect, v_uv.y - 0.5);
 
   // Turbulent displace warp via 2D simplex noise
-  float n1 = snoise(uv * 2.1 + vec2(u_time * 0.14, -u_time * 0.11));
-  float n2 = snoise(uv * 3.4 + vec2(-u_time * 0.09, u_time * 0.16));
-  vec2 warped = uv + vec2(n1, n2) * 0.14;
+  float n1 = snoise(centered * 2.2 + vec2(u_time * 0.16, -u_time * 0.12));
+  float n2 = snoise(centered * 3.8 + vec2(-u_time * 0.10, u_time * 0.18));
+  vec2 warped = centered + vec2(n1, n2) * 0.11;
 
-  // Smooth grayscale metaball & ring luminance field
-  vec2 c1 = vec2(0.5 + 0.24 * sin(u_time * 0.35), 0.36 + 0.18 * cos(u_time * 0.28));
-  vec2 c2 = vec2(0.46 + 0.26 * cos(u_time * 0.27), 0.68 + 0.20 * sin(u_time * 0.32));
-  vec2 c3 = vec2(0.52 + 0.18 * sin(u_time * 0.42 + 1.5), 0.52 + 0.22 * cos(u_time * 0.24));
+  // Iridescent thermal contour bands
+  float waveField = 0.5 + 0.5 * sin(length(warped * vec2(1.0, 1.45)) * 16.0 - u_time * 1.35 + n1 * 2.4);
 
-  float b1 = exp(-dot(warped - c1, warped - c1) * 5.2);
-  float b2 = exp(-dot(warped - c2, warped - c2) * 4.6);
-  float b3 = exp(-dot(warped - c3, warped - c3) * 6.0);
-  float ring = 0.22 * sin(length(warped - vec2(0.5, 0.48)) * 12.0 - u_time * 0.8);
+  float mask = 0.0;
+  if (u_mode < 0.5) {
+    // Mode 0: Top & Bottom framing waves (clean matte charcoal center for razor-sharp type)
+    float edgeDist = abs(v_uv.y - 0.5) * 2.0; // 0 at center, 1 at top/bottom
+    float edgeFade = smoothstep(0.38, 0.96, edgeDist + n1 * 0.12);
+    mask = edgeFade * (0.35 + 0.65 * waveField);
+  } else if (u_mode < 1.5) {
+    // Mode 1: Perimeter stadium ring (Spotify "one-way ticket" frame)
+    vec2 box = abs(v_uv - 0.5) * vec2(1.9, 1.85);
+    float ringDist = length(max(box - vec2(0.42, 0.52), 0.0));
+    float ringBand = smoothstep(0.10, 0.44, ringDist + n1 * 0.08);
+    mask = ringBand * (0.38 + 0.62 * waveField);
+  } else {
+    // Mode 2: Subtle ambient site backdrop (top & bottom corners only, crisp dark center)
+    float topGlow = exp(-dot(v_uv - vec2(0.15 + 0.08 * sin(u_time * 0.2), 0.95), v_uv - vec2(0.15 + 0.08 * sin(u_time * 0.2), 0.95)) * 4.5);
+    float botGlow = exp(-dot(v_uv - vec2(0.85 + 0.08 * cos(u_time * 0.18), 0.05), v_uv - vec2(0.85 + 0.08 * cos(u_time * 0.18), 0.05)) * 4.5);
+    mask = clamp((topGlow + botGlow) * (0.45 + 0.55 * waveField), 0.0, 0.85);
+  }
 
-  float lum = clamp(b1 * 0.65 + b2 * 0.58 + b3 * 0.48 + ring * 0.25 + 0.08, 0.0, 1.0);
-  vec3 col = colorama(lum);
+  vec3 baseDark = vec3(0.086, 0.086, 0.094); // #161618 matte charcoal
+  vec3 chromaCol = colorama(clamp(mask * 1.15, 0.0, 1.0));
+  vec3 col = mix(baseDark, chromaCol, smoothstep(0.05, 0.65, mask));
 
-  // Analog film grain
-  float grain = (hashGrain(gl_FragCoord.xy + fract(u_time) * 17.0) - 0.5) * 0.055;
+  // Fine analog film grain
+  float grain = (hashGrain(gl_FragCoord.xy + fract(u_time) * 19.0) - 0.5) * 0.032;
   col = clamp(col + grain, 0.0, 1.0);
 
   gl_FragColor = vec4(col, 1.0);
@@ -152,7 +170,10 @@ void main() {
 `;
 
 export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanvasProps>(
-  function ChromaShaderCanvas({ provider, paused = false, className = "" }, ref) {
+  function ChromaShaderCanvas(
+    { provider, framing = "edges", paused = false, className = "" },
+    ref
+  ) {
     const internalRef = useRef<HTMLCanvasElement | null>(null);
     const [webglFailed, setWebglFailed] = useState(false);
 
@@ -218,6 +239,7 @@ export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanv
 
       const uTime = gl.getUniformLocation(program, "u_time");
       const uRes = gl.getUniformLocation(program, "u_res");
+      const uMode = gl.getUniformLocation(program, "u_mode");
       const uC = [
         gl.getUniformLocation(program, "u_c0"),
         gl.getUniformLocation(program, "u_c1"),
@@ -230,6 +252,9 @@ export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanv
       uC.forEach((loc, idx) => {
         if (loc) gl.uniform3fv(loc, palette[idx]);
       });
+
+      const modeVal = framing === "ring" ? 1.0 : framing === "ambient" ? 2.0 : 0.0;
+      if (uMode) gl.uniform1f(uMode, modeVal);
 
       const reducedMotion =
         typeof window !== "undefined" &&
@@ -252,7 +277,7 @@ export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanv
       window.addEventListener("resize", resize);
 
       let rafId = 0;
-      let startTime = performance.now();
+      const startTime = performance.now();
 
       function renderFrame(now: number) {
         if (!gl) return;
@@ -274,13 +299,13 @@ export const ChromaShaderCanvas = forwardRef<HTMLCanvasElement, ChromaShaderCanv
         gl.deleteShader(vs);
         gl.deleteShader(fs);
       };
-    }, [provider, paused]);
+    }, [provider, framing, paused]);
 
     if (webglFailed) {
       return (
         <div
           aria-hidden="true"
-          className={`absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#E25436_0%,#6B2C1B_42%,#141416_90%)] ${className}`}
+          className={`absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.35),#161618_55%,rgba(74,222,128,0.28)_100%)] ${className}`}
         />
       );
     }

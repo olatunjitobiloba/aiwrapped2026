@@ -7,17 +7,16 @@
 
 :root {
   color-scheme: dark;
-  --bg-obsidian: #0a0a0d;
-  --bg-glass: rgba(255, 255, 255, 0.06);
+  --bg-obsidian: #0d0d0f;
+  --bg-surface: #161618;
   --ink-primary: #ffffff;
-  --ink-muted: rgba(255, 255, 255, 0.68);
-  --accent-ember: #e25436;
-  --accent-amber: #fbbf24;
+  --ink-secondary: #a1a1aa;
+  --ink-tertiary: #71717a;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #0a0a0d;
+  background-color: #0d0d0f;
 }
 
 .tabular-nums {
@@ -25,8 +24,8 @@ html {
 }
 
 .story-glass {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(22, 22, 24, 0.72);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }

@@ -5,10 +5,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Sparkles,
-  Terminal,
-  Users,
   AlertCircle,
-  Bot,
+  MessageSquarePlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { springFluid } from "@/lib/motion";
@@ -17,13 +15,11 @@ import {
   isPaidOnlyProvider,
   type AIAccount,
   type ExperienceMode,
-  type ProviderId,
   type TierType,
   type WrappedReportPayload,
 } from "@/lib/types";
 import { WrappedDeck } from "./wrapped-deck";
 import { AccountsPanel } from "./accounts-panel";
-import { DevAgentPanel } from "./dev-agent-panel";
 import { ChromaShaderCanvas } from "./chroma-shader-canvas";
 
 type TabId = "accounts" | "wrapped";
@@ -299,7 +295,7 @@ export function SyncWrapWorkspace() {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<ExperienceMode>("everyday");
+  const mode: ExperienceMode = "everyday";
   const [activeTab, setActiveTab] = useState<TabId>("accounts");
 
   const [accounts, setAccounts] = useState<AIAccount[]>([]);
@@ -471,48 +467,6 @@ export function SyncWrapWorkspace() {
     }
   }
 
-  async function handleCreateAccount(input: {
-    provider: ProviderId;
-    surface: "chat" | "coding_agent";
-    tier: TierType;
-    paid_months?: number;
-    verified_source?: "export" | "tap" | "extension" | "manual";
-    account_label: string;
-    sessions_count: number;
-    prompts_count: number;
-    tokens_estimated: number;
-  }) {
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      if (userId) {
-        const supabase = createClient();
-        const { data, error } = await supabase
-          .from("ai_accounts")
-          .insert({ user_id: userId, ...input })
-          .select()
-          .single();
-        if (error) throw error;
-        persistLocalAccounts([data as AIAccount, ...accounts]);
-      } else {
-        const localRow: AIAccount = {
-          id: crypto.randomUUID(),
-          user_id: "guest",
-          ...input,
-          context_budget_tokens: 8000,
-          sync_enabled: true,
-          last_synced_at: null,
-          created_at: new Date().toISOString(),
-        };
-        persistLocalAccounts([localRow, ...accounts]);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not add AI service.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleDeleteAccount(id: string) {
     setBusy(true);
     setErrorMsg(null);
@@ -558,75 +512,6 @@ export function SyncWrapWorkspace() {
     },
     [accounts, mode, realInsights]
   );
-
-  async function handleSeedStarterMix() {
-    setBusy(true);
-    setErrorMsg(null);
-    const starter: AIAccount[] = [
-      {
-        id: crypto.randomUUID(),
-        user_id: userId ?? "guest",
-        provider: "chatgpt",
-        surface: "chat",
-        tier: "paid",
-        account_label: "ChatGPT (alex@gmail.com)",
-        sessions_count: 36,
-        prompts_count: 240,
-        tokens_estimated: 120000,
-        context_budget_tokens: 64000,
-        sync_enabled: true,
-        last_synced_at: null,
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: crypto.randomUUID(),
-        user_id: userId ?? "guest",
-        provider: "claude",
-        surface: "chat",
-        tier: "free",
-        account_label: "Claude (alex.dev@gmail.com)",
-        sessions_count: 24,
-        prompts_count: 165,
-        tokens_estimated: 78000,
-        context_budget_tokens: 6000,
-        sync_enabled: true,
-        last_synced_at: null,
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: crypto.randomUUID(),
-        user_id: userId ?? "guest",
-        provider: "gemini",
-        surface: "chat",
-        tier: "free",
-        account_label: "Gemini (alex@gmail.com)",
-        sessions_count: 18,
-        prompts_count: 110,
-        tokens_estimated: 62000,
-        context_budget_tokens: 32000,
-        sync_enabled: true,
-        last_synced_at: null,
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: crypto.randomUUID(),
-        user_id: userId ?? "guest",
-        provider: "deepseek",
-        surface: "chat",
-        tier: "free",
-        account_label: "DeepSeek (alex.dev@gmail.com)",
-        sessions_count: 10,
-        prompts_count: 68,
-        tokens_estimated: 34000,
-        context_budget_tokens: 32000,
-        sync_enabled: true,
-        last_synced_at: null,
-        created_at: new Date().toISOString(),
-      },
-    ];
-    persistLocalAccounts([...starter, ...accounts]);
-    setBusy(false);
-  }
 
   async function handleGenerateWrapped() {
     if (accounts.length === 0) {
@@ -680,94 +565,62 @@ export function SyncWrapWorkspace() {
 
   if (loading) {
     return (
-      <main className="min-h-[100dvh] bg-[#0A0A0D] p-6 sm:p-10">
-        <div className="mx-auto max-w-[1320px] space-y-6 animate-pulse">
-          <div className="h-12 w-full rounded-xl bg-white/[0.06]" />
-          <div className="h-64 w-full rounded-2xl bg-white/[0.06]" />
+      <main className="min-h-[100dvh] bg-[#0D0D0F] p-6 sm:p-10">
+        <div className="mx-auto max-w-[1280px] space-y-6 animate-pulse">
+          <div className="h-12 w-full rounded-xl bg-white/[0.05]" />
+          <div className="h-64 w-full rounded-2xl bg-white/[0.05]" />
         </div>
       </main>
     );
   }
 
   const tabs: Array<{ id: TabId; label: string; icon: typeof Sparkles }> = [
-    { id: "accounts", label: `1. Pick Your AIs (${accounts.length})`, icon: Bot },
+    { id: "accounts", label: `1. Import from Any AI (${accounts.length})`, icon: MessageSquarePlus },
     { id: "wrapped", label: "2. My AIwrapped", icon: Sparkles },
   ];
 
   const ambientProvider = wrappedReport?.top_provider || accounts[0]?.provider || "default";
 
   return (
-    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#0A0A0D] text-white">
-      {/* Persistent Ambient WebGL Chroma Shader Backdrop */}
+    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#0D0D0F] text-white">
+      {/* Subtle Edge-Hugging Chroma Backdrop */}
       <div className="pointer-events-none fixed inset-0 z-0">
-        <ChromaShaderCanvas provider={ambientProvider} className="opacity-60" />
+        <ChromaShaderCanvas provider={ambientProvider} framing="ambient" className="opacity-65" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(10,10,13,0.68)_0%,rgba(10,10,13,0.90)_65%,rgba(10,10,13,0.97)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(13,13,15,0.52)_0%,rgba(13,13,15,0.92)_100%)]"
         />
       </div>
 
-      <header className="border-b border-white/[0.10] bg-[#0A0A0D]/70 backdrop-blur-xl sticky top-0 z-30">
-        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
+      <header className="border-b border-white/[0.08] bg-[#0D0D0F]/75 backdrop-blur-xl sticky top-0 z-30">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2">
             <span className="text-base font-bold tracking-tight text-white">
               AIwrapped
             </span>
-            <span className="font-mono text-[11px] text-white/55">/ No login needed</span>
+            <span className="font-mono text-[11px] text-zinc-500">/ 2026</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative inline-flex rounded-full border border-white/[0.14] bg-white/[0.06] p-1 backdrop-blur-md">
-              {(["everyday", "technical"] as const).map((m) => {
-                const active = mode === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                      active ? "text-[#0A0A0D]" : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="workspace-mode-pill"
-                        transition={springFluid}
-                        className="absolute inset-0 -z-10 rounded-full bg-white"
-                      />
-                    )}
-                    {m === "everyday" ? (
-                      <Users className="h-3.5 w-3.5" />
-                    ) : (
-                      <Terminal className="h-3.5 w-3.5" />
-                    )}
-                    {m === "everyday" ? "Everyday" : "Dev & Agent"}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGenerateWrapped}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#E25436] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(226,84,54,0.35)] hover:bg-[#cf482c] transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Generate AIwrapped
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleGenerateWrapped}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 active:scale-[0.98] transition"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Play AIwrapped
+          </button>
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-[1320px] px-4 py-8 sm:px-8 space-y-8">
+      <div className="relative z-10 mx-auto max-w-[1280px] px-4 py-8 sm:px-8 space-y-8">
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-500/15 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
+          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-xs text-rose-200">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        <div className="relative inline-flex flex-wrap gap-1 rounded-full border border-white/[0.14] bg-white/[0.06] p-1 backdrop-blur-md">
+        <div className="relative inline-flex flex-wrap gap-1 rounded-full border border-white/[0.10] bg-white/[0.04] p-1 backdrop-blur-md">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             const Icon = tab.icon;
@@ -777,14 +630,14 @@ export function SyncWrapWorkspace() {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                  active ? "text-white" : "text-white/65 hover:text-white"
+                  active ? "text-[#0D0D0F]" : "text-zinc-400 hover:text-white"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="workspace-tab-pill"
                     transition={springFluid}
-                    className="absolute inset-0 -z-10 rounded-full bg-[#E25436]"
+                    className="absolute inset-0 -z-10 rounded-full bg-white"
                   />
                 )}
                 <Icon className="h-3.5 w-3.5" />
@@ -794,21 +647,12 @@ export function SyncWrapWorkspace() {
           })}
         </div>
 
-        {activeTab === "accounts" && mode === "everyday" && (
+        {activeTab === "accounts" && (
           <AccountsPanel
-            accounts={accounts.filter((a) => a.surface === "chat")}
+            accounts={accounts}
             onMergeSyncedAccounts={handleMergeSyncedAccounts}
             onDeleteAccount={handleDeleteAccount}
-            onSeedStarterMix={handleSeedStarterMix}
             busy={busy}
-          />
-        )}
-
-        {activeTab === "accounts" && mode === "technical" && (
-          <DevAgentPanel
-            accounts={accounts}
-            onAddAgentAccount={handleCreateAccount}
-            onDeleteAccount={handleDeleteAccount}
           />
         )}
 

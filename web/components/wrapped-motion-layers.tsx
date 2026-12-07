@@ -36,7 +36,7 @@ export function KineticStat({
     }
 
     let raf = 0;
-    const duration = 650;
+    const duration = 900;
     const start = performance.now();
 
     function tick(now: number) {
@@ -225,10 +225,10 @@ export function MonthlyReceiptBars({ counts }: { counts: number[] }) {
               transition={{ ...springFluid, delay: idx * 0.03 }}
               title={`${MONTH_LETTERS[idx]}: ${val}`}
               className={`w-full rounded-t-sm ${
-                isPeak ? "bg-[#E25436]" : val > 0 ? "bg-white/85" : "bg-white/15"
+                isPeak ? "bg-emerald-400" : val > 0 ? "bg-white/80" : "bg-white/12"
               }`}
             />
-            <span className="font-mono text-[10px] text-white/55">
+            <span className="font-mono text-[10px] text-zinc-500">
               {MONTH_LETTERS[idx]}
             </span>
           </div>

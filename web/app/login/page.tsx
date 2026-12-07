@@ -90,10 +90,10 @@ export default function LoginPage() {
   return (
     <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#0A0A0D] px-4 py-12 text-white">
       <div className="pointer-events-none fixed inset-0 z-0">
-        <ChromaShaderCanvas provider="default" className="opacity-65" />
+        <ChromaShaderCanvas provider="default" framing="ambient" className="opacity-65" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(10,10,13,0.68)_0%,rgba(10,10,13,0.94)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(13,13,15,0.58)_0%,rgba(13,13,15,0.94)_100%)]"
         />
       </div>
 
@@ -198,14 +198,14 @@ export default function LoginPage() {
             disabled={loading}
             whileTap={{ scale: 0.98 }}
             transition={springSnappy}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E25436] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(226,84,54,0.35)] hover:bg-[#cf482c] disabled:opacity-60 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-[#0D0D0F] hover:bg-zinc-200 disabled:opacity-60 transition-colors"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {isSignUp ? "Create account" : "Sign in"}
           </motion.button>
         </form>
 
-        <div className="border-t border-white/12 pt-4 text-center text-xs text-white/65">
+        <div className="border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
           {isSignUp ? "Already have an account?" : "New to AIwrapped?"}{" "}
           <button
             type="button"
@@ -214,7 +214,7 @@ export default function LoginPage() {
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className="font-semibold text-white hover:text-amber-300 transition-colors"
+            className="font-semibold text-white hover:text-zinc-300 transition-colors"
           >
             {isSignUp ? "Sign in" : "Create one"}
           </button>
