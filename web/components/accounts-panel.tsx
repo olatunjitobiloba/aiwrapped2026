@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { springSnappy } from "@/lib/motion";
 import { parseAIExportFile } from "@/lib/export-parser";
-import { AIWRAPPED_MEMORY_PROMPT, parseAIMemoryReply } from "@/lib/memory-prompt";
+import {
+  AIWRAPPED_MEMORY_PROMPT,
+  parseAIMemoryReply,
+  parseSidebarTranscript,
+} from "@/lib/memory-prompt";
 import type { AIAccount, WrappedReportPayload } from "@/lib/types";
 
 interface AccountsPanelProps {
@@ -53,6 +57,8 @@ export function AccountsPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrompts, setEditPrompts] = useState("");
   const [editSessions, setEditSessions] = useState("");
+  const [showSidebarBooster, setShowSidebarBooster] = useState(false);
+  const [sidebarText, setSidebarText] = useState("");
 
   async function handleCopyMemoryPrompt() {
     try {
@@ -177,6 +183,10 @@ export function AccountsPanel({
           </button>
         </div>
 
+        <p className="text-[11px] text-zinc-400">
+          Tip: Turn on <span className="text-zinc-200 font-medium">Thinking / Extended Thinking</span> in your AI before pasting so it searches back to January.
+        </p>
+
         {showPromptPreview && (
           <pre className="max-h-52 overflow-auto rounded-xl border border-white/[0.08] bg-[#0D0D0F] p-4 font-mono text-[11px] leading-relaxed text-zinc-300 whitespace-pre-wrap">
             {AIWRAPPED_MEMORY_PROMPT}
@@ -217,25 +227,73 @@ export function AccountsPanel({
           </p>
         )}
 
-        {/* Subtle Unified File Upload (Chat Exports + Coding Agent .jsonl Logs) */}
-        <div className="border-t border-white/[0.08] pt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
-          <span>Prefer uploading an export or local coding logs?</span>
-          <label className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-zinc-300 cursor-pointer transition-colors">
-            {uploadBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Upload className="h-3.5 w-3.5" />
-            )}
-            <span>{uploadBusy ? "Reading on device..." : "Upload .json, .zip, or .jsonl"}</span>
-            <input
-              type="file"
-              multiple
-              accept=".json,.zip,.jsonl,application/json,application/zip"
-              onChange={handleExportFiles}
-              disabled={uploadBusy}
-              className="hidden"
-            />
-          </label>
+        {/* Subtle Unified File Upload + Sidebar Booster */}
+        <div className="border-t border-white/[0.08] pt-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+            <button
+              type="button"
+              onClick={() => setShowSidebarBooster((v) => !v)}
+              className="text-left text-zinc-300 hover:text-white underline underline-offset-4 transition-colors"
+            >
+              {showSidebarBooster
+                ? "Hide sidebar booster"
+                : "AI missed January or undercounted? Paste scrolled sidebar titles"}
+            </button>
+            <label className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-zinc-300 cursor-pointer transition-colors">
+              {uploadBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              <span>{uploadBusy ? "Reading on device..." : "Upload .json, .zip, or .jsonl"}</span>
+              <input
+                type="file"
+                multiple
+                accept=".json,.zip,.jsonl,application/json,application/zip"
+                onChange={handleExportFiles}
+                disabled={uploadBusy}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          {showSidebarBooster && (
+            <div className="rounded-2xl border border-white/[0.10] bg-black/40 p-4 space-y-2.5">
+              <p className="text-[11px] text-zinc-400">
+                Scroll your ChatGPT/Claude sidebar down to January, select &amp; copy the titles, and paste here to recover missed months and real thread counts.
+              </p>
+              <textarea
+                rows={4}
+                value={sidebarText}
+                onChange={(e) => setSidebarText(e.target.value)}
+                placeholder="Paste copied sidebar titles (e.g. January, February, March)..."
+                className="w-full rounded-xl border border-white/[0.10] bg-[#0D0D0F] p-3 font-mono text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={!sidebarText.trim() || busy}
+                onClick={() => {
+                  setMemoryError(null);
+                  try {
+                    const { account, insights } = parseSidebarTranscript(sidebarText);
+                    setMemoryStatus(
+                      `Recovered ${account.sessions_count} sidebar threads (${account.prompts_count.toLocaleString()} est. questions).`
+                    );
+                    setSidebarText("");
+                    setShowSidebarBooster(false);
+                    onMergeSyncedAccounts([account], insights);
+                  } catch (err) {
+                    setMemoryError(
+                      err instanceof Error ? err.message : "Could not parse sidebar titles."
+                    );
+                  }
+                }}
+                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#0D0D0F] hover:bg-zinc-200 disabled:opacity-35"
+              >
+                Merge sidebar history
+              </button>
+            </div>
+          )}
         </div>
 
         {uploadStatus && (

@@ -20,26 +20,33 @@ import {
 
 export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think step by step and do a deep, honest, full-year audit of EVERY conversation, saved memory, custom instruction, and project we shared from January 1 to December 7, 2026 (NOT just the last 2 weeks).
 
+SEARCH FIRST (CRITICAL):
+USE YOUR CHAT HISTORY / PAST CONVERSATIONS SEARCH TOOL AT LEAST 4 SEPARATE TIMES before writing JSON:
+- Search early-year topics (courses, exams, setup, career, code, writing, or projects) to uncover January, February, and March chats.
+- Search mid-year (May-Aug) and late-year (Sep-Dec) separately.
+You may write a brief 4-line Q1-Q4 search scratchpad first, then output ONE final \`\`\`json code block.
+
 VIBE & VOICE (CRITICAL):
 Write this like two close friends flipping through a 2026 Time Machine / Rewind together, NOT a stiff coworker performance review! I treated you like a daily companion and confidant, so make "throwback_memories" and highlights sound warm, funny, nostalgic, and ultra-personal ("Remember when we...", "Be honest, did you ever finish...", "Our wildest midnight rabbit hole...").
 
 ACCURACY RULES:
 1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (e.g. "Irukandji"). Never alter spellings.
-2. COUNT REAL VOLUME ACCURATELY: Do NOT guess low numbers or leave "estimated_chats" or "estimated_questions" at 0! Count ALL 2026 conversations across every month (usually 150-400+ threads for active users) and multiply by realistic user turns per thread (typically 10-20 user messages per thread -> often 1,500-4,500+ total questions). Replace the sample numbers below with YOUR real full-year count.
+2. COUNT REAL VOLUME ACCURATELY: Do NOT guess low numbers or leave "estimated_chats" or "estimated_questions" at 0! Count ALL 2026 conversations across every month (usually 150-400+ threads for active users) and multiply by realistic user turns per thread (typically 10-20 user messages per thread -> often 1,500-4,500+ total questions). Set "history_coverage" to "FULL_YEAR" if you searched all of 2026, or "RECENT_ONLY" if you can only see recent weeks.
 3. STRICT CALENDAR SEASONS & MONTHLY SLOTS (NEVER MIX OR SKIP MONTHS):
    - Fill EVERY month in each season separately inside "months":
-     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if you had few or no chats in a month, write "No chats that month"). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
+     * Q1 ("Jan", "Feb", "Mar"): ONLY what happened in Jan, Feb, and Mar respectively (if you cannot see that month in your memory/search results, write "Outside memory window" instead of guessing). NEVER let a busy February replace Jan or Mar, and NEVER put an October project in Q1!
      * Q2 ("Apr", "May", "Jun"): ONLY Apr, May, Jun topics (internships, courses, labs, projects).
      * Q3 ("Jul", "Aug", "Sep"): ONLY Jul, Aug, Sep topics.
      * Q4 ("Oct", "Nov", "Dec"): ONLY Oct, Nov, Dec topics (do NOT guess December as peak month unless December genuinely beats every earlier month).
 4. FULL-YEAR REWIND MEMORIES: Pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across totally different topics that will make me laugh and say "Bro, we actually did that!"
 5. COMPLETE THOUGHTS & ZERO GUESSING: Write complete 3-to-8-word highlights (never stop mid-phrase on "and"/"of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
 
-Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unknown" or "N/A":
+Return ONE valid \`\`\`json code block at the end. NEVER write "Unknown" or "N/A":
 
 \`\`\`json
 {
   "ai_name": "Your exact name (ChatGPT, Claude, Gemini, DeepSeek, Grok, Claude Code, Codex, Cursor)",
+  "history_coverage": "FULL_YEAR",
   "estimated_chats": 220,
   "estimated_questions": 2400,
   "behavior_code": "ONE OF: LOYAL_DAILY | MULTI_TOPIC_HOPPER | LATE_NIGHT_DEEP | PROJECT_SHIPPER | TOUGH_EDITOR | CURIOUS_EXPLORER",
@@ -138,8 +145,11 @@ function extractJsonObject(raw: string): Record<string, unknown> {
     throw new Error("Paste your AI's reply first.");
   }
 
-  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
+  const fenceMatches = Array.from(trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi));
+  const candidate =
+    fenceMatches.length > 0
+      ? fenceMatches[fenceMatches.length - 1][1].trim()
+      : trimmed;
 
   const firstBrace = candidate.indexOf("{");
   const lastBrace = candidate.lastIndexOf("}");
@@ -376,13 +386,16 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
   const rawQuestions = parseFlexibleCount(
     obj.estimated_questions ?? obj.prompts_count ?? 0
   );
+  const isRecentOnly =
+    String(obj.history_coverage || "").toUpperCase() === "RECENT_ONLY";
   const safeChats = rawChats > 0 ? rawChats : Math.max(12, lifeCategories.length * 4);
-  // Preserve real count (scaling unrealistic sub-6x turns/chat estimates & 0s cleanly)
+  // Preserve real count (scaling unrealistic sub-6x turns/chat estimates, RECENT_ONLY horizon, & 0s cleanly)
+  const scaledRecent = isRecentOnly ? Math.max(rawQuestions, rawChats * 14, 2000) : rawQuestions;
   const safeQuestions =
-    rawQuestions > 0
-      ? rawChats >= 25 && rawQuestions < rawChats * 6
-        ? Math.max(rawQuestions, rawChats * 12)
-        : rawQuestions
+    scaledRecent > 0
+      ? rawChats >= 25 && scaledRecent < rawChats * 6
+        ? Math.max(scaledRecent, rawChats * 12)
+        : scaledRecent
       : rawChats > 0
       ? rawChats * 12
       : 0;
@@ -442,4 +455,113 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
   };
 
   return { account, insights };
+}
+
+const SIDEBAR_MONTH_MAP: Array<{ re: RegExp; monthIdx: number; label: string }> = [
+  { re: /^january\b/i, monthIdx: 0, label: "Jan" },
+  { re: /^february\b/i, monthIdx: 1, label: "Feb" },
+  { re: /^march\b/i, monthIdx: 2, label: "Mar" },
+  { re: /^april\b/i, monthIdx: 3, label: "Apr" },
+  { re: /^may\b/i, monthIdx: 4, label: "May" },
+  { re: /^june\b/i, monthIdx: 5, label: "Jun" },
+  { re: /^july\b/i, monthIdx: 6, label: "Jul" },
+  { re: /^august\b/i, monthIdx: 7, label: "Aug" },
+  { re: /^september\b/i, monthIdx: 8, label: "Sep" },
+  { re: /^october\b/i, monthIdx: 9, label: "Oct" },
+  { re: /^november\b/i, monthIdx: 10, label: "Nov" },
+  { re: /^december\b/i, monthIdx: 11, label: "Dec" },
+];
+
+const SIDEBAR_NOISE_RE =
+  /^(today|yesterday|previous 7 days|previous 30 days|new chat|search chats|library|gpts|explore|projects|upgrade|chatgpt|gemini|claude)$/i;
+
+/**
+ * Extracts real monthly topics and thread count from copied ChatGPT/Claude sidebar text.
+ */
+export function parseSidebarTranscript(
+  rawText: string,
+  providerId: AIAccount["provider"] = "chatgpt"
+): ParsedMemoryImport {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length >= 2 && l.length <= 120);
+
+  if (lines.length < 3) {
+    throw new Error("Paste at least a few copied sidebar chat titles first.");
+  }
+
+  let activeMonthIdx = 11;
+  const monthlyActivity = new Array<number>(12).fill(0);
+  const monthlyTopics: string[][] = Array.from({ length: 12 }, () => []);
+  const allTitles: string[] = [];
+
+  for (const line of lines) {
+    if (SIDEBAR_NOISE_RE.test(line)) continue;
+    const monthMatch = SIDEBAR_MONTH_MAP.find((m) => m.re.test(line));
+    if (monthMatch) {
+      activeMonthIdx = monthMatch.monthIdx;
+      continue;
+    }
+    const clean = cleanTag(line, 8, 56);
+    if (!clean) continue;
+    allTitles.push(clean);
+    monthlyActivity[activeMonthIdx] += 1;
+    if (monthlyTopics[activeMonthIdx].length < 4) {
+      monthlyTopics[activeMonthIdx].push(clean);
+    }
+  }
+
+  if (allTitles.length === 0) {
+    throw new Error("No chat titles found in that pasted sidebar text.");
+  }
+
+  const sessionsCount = allTitles.length;
+  const promptsCount = sessionsCount * 12;
+  const slots: Array<{ q: "Q1" | "Q2" | "Q3" | "Q4"; months: Array<{ idx: number; label: string }> }> = [
+    { q: "Q1", months: [{ idx: 0, label: "Jan" }, { idx: 1, label: "Feb" }, { idx: 2, label: "Mar" }] },
+    { q: "Q2", months: [{ idx: 3, label: "Apr" }, { idx: 4, label: "May" }, { idx: 5, label: "Jun" }] },
+    { q: "Q3", months: [{ idx: 6, label: "Jul" }, { idx: 7, label: "Aug" }, { idx: 8, label: "Sep" }] },
+    { q: "Q4", months: [{ idx: 9, label: "Oct" }, { idx: 10, label: "Nov" }, { idx: 11, label: "Dec" }] },
+  ];
+
+  const seasonalEras: SeasonalEra[] = slots.map(({ q, months }) => ({
+    quarter: q,
+    months: QUARTER_MONTHS[q],
+    headline_category: monthlyTopics[months[0].idx][0] || monthlyTopics[months[1].idx][0] || "Sidebar History",
+    highlight: monthlyTopics[months[0].idx][0] || monthlyTopics[months[1].idx][0] || "Active chats",
+    month_breakdown: months.map((m) => ({
+      month: m.label,
+      topic: monthlyTopics[m.idx][0] || (monthlyActivity[m.idx] > 0 ? "Active chats" : "Outside memory window"),
+    })),
+  }));
+
+  const displayName =
+    providerId === "claude" ? "Claude" : providerId === "gemini" ? "Gemini" : "ChatGPT";
+
+  return {
+    account: {
+      id: crypto.randomUUID(),
+      user_id: "sidebar",
+      provider: providerId,
+      surface: "chat",
+      tier: "free",
+      paid_months: 0,
+      verified_source: "export",
+      purpose: allTitles[0],
+      account_label: displayName,
+      sessions_count: sessionsCount,
+      prompts_count: promptsCount,
+      tokens_estimated: promptsCount * 420,
+      context_budget_tokens: 8000,
+      sync_enabled: true,
+      last_synced_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    },
+    insights: {
+      monthly_activity: monthlyActivity,
+      seasonal_eras: seasonalEras,
+      first_seen_label: monthlyTopics[0][0] || allTitles[allTitles.length - 1],
+    },
+  };
 }

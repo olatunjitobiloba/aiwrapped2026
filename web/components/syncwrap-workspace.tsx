@@ -46,7 +46,7 @@ import { BrandLogo } from "./brand-logo";
 type TabId = "accounts" | "wrapped";
 
 const STORAGE_ACCOUNTS_KEY = "aiwrapped_local_accounts_v1";
-const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v1";
+const STORAGE_WRAPPED_KEY = "aiwrapped_local_report_v2";
 
 function buildLocalWrappedReport(
   accounts: AIAccount[],
@@ -1050,7 +1050,9 @@ export function SyncWrapWorkspace() {
 
       // Load local no-login state first with safe array validation
       const localAccountsRaw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
-      const localWrappedRaw = localStorage.getItem(STORAGE_WRAPPED_KEY);
+      const localWrappedRaw =
+        localStorage.getItem(STORAGE_WRAPPED_KEY) ||
+        localStorage.getItem("aiwrapped_local_report_v1");
       let loadedAccounts: AIAccount[] = [];
       if (localAccountsRaw) {
         const parsedAcc = JSON.parse(localAccountsRaw);

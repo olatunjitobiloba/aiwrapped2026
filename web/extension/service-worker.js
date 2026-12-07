@@ -170,18 +170,34 @@ function buildInsightsFromTimestamps(timestamps, titles) {
 
 async function extractChatGPTInTab() {
   try {
-    const [meRes, acctRes, convRes] = await Promise.all([
+    const [meRes, acctRes] = await Promise.all([
       fetch("/backend-api/me", { credentials: "include" }),
       fetch("/backend-api/accounts/check/v4-2023-04-27", { credentials: "include" }),
-      fetch("/backend-api/conversations?offset=0&limit=100", { credentials: "include" }),
     ]);
 
     const me = meRes.ok ? await meRes.json() : {};
     const acct = acctRes.ok ? await acctRes.json() : {};
-    const convs = convRes.ok ? await convRes.json() : {};
 
-    const items = Array.isArray(convs.items) ? convs.items : [];
-    const total = Number(convs.total || items.length || 0);
+    const items = [];
+    let total = 0;
+    const jan2026Ms = Date.UTC(2026, 0, 1);
+    for (let offset = 0; offset < 1000; offset += 100) {
+      const convRes = await fetch(
+        `/backend-api/conversations?offset=${offset}&limit=100`,
+        { credentials: "include" }
+      );
+      if (!convRes.ok) break;
+      const convs = await convRes.json();
+      if (offset === 0) total = Number(convs.total || 0);
+      const batch = Array.isArray(convs.items) ? convs.items : [];
+      if (batch.length === 0) break;
+      items.push(...batch);
+      const last = batch[batch.length - 1];
+      const lastTs = last?.create_time ? Number(last.create_time) * 1000 : 0;
+      if (batch.length < 100 || (lastTs > 0 && lastTs < jan2026Ms)) break;
+    }
+
+    total = Math.max(total, items.length);
     const planText = JSON.stringify(acct).toLowerCase();
     const isPaid =
       planText.includes("chatgptplus") ||
@@ -208,7 +224,7 @@ async function extractChatGPTInTab() {
       email: me.email || "",
       tier: isPaid ? "paid" : "free",
       sessionsCount: Math.max(1, total),
-      promptsCount: Math.max(4, total * 6),
+      promptsCount: Math.max(12, total * 12),
       monthlyActivity,
       timestamps,
       titles,

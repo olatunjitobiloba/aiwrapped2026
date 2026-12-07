@@ -755,12 +755,26 @@ export function WrappedDeck({
                   peakMonth={activeSlide.detail || report.peak_month || "October"}
                 />
               ) : activeSlide.kind === "escalating_counter" ? (
-                <EscalatingCounterSlide
-                  target={activeSlide.counterTarget ?? 1200}
-                  unit={activeSlide.counterUnit ?? "questions & messages"}
-                  subtitle={activeSlide.subtitle}
-                  detail={activeSlide.detail}
-                />
+                <div className="space-y-3 text-center">
+                  <EscalatingCounterSlide
+                    target={activeSlide.counterTarget ?? report.total_prompts ?? 0}
+                    unit={activeSlide.counterUnit ?? "questions & messages"}
+                    subtitle={activeSlide.subtitle}
+                    detail={activeSlide.detail}
+                  />
+                  {onBackToImport && (
+                    <button
+                      type="button"
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        onBackToImport();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-3 py-1 font-mono text-[10px] text-zinc-300 hover:border-white/35 hover:text-white transition-colors"
+                    >
+                      Edit count
+                    </button>
+                  )}
+                </div>
               ) : activeSlide.kind === "global_rank" ? (
                 <GlobalRankSlide
                   percentile={activeSlide.stat}
