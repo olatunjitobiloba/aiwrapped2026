@@ -353,14 +353,14 @@ export function RankedListSlide({
 
   return (
     <div
-      className="space-y-3 text-left px-1"
+      className="space-y-2.5 text-left px-1"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
       <div className="text-center space-y-0.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-          Tap row to inspect
+          Tap any category to expand
         </p>
         <h3 className="text-xl font-bold tracking-tight text-white">{heading}</h3>
       </div>
@@ -373,8 +373,8 @@ export function RankedListSlide({
               key={item.label}
               type="button"
               onClick={() => setActiveIdx(idx)}
-              className={`block w-full py-2 px-1.5 text-left transition-colors ${
-                isSelected ? "bg-white/[0.06]" : "hover:bg-white/[0.03]"
+              className={`block w-full py-2 px-2 text-left transition-colors ${
+                isSelected ? "bg-white/[0.08]" : "hover:bg-white/[0.03]"
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -411,6 +411,7 @@ export function RankedListSlide({
                   )}
                 </div>
               </div>
+
               {typeof item.pct === "number" && (
                 <div className="ml-6 mt-1 h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
@@ -422,14 +423,25 @@ export function RankedListSlide({
                   />
                 </div>
               )}
+
+              {isSelected && item.highlights && item.highlights.length > 0 && (
+                <div className="ml-6 mt-2 space-y-1 border-l border-white/20 pl-2.5">
+                  {item.highlights.slice(0, 2).map((hl, hIdx) => (
+                    <p key={hIdx} className="text-[11px] leading-snug text-indigo-200 break-words">
+                      &bull; {hl}
+                    </p>
+                  ))}
+                </div>
+              )}
             </button>
           );
         })}
       </div>
 
-      {activeItem?.meta && (
+      {activeItem && (
         <p className="text-center font-mono text-[11px] text-indigo-300 truncate">
-          #{activeIdx + 1}: {activeItem.meta}
+          #{activeIdx + 1} {activeItem.label}
+          {activeItem.meta ? ` · ${activeItem.meta}` : ""}
         </p>
       )}
     </div>
@@ -641,7 +653,7 @@ export function RelationshipStatusSlide({
         onPointerUp={(e) => e.stopPropagation()}
       >
         <p className="text-xs font-medium text-zinc-300">
-          Your 2026 AI Relationship Status is ready
+          How you worked with AI in 2026
         </p>
         <motion.button
           type="button"
@@ -670,7 +682,7 @@ export function RelationshipStatusSlide({
       onPointerUp={(e) => e.stopPropagation()}
     >
       <p className="text-xs font-medium text-zinc-300">
-        You and your AI had chemistry (tap emblem)
+        Your 2026 AI Habit Style (tap emblem)
       </p>
 
       {/* Orbiting Tokens + 3D Heart <-> Padlock Centerpiece */}
@@ -1167,18 +1179,18 @@ export function TradingCardPackSlide({
                 <span>HIGHLIGHT</span>
               </div>
 
-              <div className="space-y-2">
-                <p className="text-base font-bold tracking-tight text-white leading-snug line-clamp-3">
+              <div className="space-y-2 min-w-0">
+                <p className="text-sm font-bold tracking-tight text-white leading-snug break-words">
                   {active.backLine}
                 </p>
-                <p className="font-mono text-[11px] text-white/80">
-                  Status: {report.relationship_status?.title || report.archetype}
+                <p className="font-mono text-[11px] text-white/80 truncate">
+                  Habit: {report.relationship_status?.title || report.archetype}
                 </p>
               </div>
 
               <div className="flex items-center justify-between border-t border-white/20 pt-3 font-mono text-[10px] text-white/80">
                 <span>{report.archetype}</span>
-                <span>AIWRAPPED</span>
+                <span>AI-WRAPPED</span>
               </div>
             </div>
           </motion.button>

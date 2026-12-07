@@ -94,7 +94,9 @@ export function FirstChatZoomSlide({
           {firstTopic}
         </h3>
         <p className="font-mono text-[11px] text-indigo-300">
-          Building toward your {peakMonth} peak
+          {peakMonth && peakMonth !== "Full Year"
+            ? `Building toward your ${peakMonth} peak`
+            : "Where your full-year 2026 story kicked off"}
         </p>
       </div>
     </div>
@@ -526,7 +528,7 @@ export function ThrowbacksSlide({
             transition={{ ...springFluid, delay: 0.08 + idx * 0.08 }}
             className="rounded-2xl border border-white/15 bg-black/45 p-3 backdrop-blur-sm"
           >
-            <p className="text-xs font-medium leading-relaxed text-zinc-100 line-clamp-2">
+            <p className="text-xs font-medium leading-snug text-zinc-100 break-words">
               &ldquo;{mem}&rdquo;
             </p>
           </motion.div>

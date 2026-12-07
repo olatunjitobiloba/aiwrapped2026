@@ -238,9 +238,9 @@ function buildLocalWrappedReport(
     realInsights?.throwback_memories?.length
       ? realInsights.throwback_memories
       : [
-          `Remember diving into ${lifeCategories[0]?.highlights[0] || lifeCategories[0]?.name || "your first 2026 idea"}?`,
-          `Did you ever finish ${abandonedProject}?`,
-          `Classic 2026 moment: ${lifeCategories[1]?.highlights[0] || seasonalEras[1]?.highlight || "building momentum"}.`,
+          `Early 2026: Started with ${seasonalEras[0]?.highlight || lifeCategories[0]?.highlights[0] || "early questions"}.`,
+          `Mid-year shift: Explored ${lifeCategories[2]?.highlights[0] || seasonalEras[1]?.highlight || "new domains"}.`,
+          `Status check on ${abandonedProject}: still thinking about ${lifeCategories[1]?.highlights[0] || "shipping this"}?`,
         ];
 
   const totalSpendUsd = Number(
@@ -345,7 +345,7 @@ function buildLocalWrappedReport(
     };
   })();
 
-  // Build dynamic 18-slide full-year deck matching the full Spotify Wrapped 2026 arc
+  // Start immediately from January / early 2026, then full-year tally, global rank, and interactive worlds
   const slides: WrappedSlide[] = [
     {
       id: "intro_2026",
@@ -358,20 +358,10 @@ function buildLocalWrappedReport(
       accent: "indigo",
     },
     {
-      id: "globe_pulse",
-      kind: "globe_pulse",
-      title: "02 · Global Pulse",
-      setupLine: "309M+ thinkers worldwide",
-      stat: "2026",
-      subtitle: "You added your voice to the global wave",
-      detail: `${displayTally.toLocaleString()} messages from you`,
-      accent: "indigo",
-    },
-    {
       id: "first_chat_zoom",
       kind: "first_chat_zoom",
-      title: "03 · First Chat",
-      setupLine: "Remember how it started?",
+      title: "02 · How 2026 Started",
+      setupLine: "Starting from the beginning",
       stat: seasonalEras[0].highlight,
       subtitle: firstSeenLabel,
       detail: peakMonth,
@@ -382,23 +372,33 @@ function buildLocalWrappedReport(
       kind: "escalating_counter",
       counterTarget: displayTally,
       counterUnit: tallyUnit,
-      title: "04 · Year Tally",
-      setupLine: "You showed up consistently",
+      title: "03 · Year Tally",
+      setupLine: "Across the whole year",
       stat: String(displayTally),
       subtitle: `About ${displayHours} hours saved all year`,
-      detail: `Peak month: ${peakMonth}`,
+      detail: peakMonth && peakMonth !== "Full Year" ? `Peak month: ${peakMonth}` : "Full-year total",
       accent: "indigo",
     },
     {
       id: "global_rank",
       kind: "global_rank",
-      title: "05 · Global Rank",
+      title: "04 · Global Rank",
       setupLine: "Worldwide percentile",
       stat: globalRank.percentile,
       statusBadge: globalRank.badge,
       subtitle: `${globalRank.score}/100 AI Mastery Score`,
       detail: globalRank.top_category_rank,
       accent: "emerald",
+    },
+    {
+      id: "globe_pulse",
+      kind: "globe_pulse",
+      title: "05 · Global Pulse",
+      setupLine: "Worldwide AI wave",
+      stat: "2026",
+      subtitle: "Your voice inside the global pulse",
+      detail: `${displayTally.toLocaleString()} messages from you`,
+      accent: "indigo",
     },
     {
       id: "category_count",
@@ -423,6 +423,7 @@ function buildLocalWrappedReport(
         meta: `${c.highlights.length} highlights`,
         pct: c.share_pct,
         accent: c.accent,
+        highlights: c.highlights.slice(0, 3),
       })),
       accent: "indigo",
     },
@@ -455,12 +456,12 @@ function buildLocalWrappedReport(
     accent: "indigo",
   });
 
-  // Deterministic Spotify-Style Relationship Status
+  // Clear human-readable AI Habit Style
   slides.push({
     id: "relationship_status",
     kind: "relationship_status",
-    title: `${String(slides.length + 1).padStart(2, "0")} · AI Status`,
-    setupLine: "Your 2026 AI relationship status",
+    title: `${String(slides.length + 1).padStart(2, "0")} · Habit Style`,
+    setupLine: "How you worked with AI all year",
     stat: relationshipStatus.title,
     statusBadge: relationshipStatus.badge,
     subtitle: relationshipStatus.caption,
@@ -618,9 +619,9 @@ export function SyncWrapWorkspace() {
 
   const triggerEmotionalIntro = useCallback(() => {
     setRevealStage(1);
-    setTimeout(() => setRevealStage((s) => (s === 1 ? 2 : s)), 700);
-    setTimeout(() => setRevealStage((s) => (s === 2 ? 3 : s)), 1400);
-    setTimeout(() => setRevealStage(0), 2100);
+    setTimeout(() => setRevealStage((s) => (s === 1 ? 2 : s)), 320);
+    setTimeout(() => setRevealStage((s) => (s === 2 ? 3 : s)), 640);
+    setTimeout(() => setRevealStage(0), 950);
   }, []);
 
   const activateDemoStory = useCallback(() => {

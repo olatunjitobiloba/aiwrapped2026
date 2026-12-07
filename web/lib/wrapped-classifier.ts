@@ -29,6 +29,9 @@ export function cleanTag(
     const trimmed = clipped.slice(0, maxChars).replace(/\s+\S*$/, "").trim();
     clipped = trimmed || clipped.slice(0, maxChars);
   }
+  if (clipped.length < normalized.length) {
+    clipped = clipped.replace(/\s+\b(and|or|of|the|for|to|with|in|on|at|a|an)$/i, "").trim();
+  }
   return clipped || fallback;
 }
 
@@ -267,7 +270,7 @@ export function normalizeLifeCategories(
     const chats = Math.max(1, Math.round(Number(raw.chats_estimate ?? weight * 2) || weight * 2));
 
     const cleanHighlights = (raw.highlights ?? [])
-      .map((h) => cleanTag(h, 6, 38))
+      .map((h) => cleanTag(h, 12, 80))
       .filter((h) => h.length > 1);
 
     const existing = map.get(id);
@@ -421,49 +424,49 @@ export function classifyRelationshipStatus(input: {
 }): DeterministicStatus {
   if (input.accountCount >= 3 || (input.accountCount >= 2 && input.topProviderShare < 70)) {
     return {
-      code: "OPEN_RELATIONSHIP",
-      title: "Open Relationship",
-      badge: "MULTI-MODEL",
-      caption: "You keep multiple AIs on speed dial for different parts of life.",
+      code: "MULTI_AI_SWITCHER",
+      title: "Multi-AI Switcher",
+      badge: "AI HABIT STYLE",
+      caption: "You split your year across multiple AIs depending on which model fit each task best.",
     };
   }
   if (input.isLateNight || input.behaviorCode === "LATE_NIGHT_DEEP") {
     return {
-      code: "LATE_NIGHT_CO_PILOT",
-      title: "After-Hours Co-Pilot",
-      badge: "NIGHT SHIFT",
-      caption: "Your deepest work and problem-solving sessions happen long after dark.",
+      code: "DAY_AND_NIGHT_BUILDER",
+      title: "Day & Night Builder",
+      badge: "AI HABIT STYLE",
+      caption: "Busy daytime workflows paired with deep problem-solving whenever an idea wouldn't wait.",
     };
   }
   if (input.behaviorCode === "TOUGH_EDITOR") {
     return {
-      code: "DEMANDING_DIRECTOR",
-      title: "Demanding Director",
-      badge: "PERFECTIONIST",
-      caption: "You treat first drafts as warm-ups and push for sharper answers.",
+      code: "DETAIL_CHASER",
+      title: "Detail Chaser",
+      badge: "AI HABIT STYLE",
+      caption: "You treat first drafts as rough sketches and refine until every answer is right.",
     };
   }
   if (input.behaviorCode === "PROJECT_SHIPPER") {
     return {
-      code: "CO_FOUNDER",
-      title: "Co-Founder Status",
-      badge: "ALWAYS BUILDING",
-      caption: "Less small talk, more turning rough sketches into real work.",
+      code: "HANDS_ON_BUILDER",
+      title: "Hands-On Builder",
+      badge: "AI HABIT STYLE",
+      caption: "Less small talk, more turning rough ideas into real shipped work.",
     };
   }
   if (input.categoryCount >= 8 || input.behaviorCode === "MULTI_TOPIC_HOPPER") {
     return {
-      code: "WORLD_HOPPER",
-      title: "World Hopper",
-      badge: "NO BOUNDARIES",
-      caption: "No single topic holds you. You take your AI everywhere.",
+      code: "ALL_AROUND_EXPLORER",
+      title: "All-Around Explorer",
+      badge: "AI HABIT STYLE",
+      caption: "From technical work to everyday decisions, you brought AI into every part of life.",
     };
   }
   return {
-    code: "HAPPILY_MARRIED",
-    title: "Happily Married",
-    badge: "RIDE OR DIE",
-    caption: "You found one go-to AI and built a steady rhythm all year.",
+    code: "GO_TO_PARTNER",
+    title: "One Go-To Stack",
+    badge: "AI HABIT STYLE",
+    caption: "You leaned on one primary AI consistently across the entire year.",
   };
 }
 

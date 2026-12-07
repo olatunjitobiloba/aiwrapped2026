@@ -131,12 +131,12 @@ export function CategoryVault({ categories, seasonalEras = [] }: CategoryVaultPr
                 {cat.highlights.map((highlight, hIdx) => (
                   <li
                     key={`${cat.id}-${hIdx}`}
-                    className="flex items-center gap-2.5 py-2 text-xs text-zinc-200"
+                    className="flex items-start gap-2.5 py-2 text-xs text-zinc-200"
                   >
-                    <span className="font-mono text-[10px] text-zinc-500 w-4 shrink-0">
+                    <span className="font-mono text-[10px] text-zinc-500 w-4 shrink-0 pt-0.5">
                       {String(hIdx + 1).padStart(2, "0")}
                     </span>
-                    <span className="truncate">{highlight}</span>
+                    <span className="leading-snug break-words">{highlight}</span>
                   </li>
                 ))}
               </ol>

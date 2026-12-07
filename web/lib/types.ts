@@ -232,7 +232,13 @@ export interface WrappedSlide {
   kind?: WrappedSlideKind;
   counterTarget?: number;
   counterUnit?: string;
-  items?: Array<{ label: string; meta?: string; pct?: number; accent?: string }>;
+  items?: Array<{
+    label: string;
+    meta?: string;
+    pct?: number;
+    accent?: string;
+    highlights?: string[];
+  }>;
   pills?: string[];
   eras?: SeasonalEra[];
   statusBadge?: string;

@@ -18,12 +18,17 @@ import {
   type StyleCode,
 } from "./wrapped-classifier";
 
-export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think carefully before answering. Do NOT rush in 5 seconds or only scan the last 2 weeks. Do a deep, honest, full-year forensic audit of EVERY conversation, saved memory, custom instruction, and project we worked on from January through December 2026.
+export const AIWRAPPED_MEMORY_PROMPT = `TAKE YOUR TIME: Think step by step and do a deep, honest, full-year forensic audit of EVERY conversation, saved memory, custom instruction, and project we worked on from January 1 to December 7, 2026 (NOT just the last 2 weeks).
 
 CRITICAL ACCURACY RULES:
-1. ZERO GUESSING: If you cannot verify exact clock hours, weekday, peak month, or counts from actual conversation timestamps/memory, leave those numbers as null or "". NEVER guess December as peak month unless December truly has more full conversations than any earlier month (remember early December is only a few days old).
-2. BE HYPER-SPECIFIC & PERSONAL (NO VAGUE LABELS): Cite real topics, real experiments, real hardware/code projects, weird one-off rabbit holes, reports, or specific problems we solved instead of broad buzzwords like "Creative & Media" or "UI/UX".
-3. NOSTALGIC & FUN THROWBACKS: In "throwback_memories", write 3 warm, slightly playful "Remember when..." moments directly from real chats (something I asked that will make me laugh and say "Oh yeah, I actually did that!").
+1. EXACT SPELLING: Copy every unique name, technical/biological term, project title, or acronym letter-for-letter (for example, exact spellings like "Irukandji"). Never alter or guess spellings.
+2. STRICT CALENDAR SEASONS (DO NOT MIX MONTHS):
+   - Q1 (Jan-Mar): ONLY include topics/courses genuinely discussed in January, February, or March. NEVER move an October project into Q1! If Q1 had little or no activity, leave category/focus as "".
+   - Q2 (Apr-Jun): ONLY Apr-Jun chats (e.g. internships, spring labs, courses).
+   - Q3 (Jul-Sep): ONLY Jul-Sep chats.
+   - Q4 (Oct-Dec): ONLY Oct-Dec chats (do NOT guess December as peak month unless December genuinely beats every prior month).
+3. FULL-YEAR REWIND MEMORIES (NOT JUST RECENT CHATS): In "throwback_memories", pick 1 real memory from Early 2026 (Jan-Apr), 1 from Mid 2026 (May-Aug), and 1 from Late 2026 (Sep-Dec) across different topics that will make me smile ("Remember when you asked...?").
+4. COMPLETE THOUGHTS & ZERO GUESSING: Write complete, clear 3-to-8-word highlight items (never end on dangling words like "and" or "of"). Leave peak_hour_24/late_night_time/favorite_weekday empty unless visible in timestamps.
 
 Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unknown" or "N/A":
 
@@ -38,26 +43,26 @@ Return ONLY one valid JSON code block (zero text outside JSON). NEVER write "Unk
   "late_night_time": "",
   "favorite_weekday": "",
   "peak_month_num": null,
-  "first_topic_of_year": "Specific earliest real topic from early 2026",
+  "first_topic_of_year": "Specific earliest real Jan/early-2026 topic or course",
   "throwback_memories": [
-    "Remember when you asked me about [specific weird/cool topic]?",
-    "Did you ever finish [specific real project/experiment]?",
-    "Classic moment: [specific funny/memorable 2026 question]"
+    "Early 2026 (Jan-Apr): Remember when you asked about [specific early topic]?",
+    "Mid 2026 (May-Aug): Remember working on [specific mid-year topic/project]?",
+    "Late 2026 (Sep-Dec): Did you ever finish [specific recent project/topic]?"
   ],
   "top_phrases": ["my real catchphrase 1", "my real catchphrase 2"],
-  "unfinished_project": "Specific real side project/idea we left open",
+  "unfinished_project": "Specific real side project/idea left open",
   "quarterly_eras": [
-    { "q": "Q1", "category": "Real Q1 focus (or '' if inactive)", "focus": "Specific Jan-Mar topic" },
-    { "q": "Q2", "category": "Real Q2 focus", "focus": "Specific Apr-Jun topic or project" },
-    { "q": "Q3", "category": "Real Q3 focus", "focus": "Specific Jul-Sep topic or project" },
-    { "q": "Q4", "category": "Real Q4 focus", "focus": "Specific Oct-Dec topic or project" }
+    { "q": "Q1", "category": "Jan-Mar real topic (or '' if inactive)", "focus": "Specific Jan-Mar work" },
+    { "q": "Q2", "category": "Apr-Jun real topic", "focus": "Specific Apr-Jun work" },
+    { "q": "Q3", "category": "Jul-Sep real topic", "focus": "Specific Jul-Sep work" },
+    { "q": "Q4", "category": "Oct-Dec real topic", "focus": "Specific Oct-Dec work" }
   ],
   "categories": [
     {
-      "name": "Specific Category Name (e.g. Network Engineering, Embedded Systems, Career, Finance)",
+      "name": "Specific Category Name (up to 15 categories I actually used)",
       "weight": 30,
       "highlights": [
-        "5 to 10 real specific topics/projects I asked about here (no generic filler)"
+        "7 to 10 complete, specific 3-to-8-word highlights from this category"
       ]
     }
   ]
@@ -170,7 +175,7 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
       if (!name) continue;
       const weight = Number(rec.weight ?? rec.pct ?? rec.share ?? 10);
       const highlights = Array.isArray(rec.highlights)
-        ? rec.highlights.map((h) => cleanTag(h, 6, 38)).filter(Boolean)
+        ? rec.highlights.map((h) => cleanTag(h, 12, 80)).filter(Boolean)
         : [];
       rawCategoriesInput.push({ name, weight, highlights });
     }
@@ -192,9 +197,9 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
 
   const lifeCategories: LifeCategoryShowcase[] = normalizeLifeCategories(rawCategoriesInput);
 
-  // Parse 4 seasonal quarters cleanly
+  // Parse 4 seasonal quarters strictly chronologically (never invent Q4 projects into Q1)
   const rawEras = Array.isArray(obj.quarterly_eras) ? obj.quarterly_eras : [];
-  const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q, idx) => {
+  const seasonalEras: SeasonalEra[] = (["Q1", "Q2", "Q3", "Q4"] as const).map((q) => {
     const match = rawEras.find(
       (item) =>
         item &&
@@ -202,19 +207,16 @@ export function parseAIMemoryReply(rawReply: string): ParsedMemoryImport {
         String((item as Record<string, unknown>).q || "").toUpperCase() === q
     ) as Record<string, unknown> | undefined;
 
-    const fallbackCat = lifeCategories[idx % Math.max(1, lifeCategories.length)];
-    const headlineCategory =
-      cleanTag(match?.category, 3, 22) || fallbackCat?.name || "Everyday AI";
-    const highlight =
-      cleanTag(match?.focus || match?.highlight, 5, 36) ||
-      fallbackCat?.highlights?.[0] ||
-      `${headlineCategory} deep dive`;
+    const headlineCategory = cleanTag(match?.category, 5, 36);
+    const highlight = cleanTag(match?.focus || match?.highlight, 10, 68);
 
     return {
       quarter: q,
       months: QUARTER_MONTHS[q],
-      headline_category: headlineCategory,
-      highlight,
+      headline_category: headlineCategory || (q === "Q1" ? "Quiet Start" : "Active Period"),
+      highlight:
+        highlight ||
+        (q === "Q1" ? "Getting started in early 2026" : "Regular conversations"),
     };
   });
 
